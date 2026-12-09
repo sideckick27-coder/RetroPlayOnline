@@ -1,0 +1,41 @@
+name: Compilar motor PSP
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ppsspp-build.yml'
+
+jobs:
+  build-psp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar PPSSPP
+        run: |
+          git clone --recurse-submodules --depth 1 https://github.com/hrydgard/ppsspp.git
+
+      - name: Preparar Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Instalar NDK y SDK
+        run: |
+          sdkmanager "platforms;android-37" "ndk;29.0.14206865" "cmake;3.22.1"
+
+      - name: Compilar PPSSPP ARM64
+        run: |
+          cd ppsspp
+          ./gradlew --no-daemon :android:assembleNormalDebug \
+            -Pandroid.injected.build.abi=arm64-v8a
+
+      - name: Guardar APK de prueba
+        uses: actions/upload-artifact@v4
+        with:
+          name: PPSSPP-PSP-ARM64
+          path: ppsspp/android/build/outputs/apk/**/*.apk
+          if-no-files-found: error
