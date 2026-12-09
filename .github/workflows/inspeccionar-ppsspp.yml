@@ -19,7 +19,7 @@ jobs:
             echo "=== GRADLE ANDROID ==="
             cat ppsspp/android/build.gradle.kts
             echo "=== MANIFEST ==="
-            cat ppsspp/android/src/main/AndroidManifest.xml
+            find ppsspp/android -name AndroidManifest.xml -print -exec cat {} \;
             echo "=== CODIGO ANDROID ==="
             find ppsspp/android/src/main -type f
             echo "=== ACTIVIDADES ==="
