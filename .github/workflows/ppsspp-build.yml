@@ -31,7 +31,7 @@ jobs:
       - name: Compilar PPSSPP ARM64
         run: |
           cd ppsspp
-          ./gradlew --no-daemon :android:assembleNormalDebug \
+          ./gradlew --no-daemon :android:assembleNormalOptimized \
             -Pandroid.injected.build.abi=arm64-v8a
 
       - name: Buscar APK generada
@@ -40,5 +40,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PPSSPP-PSP-ARM64
-          path: ppsspp/**/*.apk
+          path: ppsspp/android/build/outputs/apk/normal/optimized/android-normal-optimized.apk
           if-no-files-found: error
