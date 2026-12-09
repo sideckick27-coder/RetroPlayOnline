@@ -25,6 +25,7 @@ jobs:
             echo "=== ACTIVIDADES ==="
             grep -R -n "class PpssppActivity" ppsspp/android
           } > informe/ppsspp-oficial.txt
+          cat informe/ppsspp-oficial.txt
       - uses: actions/upload-artifact@v4
         with:
           name: Informe-PPSSPP-Oficial
