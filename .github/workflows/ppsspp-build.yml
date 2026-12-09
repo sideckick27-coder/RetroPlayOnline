@@ -14,6 +14,11 @@ jobs:
         run: |
           git clone --recurse-submodules https://github.com/hrydgard/ppsspp.git
 
+      - name: Adaptar APK para Android 13
+        run: |
+          sed -i 's/applicationId = "org.ppsspp.ppsspp"/applicationId = "org.retroplay.ppsspp"/g' ppsspp/android/build.gradle.kts
+          sed -i 's/targetSdk = 37/targetSdk = 33/' ppsspp/android/build.gradle.kts
+
       - name: Preparar Java
         uses: actions/setup-java@v5
         with:
