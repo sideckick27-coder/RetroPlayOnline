@@ -1,0 +1,31 @@
+name: Inspeccionar PPSSPP oficial
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/inspeccionar-ppsspp.yml'
+
+jobs:
+  inspeccionar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar codigo oficial
+        run: git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/hrydgard/ppsspp.git ppsspp
+      - name: Crear informe
+        run: |
+          mkdir -p informe
+          {
+            echo "=== GRADLE ANDROID ==="
+            cat ppsspp/android/build.gradle.kts
+            echo "=== MANIFEST ==="
+            cat ppsspp/android/src/main/AndroidManifest.xml
+            echo "=== CODIGO ANDROID ==="
+            find ppsspp/android/src/main -type f
+            echo "=== ACTIVIDADES ==="
+            grep -R -n "class PpssppActivity" ppsspp/android
+          } > informe/ppsspp-oficial.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Informe-PPSSPP-Oficial
+          path: informe/ppsspp-oficial.txt
