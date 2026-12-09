@@ -1,0 +1,44 @@
+
+name: Preparar integracion del motor PSP
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/integrar-psp.yml'
+
+jobs:
+  analizar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener RetroPlay
+        uses: actions/checkout@v4
+
+      - name: Descargar estructura de EmuCoreA
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/sashkinbro/EmuCoreA.git emucorea
+          cd emucorea
+          git sparse-checkout set app core-native
+
+      - name: Analizar integracion JNI
+        run: |
+          mkdir -p informe
+          {
+            echo "=== ESTRUCTURA CORE-NATIVE ==="
+            find emucorea/core-native -type f
+            echo "=== ARCHIVOS CMAKE ==="
+            find emucorea -name CMakeLists.txt
+            echo "=== CONFIGURACION GRADLE ==="
+            find emucorea -name "build.gradle.kts" -maxdepth 4
+            echo "=== PUENTE JNI Y C++ ==="
+            find emucorea/core-native -type f \( -name "*.cpp" -o -name "*.h" -o -name "*.kt" \)
+            echo "=== CONFIGURACION NATIVA ==="
+            find emucorea/core-native -name "CMakeLists.txt" -exec sh -c 'echo "--- $1"; cat "$1"' _ {} \;
+          } > informe/estructura-psp.txt
+
+      - name: Guardar informe
+        uses: actions/upload-artifact@v4
+        with:
+          name: Informe-Integracion-PSP
+          path: informe/estructura-psp.txt
+
