@@ -28,6 +28,10 @@ jobs:
         run: |
           git clone --recurse-submodules https://github.com/hrydgard/ppsspp.git ppsspp
 
+      - name: Localizar configuración Ad-Hoc
+        run: |
+          grep -RniE "proAdhocServer|adhocServer|adhoc server" ppsspp/Core ppsspp/android 2>/dev/null | head -40
+
       - name: Integrar pantalla RetroPlay
         run: |
           mkdir -p ppsspp/assets
