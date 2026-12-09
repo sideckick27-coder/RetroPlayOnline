@@ -30,7 +30,7 @@ jobs:
 
       - name: Localizar configuración Ad-Hoc
         run: |
-          sed -n "1118,1135p" ppsspp/Core/Config.cpp; grep -Rni "bEnableAdhocServer" ppsspp/Core ppsspp/android 2>/dev/null | head -30
+          grep -RniE "bEnableWlan|bEnableAdhocServer|EnableAdhocServer" ppsspp/android ppsspp/Core --exclude-dir=.git 2>/dev/null | head -70
 
       - name: Integrar pantalla RetroPlay
         run: |
