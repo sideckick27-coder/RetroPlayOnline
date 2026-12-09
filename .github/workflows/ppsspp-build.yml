@@ -16,7 +16,7 @@ jobs:
 
       - name: Adaptar APK para Android 13
         run: |
-          sed -i 's/org.ppsspp.ppsspp/org.retroplay.ppsspp/g' ppsspp/android/build.gradle.kts
+          sed -i '/applicationId =/s/org.ppsspp.ppsspp/org.retroplay.ppsspp/g' ppsspp/android/build.gradle.kts
           sed -i 's/targetSdk = 37/targetSdk = 33/' ppsspp/android/build.gradle.kts
           grep -nE 'namespace|applicationId|targetSdk' ppsspp/android/build.gradle.kts
 
