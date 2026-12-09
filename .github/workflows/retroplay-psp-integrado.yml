@@ -30,7 +30,7 @@ jobs:
 
       - name: Localizar configuración Ad-Hoc
         run: |
-          grep -Rni "sProAdhocServer" ppsspp --exclude-dir=.git 2>/dev/null | head -40
+          grep -Rni "DefaultProAdhocServer" ppsspp --exclude-dir=.git 2>/dev/null | head -40
 
       - name: Integrar pantalla RetroPlay
         run: |
