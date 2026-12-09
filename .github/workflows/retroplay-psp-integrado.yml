@@ -26,7 +26,7 @@ jobs:
 
       - name: Descargar PPSSPP oficial
         run: |
-          git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/hrydgard/ppsspp.git ppsspp
+          git clone --recurse-submodules https://github.com/hrydgard/ppsspp.git ppsspp
 
       - name: Integrar pantalla RetroPlay
         run: |
