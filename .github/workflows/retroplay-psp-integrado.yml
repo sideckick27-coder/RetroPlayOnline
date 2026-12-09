@@ -140,6 +140,6 @@ jobs:
         with:
           name: RetroPlay-Online-PSP-Integrado
           path: |
-            ppsspp/android/build/outputs/apk/**/*.apk
+            ppsspp/**/*.apk
             ppsspp/COPYING
           if-no-files-found: error
