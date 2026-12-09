@@ -135,11 +135,18 @@ jobs:
           ./gradlew --no-daemon :android:assembleNormalOptimized \
             -Pandroid.injected.build.abi=arm64-v8a
 
+      - name: Preparar APK final
+        run: |
+          mkdir -p dist
+          APK=$(find ppsspp/android/build -type f -name '*.apk' | head -n 1)
+          test -n "$APK"
+          cp "$APK" dist/RetroPlay-Online-PSP.apk
+
       - name: Guardar APK integrada
         uses: actions/upload-artifact@v5
         with:
           name: RetroPlay-Online-PSP-Integrado
           path: |
-            ppsspp/**/*.apk
+            dist/RetroPlay-Online-PSP.apk
             ppsspp/COPYING
           if-no-files-found: error
