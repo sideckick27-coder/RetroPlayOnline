@@ -130,6 +130,7 @@ jobs:
 
       - name: Compilar APK ARM64
         run: |
+          sed -i '/foojay-resolver-convention/d' ppsspp/settings.gradle.kts
           cd ppsspp
           ./gradlew --no-daemon :android:assembleNormalOptimized \
             -Pandroid.injected.build.abi=arm64-v8a
