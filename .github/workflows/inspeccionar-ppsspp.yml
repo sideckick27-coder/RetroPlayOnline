@@ -26,6 +26,7 @@ jobs:
             grep -R -n "class PpssppActivity" ppsspp/android
           } > informe/ppsspp-oficial.txt
           cat informe/ppsspp-oficial.txt
+          cat informe/ppsspp-oficial.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: Informe-PPSSPP-Oficial
