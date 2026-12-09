@@ -55,8 +55,19 @@ wss.on("connection", ws => {
     }
 
     if (msg.type === "leave") { leave(ws); return; }
+
+    if (msg.type === "input") {
+      const room = rooms.get(ws.roomCode);
+      if (!room || !room.players.includes(ws)) return;
+      if (!msg.input || typeof msg.input !== "object" || Array.isArray(msg.input)) return;
+      if (JSON.stringify(msg.input).length > 2048) return;
+      for (const player of room.players) {
+        if (player !== ws) send(player, { type: "peer-input", input: msg.input });
+      }
+      return;
+    }
+
     if (msg.type === "ping") return send(ws, {type:"pong"});
-    // En una etapa posterior se añadirán mensajes de sincronización/relay.
   });
 
   ws.on("close", () => leave(ws));
