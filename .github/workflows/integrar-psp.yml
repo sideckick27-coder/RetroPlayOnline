@@ -18,7 +18,7 @@ jobs:
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/sashkinbro/EmuCoreA.git emucorea
           cd emucorea
-          git sparse-checkout set app core-native
+          git sparse-checkout set app core-native core
 
       - name: Analizar integracion JNI
         run: |
