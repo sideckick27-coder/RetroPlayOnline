@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>RetroPlay Online</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151e32;--muted:#9aa9c3;--blue:#69b7ff;--green:#54dfb0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#1a2c4c,var(--bg) 55%);color:#f5f7ff;font-family:Arial,sans-serif;min-height:100vh}
+main{max-width:620px;margin:auto;padding:24px 18px 42px}.brand{font-size:13px;letter-spacing:3px;color:var(--blue);font-weight:bold}
+h1{font-size:32px;margin:8px 0 4px}.sub{color:var(--muted);line-height:1.5;margin-top:0}
+.panel{background:rgba(21,30,50,.96);border:1px solid #2b3b59;border-radius:18px;padding:18px;margin-top:18px}
+label{display:block;color:#c6d3e8;font-size:13px;margin:14px 0 7px}
+input,select{width:100%;background:#0c1425;border:1px solid #354967;border-radius:11px;padding:14px;color:white;font-size:15px}
+button{border:0;border-radius:12px;padding:14px 16px;font-size:15px;font-weight:bold;cursor:pointer}
+.primary{background:linear-gradient(90deg,#64b5ff,#8b9dff);color:#071326;width:100%;margin-top:12px}
+.secondary{background:#243653;color:#eaf3ff;width:100%;margin-top:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.console{background:#0c1425;border:1px solid #30415f;border-radius:11px;padding:12px;color:#dbe7fa;font-size:13px}
+.status{font-size:13px;color:var(--muted);margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.code{font-size:32px;letter-spacing:7px;font-weight:bold;text-align:center;color:var(--green);padding:15px}
+.note{font-size:12px;line-height:1.5;color:#9eacc3}
+.pill{display:inline-block;background:#163b38;color:#8cf0cf;padding:6px 10px;border-radius:30px;font-size:11px}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">RETRO GAMING NETWORK</div>
+  <h1>RetroPlay Online</h1>
+  <p class="sub">Tu sala privada para jugar con amigos de cualquier lugar.</p>
+
+  <section class="panel">
+    <span class="pill">PROTOTIPO 0.1 · SALAS ONLINE</span>
+    <label for="server">Dirección del servidor seguro (wss://)</label>
+    <input id="server" placeholder="wss://tu-servidor.com">
+    <label for="console">Consola</label>
+    <select id="console">
+      <option>Game Boy Advance</option><option>PlayStation 1</option>
+      <option>Nintendo DS</option><option>PSP</option>
+      <option>GameCube</option><option>SNES</option>
+      <option>PlayStation 2</option><option>Nintendo 64</option>
+    </select>
+    <label for="game">Nombre del juego (informativo)</label>
+    <input id="game" placeholder="Ej. Mario Kart, Tekken...">
+    <button class="primary" id="create">CREAR SALA PRIVADA</button>
+    <label for="room">Código de invitación</label>
+    <input id="room" maxlength="6" placeholder="ABC123" autocapitalize="characters">
+    <button class="secondary" id="join">UNIRME A UNA SALA</button>
+    <div class="status" id="status">Desconectado. Configura la dirección del servidor para comenzar.</div>
+  </section>
+
+  <section class="panel" id="roomPanel" hidden>
+    <div class="note">CÓDIGO PARA INVITAR A TU AMIGO</div>
+    <div class="code" id="roomCode">------</div>
+    <button class="secondary" id="copy">COPIAR CÓDIGO</button>
+    <div class="status" id="players">Esperando al segundo jugador...</div>
+    <button class="secondary" id="leave">SALIR DE LA SALA</button>
+  </section>
+
+  <section class="panel">
+    <b>Consolas previstas</b>
+    <div class="grid" style="margin-top:12px">
+      <div class="console">🎮 GBA</div><div class="console">🎮 PS1</div>
+      <div class="console">🎮 Nintendo DS</div><div class="console">🎮 PSP</div>
+      <div class="console">🎮 GameCube</div><div class="console">🎮 SNES</div>
+      <div class="console">🎮 PS2</div><div class="console">🎮 Nintendo 64</div>
+    </div>
+    <p class="note">Esta primera versión prueba la creación y unión a salas. Todavía no incluye motores de emulación ni reproduce ROMs. Ambos jugadores necesitarán tener el mismo juego y una versión compatible cuando se integre el motor online.</p>
+  </section>
+</main>
+<script>
+let ws=null, activeRoom="", role="";
+const $=id=>document.getElementById(id);
+function status(t){$("status").textContent=t}
+function connect(action, code){
+  const url=$("server").value.trim();
+  if(!url.startsWith("wss://")){status("Necesitas una dirección wss:// de un servidor público con certificado TLS.");return}
+  if(ws)ws.close();
+  status("Conectando al servidor...");
+  try{ws=new WebSocket(url)}catch(e){status("Dirección no válida: "+e.message);return}
+  ws.onopen=()=>{
+    status("Conectado. Solicitando sala...");
+    ws.send(JSON.stringify({type:action,code:code||undefined,console:$("console").value,game:$("game").value.trim()}));
+  };
+  ws.onmessage=e=>{
+    let m;try{m=JSON.parse(e.data)}catch{return}
+    if(m.type==="created"||m.type==="joined"){
+      activeRoom=m.code;role=m.type;
+      $("roomCode").textContent=m.code;$("room").value=m.code;
+      $("roomPanel").hidden=false;
+      status(m.type==="created"?"Sala creada. Comparte el código con tu amigo.":"Te uniste a la sala.");
+      $("players").textContent="Jugadores conectados: "+m.players+"/2";
+    }else if(m.type==="peer-joined"){
+      $("players").textContent="¡Tu amigo se conectó! Jugadores: 2/2";
+      status("Los dos jugadores están conectados. La sincronización del juego se añadirá en la etapa de emulación.");
+    }else if(m.type==="peer-left"){
+      $("players").textContent="El otro jugador salió. Esperando...";
+      status("El otro jugador se desconectó.");
+    }else if(m.type==="error"){status("Error: "+m.message)}
+    else if(m.type==="pong"){status("Conexión activa con el servidor.")}
+  };
+  ws.onerror=()=>status("No se pudo conectar. Comprueba el servidor y la conexión a Internet.");
+  ws.onclose=()=>{if(activeRoom)status("Conexión cerrada.");};
+}
+$("create").onclick=()=>connect("create");
+$("join").onclick=()=>{
+  const code=$("room").value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{6}$/.test(code)){status("Escribe un código de 6 caracteres.");return}
+  connect("join",code);
+};
+$("copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText(activeRoom);status("Código copiado: "+activeRoom)}
+  catch{status("Código: "+activeRoom+" (mantén pulsado para copiar)")}
+};
+$("leave").onclick=()=>{
+  if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"leave"}));
+  if(ws)ws.close();ws=null;activeRoom="";$("roomPanel").hidden=true;status("Saliste de la sala.");
+};
+</script>
+</body></html>
