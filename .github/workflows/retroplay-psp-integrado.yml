@@ -142,7 +142,8 @@ jobs:
       - name: Preparar APK final
         run: |
           mkdir -p dist
-          APK=$(find ppsspp/android/build -type f -name '*.apk' | head -n 1)
+          find ppsspp/android/build/outputs/apk -type f -name '*.apk' -print
+          APK=$(find ppsspp/android/build/outputs/apk -type f -name '*.apk' | head -n 1)
           test -n "$APK"
           cp "$APK" dist/RetroPlay-Online-PSP.apk
 
