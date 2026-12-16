@@ -1,9 +1,14 @@
 const { WebSocketServer } = require("ws");
+const http = require("http");
 const crypto = require("crypto");
 const db = require("./db");
 
 const PORT = Number(process.env.PORT || 8080);
-const wss = new WebSocketServer({ port: PORT });
+const httpServer = http.createServer((req, res) => {
+  res.writeHead(200, { "Content-Type": "text/plain" });
+  res.end("Amigoverso server OK");
+});
+const wss = new WebSocketServer({ server: httpServer });
 const rooms = new Map();
 
 function send(ws, data) {
@@ -74,7 +79,9 @@ wss.on("connection", ws => {
   ws.on("close", () => leave(ws));
   ws.on("error", () => leave(ws));
 });
-console.log(`RetroPlay room server listening on port ${PORT}`);
+httpServer.listen(PORT, "0.0.0.0", () => {
+  console.log(`RetroPlay room server listening on port ${PORT}`);
+});
 
 db.query("SELECT 1")
   .then(() => console.log("PostgreSQL conectado correctamente"))
