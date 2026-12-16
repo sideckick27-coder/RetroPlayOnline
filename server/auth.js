@@ -156,10 +156,10 @@ async function changeStatus(id, status, reason = null) {
 
   const result = await db.query(
     `UPDATE users
-     SET status = $2,
-         approved_at = CASE WHEN $2 = 'approved' THEN NOW() ELSE approved_at END,
-         banned_at = CASE WHEN $2 = 'banned' THEN NOW() ELSE NULL END,
-         ban_reason = CASE WHEN $2 = 'banned' THEN $3 ELSE NULL END
+     SET status = $2::text,
+         approved_at = CASE WHEN $2::text = 'approved' THEN NOW() ELSE approved_at END,
+         banned_at = CASE WHEN $2::text = 'banned' THEN NOW() ELSE NULL END,
+         ban_reason = CASE WHEN $2::text = 'banned' THEN $3::text ELSE NULL END
      WHERE id = $1 AND role <> 'admin'
      RETURNING id, username, status`,
     [id, status, reason]
