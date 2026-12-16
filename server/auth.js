@@ -149,6 +149,35 @@ async function listPending() {
   return result.rows;
 }
 
+async function listUsers() {
+  const result = await db.query(
+    `SELECT id, username, role, status, created_at,
+            approved_at, banned_at, ban_reason
+     FROM users
+     ORDER BY created_at DESC`
+  );
+  return result.rows;
+}
+
+async function unbanUser(id) {
+  const result = await db.query(
+    `UPDATE users
+     SET status = 'approved',
+         banned_at = NULL,
+         ban_reason = NULL,
+         approved_at = COALESCE(approved_at, NOW())
+     WHERE id = $1 AND role <> 'admin' AND status = 'banned'
+     RETURNING id, username, status`,
+    [id]
+  );
+
+  if (!result.rows.length) {
+    throw new Error("No se encontró una cuenta bloqueada.");
+  }
+
+  return result.rows[0];
+}
+
 async function changeStatus(id, status, reason = null) {
   if (!["approved", "rejected", "banned"].includes(status)) {
     throw new Error("Estado no válido.");
@@ -224,6 +253,8 @@ module.exports = {
   authenticate,
   logout,
   listPending,
+  listUsers,
+  unbanUser,
   changeStatus,
   bootstrapAdmin
 };

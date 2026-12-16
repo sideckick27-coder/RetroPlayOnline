@@ -91,6 +91,11 @@ body.no-snow .snow{display:none}
 <div id="pendingUsers">Cargando solicitudes...</div>
 </div>
 <div class="panel">
+<h3>👥 Todos los miembros</h3>
+<input class="field" id="userSearch" placeholder="Buscar por nombre..." oninput="filterAdminUsers()">
+<div id="allUsers">Cargando miembros...</div>
+</div>
+<div class="panel">
 <h3>🛡️ Seguridad</h3>
 <p class="hint">Las decisiones se verifican en el servidor. Las cuentas rechazadas o bloqueadas no podrán iniciar sesión.</p>
 </div>
@@ -255,15 +260,54 @@ async function loadPendingUsers(){
   const r=await fetch(API_SERVER+'/api/admin/pending',{headers:{Authorization:'Bearer '+authToken}});
   const data=await r.json();
   if(!r.ok)throw new Error(data.error||'No autorizado.');
-  if(!data.users.length){box.textContent='No hay solicitudes pendientes.';return;}
-  box.innerHTML=data.users.map(u=>`<div class="panel"><b>${escapeHtml(u.username)}</b><p class="hint">Solicitud: ${new Date(u.created_at).toLocaleString()}</p><button class="primary" onclick="manageUser(${u.id},'approve')">Aprobar</button> <button class="secondary" onclick="manageUser(${u.id},'reject')">Rechazar</button> <button class="secondary" onclick="manageUser(${u.id},'ban')">Bloquear</button></div>`).join('');
+  if(!data.users.length){
+   box.textContent='No hay solicitudes pendientes.';
+  }else{
+   box.innerHTML=data.users.map(u=>`<div class="panel"><b>${escapeHtml(u.username)}</b><p class="hint">Solicitud: ${new Date(u.created_at).toLocaleString()}</p><button class="primary" onclick="manageUser(${u.id},'approve')">Aprobar</button> <button class="secondary" onclick="manageUser(${u.id},'reject')">Rechazar</button> <button class="secondary" onclick="manageUser(${u.id},'ban')">Bloquear</button></div>`).join('');
+  }
+  await loadAllUsers();
  }catch(e){box.textContent=e.message;}
+}
+async function loadAllUsers(){
+ const box=document.getElementById('allUsers');
+ if(!box)return;
+ box.textContent='Cargando miembros...';
+ try{
+  const r=await fetch(API_SERVER+'/api/admin/users',{headers:{Authorization:'Bearer '+authToken}});
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||'No se pudieron cargar los miembros.');
+  if(!data.users.length){box.textContent='Todavía no hay miembros.';return;}
+  box.innerHTML=data.users.map(u=>{
+   const status={approved:'Aprobado',pending:'Pendiente',rejected:'Rechazado',banned:'Bloqueado'}[u.status]||u.status;
+   let actions='';
+   if(u.role!=='admin'){
+    if(u.status==='banned'){
+     actions=`<button class="primary" onclick="manageUser(${u.id},'unban')">Desbloquear</button>`;
+    }else if(u.status==='approved'){
+     actions=`<button class="secondary" onclick="manageUser(${u.id},'ban')">Bloquear</button>`;
+    }else if(u.status==='rejected'){
+     actions=`<button class="primary" onclick="manageUser(${u.id},'approve')">Aprobar</button>`;
+    }else if(u.status==='pending'){
+     actions=`<button class="primary" onclick="manageUser(${u.id},'approve')">Aprobar</button> <button class="secondary" onclick="manageUser(${u.id},'reject')">Rechazar</button>`;
+    }
+   }
+   return `<div class="panel admin-user" data-username="${escapeHtml(u.username.toLowerCase())}"><b>${escapeHtml(u.username)}</b><p class="hint">Estado: ${status}${u.role==='admin'?' · Administrador':''}</p>${actions}</div>`;
+  }).join('');
+  filterAdminUsers();
+ }catch(e){box.textContent=e.message;}
+}
+function filterAdminUsers(){
+ const input=document.getElementById('userSearch');
+ const q=input?input.value.trim().toLowerCase():'';
+ document.querySelectorAll('#allUsers .admin-user').forEach(el=>{
+  el.style.display=el.dataset.username.includes(q)?'block':'none';
+ });
 }
 function escapeHtml(value){
  return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 async function manageUser(id,action){
- const labels={approve:'aprobar',reject:'rechazar',ban:'bloquear'};
+ const labels={approve:'aprobar',reject:'rechazar',ban:'bloquear',unban:'desbloquear'};
  if(!confirm('¿Seguro que querés '+labels[action]+' esta cuenta?'))return;
  try{
   const r=await fetch(API_SERVER+'/api/admin/users/'+id+'/'+action,{

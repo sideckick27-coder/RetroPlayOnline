@@ -98,6 +98,19 @@ async function handleApi(req, res) {
       return send(res, 200, { users: await auth.listPending() });
     }
 
+    if (req.method === "GET" && path === "/api/admin/users") {
+      await requireAdmin(req);
+      return send(res, 200, { users: await auth.listUsers() });
+    }
+
+    const unban = path.match(/^\/api\/admin\/users\/(\d+)\/unban$/);
+
+    if (req.method === "POST" && unban) {
+      await requireAdmin(req);
+      const result = await auth.unbanUser(unban[1]);
+      return send(res, 200, { user: result });
+    }
+
     const action = path.match(/^\/api\/admin\/users\/(\d+)\/(approve|reject|ban)$/);
 
     if (req.method === "POST" && action) {
