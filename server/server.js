@@ -2,11 +2,21 @@ const { WebSocketServer } = require("ws");
 const http = require("http");
 const crypto = require("crypto");
 const db = require("./db");
+const auth = require("./auth");
+const { handleApi } = require("./api");
 
 const PORT = Number(process.env.PORT || 8080);
-const httpServer = http.createServer((req, res) => {
-  res.writeHead(200, { "Content-Type": "text/plain" });
-  res.end("Amigoverso server OK");
+const httpServer = http.createServer(async (req, res) => {
+  try {
+    const handled = await handleApi(req, res);
+    if (handled !== false) return;
+    res.writeHead(200, { "Content-Type": "text/plain" });
+    res.end("Amigoverso server OK");
+  } catch (err) {
+    console.error("Error HTTP:", err.message);
+    if (!res.headersSent) res.writeHead(500);
+    res.end("Error interno");
+  }
 });
 
 const wss = new WebSocketServer({ server: httpServer });
@@ -49,7 +59,11 @@ function leave(ws) {
 
 async function joinChat(ws, msg) {
   const roomId = String(msg.roomId || "");
-  const username = String(msg.username || "").trim().slice(0, 40);
+  const username = ws.authUser?.username;
+
+  if (!ws.authUser) {
+    return send(ws, { type: "error", message: "Iniciá sesión para entrar al chat." });
+  }
 
   if (!chatRooms.has(roomId)) {
     return send(ws, { type: "error", message: "Sala no válida." });
@@ -140,6 +154,21 @@ wss.on("connection", ws => {
     }
 
     if (!msg || typeof msg.type !== "string") return;
+
+    // AUTENTICACIÓN DEL CHAT
+    if (msg.type === "chat-auth") {
+      auth.authenticate(msg.token)
+        .then(user => {
+          if (!user) {
+            ws.authUser = null;
+            return send(ws, { type: "error", message: "Sesión inválida. Volvé a iniciar sesión." });
+          }
+          ws.authUser = user;
+          send(ws, { type: "chat-auth-ok", username: user.username, role: user.role });
+        })
+        .catch(() => send(ws, { type: "error", message: "No se pudo validar la sesión." }));
+      return;
+    }
 
     // CHAT ONLINE
     if (msg.type === "chat-join") {
@@ -237,16 +266,23 @@ wss.on("connection", ws => {
   });
 });
 
-httpServer.listen(PORT, "0.0.0.0", () => {
-  console.log(`RetroPlay room server listening on port ${PORT}`);
+
+async function startServer() {
+  await auth.initAuth();
+  console.log("Sistema de cuentas preparado");
+  await db.query("SELECT 1");
+  console.log("PostgreSQL conectado correctamente");
+
+  httpServer.listen(PORT, "0.0.0.0", () => {
+    console.log(`RetroPlay room server listening on port ${PORT}`);
+  });
+}
+
+startServer().catch(err => {
+  console.error("No se pudo iniciar el servidor:", err.message);
+  process.exit(1);
 });
 
-db.query("SELECT 1")
-  .then(() => console.log("PostgreSQL conectado correctamente"))
-  .catch(err => console.error(
-    "Error conectando con PostgreSQL:",
-    err.message
-  ));
 
 process.on("SIGTERM", () => {
   wss.close(() => {

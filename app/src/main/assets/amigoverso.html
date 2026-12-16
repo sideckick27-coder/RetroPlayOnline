@@ -33,6 +33,20 @@ body.no-snow .snow{display:none}
 </style>
 </head>
 <body>
+
+<div id="authGate" style="position:fixed;inset:0;z-index:99999;background:#eef3ed;display:flex;align-items:center;justify-content:center;padding:20px">
+<div style="background:white;padding:24px;border-radius:18px;width:100%;max-width:380px">
+<h1 style="text-align:center">❄ Amigoverso</h1>
+<p style="text-align:center">Tu comunidad comienza aquí ❤️</p>
+<input id="authName" class="field" placeholder="Nombre de usuario" maxlength="40" style="width:100%;margin:8px 0">
+<input id="authPass" class="field" type="password" placeholder="Contraseña (mínimo 8 caracteres)" style="width:100%;margin:8px 0">
+<input id="authSecret" class="field" type="password" placeholder="Clave inicial del administrador" style="width:100%;margin:8px 0">
+<button class="primary" style="width:100%;margin:6px 0" onclick="accountAction('login')">Iniciar sesión</button>
+<button class="secondary" style="width:100%;margin:6px 0" onclick="accountAction('register')">Crear cuenta</button>
+<button class="goldbtn" style="width:100%;margin:6px 0" onclick="accountAction('bootstrap')">Crear administrador inicial</button>
+<p id="authMessage" class="hint" style="text-align:center">Las cuentas nuevas necesitan aprobación.</p>
+</div></div>
+
 <div class="snow" id="snow" aria-hidden="true"></div>
 <header class="top"><div class="topline"><div class="brand">❄ Amigoverso<small>Un universo, miles de gustos y una sola comunidad ❤️</small></div><div class="top-actions"><button class="round" onclick="showPage('novedades')" aria-label="Notificaciones">🔔</button><button class="round" onclick="showPage('perfil')" aria-label="Perfil">👤</button></div></div><div class="lights"></div></header>
 <div class="tabs" id="tabs"><button class="tab active" data-page="chats" onclick="showPage('chats')">Chats</button><button class="tab" data-page="salas" onclick="showPage('salas')">Salas</button><button class="tab" data-page="novedades" onclick="showPage('novedades')">Novedades</button><button class="tab" data-page="perfil" onclick="showPage('perfil')">Perfil</button></div>
@@ -63,12 +77,23 @@ body.no-snow .snow{display:none}
 <div class="panel"><h3>🎨 Apariencia navideña</h3><div class="setting"><span>❄️ Nieve animada</span><input type="checkbox" id="snowToggle" checked onchange="toggleSnow()"></div><div class="setting"><span>✨ Reducir animaciones</span><input type="checkbox" id="motionToggle" onchange="toggleMotion()"></div><label class="hint">Fondo de las salas</label><select class="field" id="wallpaper" onchange="changeWallpaper()"><option value="village">Pueblo navideño</option><option value="sky">Cielo mágico</option><option value="ice">Burbujas de hielo</option></select><div class="hint">Los ajustes visuales se aplican en esta demostración.</div></div>
 <div class="panel"><h3>🔒 Privacidad y seguridad</h3><div class="setting"><span>Mostrar estado en línea</span><input type="checkbox" checked></div><div class="setting"><span>Mostrar última conexión</span><input type="checkbox"></div><div class="setting"><span>Confirmaciones de lectura</span><input type="checkbox" checked></div><div class="setting"><span>Mensajes privados</span><input type="checkbox" checked></div><p class="hint">La privacidad real requiere cuentas y controles del servidor.</p></div>
 <div class="panel"><h3>🛟 Ayuda y soporte</h3><textarea class="field" rows="3" placeholder="Contanos qué problema encontraste..."></textarea><button class="secondary" onclick="alert('El envío de reportes se conectará al servidor.')">Enviar reporte</button></div>
-<div class="panel"><h3>⚙️ Acceso del propietario</h3><p class="hint">El panel real será exclusivo de la cuenta propietaria. Esta vista no concede permisos.</p><button class="goldbtn" onclick="showPage('owner')">Vista de panel (maqueta)</button></div>
+<div class="panel"><h3>⚙️ Acceso del propietario</h3><p class="hint">El panel real será exclusivo de la cuenta propietaria. Esta vista no concede permisos.</p><button class="goldbtn" onclick="showPage('owner')">Abrir panel de administración</button></div>
 </section>
 <section class="page" id="owner">
-<div class="section-title"><h2>⚙️ Panel del propietario</h2><button class="back" onclick="showPage('perfil')">← Perfil</button></div>
-<div class="notice">MAQUETA VISUAL. No autentica ni concede privilegios. Todos los permisos deberán verificarse en Node.js antes de habilitar acciones reales.</div>
-<div class="panel"><h3>Centro de control</h3><p>🏠 Comunidades y salas oficiales</p><p>👥 Miembros, administradores y moderadores</p><p>🛡️ Reportes, apelaciones y sanciones</p><p>📢 Anuncios y publicaciones oficiales</p><p>📊 Estadísticas y actividad</p><p>🖥️ Estado del servidor y errores</p><p>💾 Respaldos, sesiones y seguridad</p><p>🚧 Modo mantenimiento</p></div>
+<div class="section-title"><h2>⚙️ Administración</h2><button class="back" onclick="showPage('perfil')">← Perfil</button></div>
+<div class="panel">
+<h3>👤 Cuenta administradora</h3>
+<p id="adminIdentity">Verificando permisos...</p>
+<button class="secondary" onclick="loadPendingUsers()">🔄 Actualizar solicitudes</button>
+</div>
+<div class="panel">
+<h3>⏳ Cuentas pendientes de aprobación</h3>
+<div id="pendingUsers">Cargando solicitudes...</div>
+</div>
+<div class="panel">
+<h3>🛡️ Seguridad</h3>
+<p class="hint">Las decisiones se verifican en el servidor. Las cuentas rechazadas o bloqueadas no podrán iniciar sesión.</p>
+</div>
 </section>
 </main>
 <nav class="bottom" aria-label="Navegación principal"><button class="active" data-bottom="chats" onclick="showPage('chats')"><strong>💬</strong>Chats</button><button data-bottom="salas" onclick="showPage('salas')"><strong>🎄</strong>Salas</button><button data-bottom="novedades" onclick="showPage('novedades')"><strong>✨</strong>Novedades</button><button data-bottom="perfil" onclick="showPage('perfil')"><strong>👤</strong>Perfil</button></nav>
@@ -101,10 +126,37 @@ const posts=[
 {room:'General y amistad',title:'¡Bienvenidos al Amigoverso!',desc:'Este espacio es para presentarse, conversar con respeto y encontrar personas con gustos en común.',emoji:'🎄',art:'',label:'COMUNIDAD'},
 {room:'Ayuda y soporte',title:'¿Necesitás una mano?',desc:'Contanos tu duda o problema. El equipo de soporte podrá orientarte cuando el servicio esté conectado.',emoji:'🛟',art:'',label:'SOPORTE'}
 ];
-const CHAT_SERVER='wss://retroplay-online-server.onrender.com';
-let activeRoom='',lastMessage='¡Hola a todos!';
-let chatSocket=null;
-let chatUsername=localStorage.getItem('amigoverso_username')||'';
+function ensureChatConnection(){
+ if(!authToken){document.getElementById('authGate').style.display='flex';return false;}
+ if(chatSocket&&chatSocket.readyState===WebSocket.OPEN){
+  chatSocket.send(JSON.stringify({type:'chat-auth',token:authToken}));
+  return true;
+ }
+ if(chatSocket&&chatSocket.readyState===WebSocket.CONNECTING)return true;
+ chatStatus('Conectando al servidor...');
+ chatSocket=new WebSocket(CHAT_SERVER);
+ chatSocket.onopen=()=>chatSocket.send(JSON.stringify({type:'chat-auth',token:authToken}));
+ chatSocket.onmessage=(event)=>{
+  let data;try{data=JSON.parse(event.data)}catch{return}
+  if(data.type==='chat-auth-ok'){
+   chatUsername=data.username;
+   chatStatus('🟢 Conectado · '+chatUsername);
+   if(activeRoom)chatSocket.send(JSON.stringify({type:'chat-join',roomId:activeRoom}));
+  }
+  if(data.type==='chat-history'&&data.roomId===activeRoom){
+   document.getElementById('messages').innerHTML='';
+   data.messages.forEach(renderChatMessage);
+  }
+  if(data.type==='chat-message'&&data.message&&data.message.room_id===activeRoom){
+   renderChatMessage(data.message);
+   lastMessage=data.message.message;
+  }
+  if(data.type==='error')chatStatus('⚠️ '+data.message);
+ };
+ chatSocket.onerror=()=>chatStatus('No se pudo conectar. Revisá tu conexión.');
+ chatSocket.onclose=()=>chatStatus('Desconectado.');
+ return true;
+}
 
 function chatStatus(text){
  const el=document.getElementById('chatStatus');
@@ -176,7 +228,36 @@ function ensureChatConnection(){
  }
  return true;
 }
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0)}
+
+async function loadPendingUsers(){
+ const box=document.getElementById('pendingUsers');
+ if(!authToken){box.textContent='Iniciá sesión nuevamente.';return;}
+ box.textContent='Consultando solicitudes...';
+ try{
+  const r=await fetch(API_SERVER+'/api/admin/pending',{headers:{Authorization:'Bearer '+authToken}});
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||'No autorizado.');
+  if(!data.users.length){box.textContent='No hay solicitudes pendientes.';return;}
+  box.innerHTML=data.users.map(u=>`<div class="panel"><b>${escapeHtml(u.username)}</b><p class="hint">Solicitud: ${new Date(u.created_at).toLocaleString()}</p><button class="primary" onclick="manageUser(${u.id},'approve')">Aprobar</button> <button class="secondary" onclick="manageUser(${u.id},'reject')">Rechazar</button> <button class="secondary" onclick="manageUser(${u.id},'ban')">Bloquear</button></div>`).join('');
+ }catch(e){box.textContent=e.message;}
+}
+function escapeHtml(value){
+ return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+async function manageUser(id,action){
+ const labels={approve:'aprobar',reject:'rechazar',ban:'bloquear'};
+ if(!confirm('¿Seguro que querés '+labels[action]+' esta cuenta?'))return;
+ try{
+  const r=await fetch(API_SERVER+'/api/admin/users/'+id+'/'+action,{
+   method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},
+   body:JSON.stringify({})
+  });
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||'No se pudo realizar la acción.');
+  await loadPendingUsers();
+ }catch(e){alert(e.message);}
+}
+function showPage(id){if(id==='owner')loadPendingUsers();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0)}
 function renderRooms(){document.getElementById('roomGrid').innerHTML=rooms.map(r=>`<button class="room" onclick="openRoom('${r.id}')"><div class="room-cover">${r.icon}</div><div class="room-body"><b>${r.name}</b><small>${r.desc}</small></div></button>`).join('')}
 function renderChats(){document.getElementById('chatList').innerHTML=rooms.map(r=>`<div class="chat-row" data-search="${(r.name+' '+r.desc).toLowerCase()}" onclick="openRoom('${r.id}')"><div class="avatar">${r.icon}</div><div class="chat-info"><div class="chat-name">${r.name}</div><div class="preview">${r.desc}</div></div><span class="time">Sala</span></div>`).join('')}
 function filterChatList(q){document.querySelectorAll('.chat-row').forEach(x=>x.style.display=x.dataset.search.includes(q.toLowerCase())?'flex':'none')}
@@ -223,7 +304,7 @@ function toggleSnow(){document.body.classList.toggle('no-snow',!document.getElem
 function toggleMotion(){document.body.classList.toggle('reduced',document.getElementById('motionToggle').checked)}
 function changeWallpaper(){const v=document.getElementById('wallpaper').value;document.body.dataset.wallpaper=v;document.body.style.background=v==='sky'?'linear-gradient(180deg,#dfeaf5,#f7f3e9 55%)':v==='ice'?'radial-gradient(circle at 20% 10%,#d8eff2,#f7f3e9 55%)':'radial-gradient(circle at 10% 5%,#fff9e9 0,#f7f3e9 38%,#eef3ed 100%)'}
 function makeSnow(){const root=document.getElementById('snow');for(let i=0;i<24;i++){const f=document.createElement('span');f.className='flake';f.textContent=i%4===0?'✦':'❄';f.style.left=Math.random()*100+'%';f.style.opacity=(.25+Math.random()*.55).toFixed(2);f.style.fontSize=(8+Math.random()*10)+'px';f.style.animationDuration=(9+Math.random()*13)+'s';f.style.animationDelay=(-Math.random()*18)+'s';root.appendChild(f)}}
-renderRooms();renderChats();renderFeed();makeSnow();
+renderRooms();renderChats();renderFeed();makeSnow();checkAccountSession();
 </script>
 </body>
 </html>

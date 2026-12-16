@@ -5,3 +5,7 @@ local.properties
 *.apk
 *.aab
 .env.local
+
+.env
+.neon
+server/.env
