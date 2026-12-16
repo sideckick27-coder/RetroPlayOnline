@@ -8,20 +8,32 @@ const httpServer = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": "text/plain" });
   res.end("Amigoverso server OK");
 });
+
 const wss = new WebSocketServer({ server: httpServer });
 const rooms = new Map();
+
+const chatRooms = new Set([
+  "general", "peliculas", "series", "novelas",
+  "doramas", "anime", "caricaturas", "pokemon",
+  "videojuegos", "musica", "mundo", "ayuda"
+]);
 
 function send(ws, data) {
   if (ws.readyState === 1) ws.send(JSON.stringify(data));
 }
+
 function makeCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let code;
   do {
-    code = Array.from(crypto.randomBytes(6), b => chars[b % chars.length]).join("");
+    code = Array.from(
+      crypto.randomBytes(6),
+      b => chars[b % chars.length]
+    ).join("");
   } while (rooms.has(code));
   return code;
 }
+
 function leave(ws) {
   const code = ws.roomCode;
   if (!code) return;
@@ -29,19 +41,132 @@ function leave(ws) {
   ws.roomCode = null;
   if (!room) return;
   room.players = room.players.filter(p => p !== ws);
-  for (const p of room.players) send(p, { type: "peer-left" });
+  for (const p of room.players) {
+    send(p, { type: "peer-left" });
+  }
   if (room.players.length === 0) rooms.delete(code);
 }
+
+async function joinChat(ws, msg) {
+  const roomId = String(msg.roomId || "");
+  const username = String(msg.username || "").trim().slice(0, 40);
+
+  if (!chatRooms.has(roomId)) {
+    return send(ws, { type: "error", message: "Sala no válida." });
+  }
+  if (!username) {
+    return send(ws, { type: "error", message: "Escribí un nombre." });
+  }
+
+  ws.chatRoomId = roomId;
+  ws.chatUsername = username;
+
+  try {
+    const result = await db.query(
+      `SELECT id, room_id, username, message, created_at
+       FROM chat_messages
+       WHERE room_id = $1
+       ORDER BY id DESC
+       LIMIT 50`,
+      [roomId]
+    );
+
+    send(ws, {
+      type: "chat-history",
+      roomId,
+      messages: result.rows.reverse()
+    });
+  } catch (err) {
+    console.error("Error cargando mensajes:", err.message);
+    send(ws, {
+      type: "error",
+      message: "No se pudo cargar el historial."
+    });
+  }
+}
+
+async function sendChat(ws, msg) {
+  const roomId = ws.chatRoomId;
+  if (!roomId || !chatRooms.has(roomId)) return;
+
+  const message = String(msg.message || "").trim();
+  if (!message || message.length > 1000) {
+    return send(ws, {
+      type: "error",
+      message: "El mensaje debe tener entre 1 y 1000 caracteres."
+    });
+  }
+
+  try {
+    const result = await db.query(
+      `INSERT INTO chat_messages (room_id, username, message)
+       VALUES ($1, $2, $3)
+       RETURNING id, room_id, username, message, created_at`,
+      [roomId, ws.chatUsername, message]
+    );
+
+    const data = {
+      type: "chat-message",
+      message: result.rows[0]
+    };
+
+    for (const client of wss.clients) {
+      if (
+        client.readyState === 1 &&
+        client.chatRoomId === roomId
+      ) {
+        send(client, data);
+      }
+    }
+  } catch (err) {
+    console.error("Error guardando mensaje:", err.message);
+    send(ws, {
+      type: "error",
+      message: "No se pudo enviar el mensaje."
+    });
+  }
+}
+
 wss.on("connection", ws => {
   ws.on("message", raw => {
     let msg;
-    try { msg = JSON.parse(raw.toString()); } catch { return send(ws, {type:"error",message:"Mensaje inválido"}); }
+    try {
+      msg = JSON.parse(raw.toString());
+    } catch {
+      return send(ws, {
+        type: "error",
+        message: "Mensaje inválido."
+      });
+    }
+
     if (!msg || typeof msg.type !== "string") return;
 
+    // CHAT ONLINE
+    if (msg.type === "chat-join") {
+      joinChat(ws, msg);
+      return;
+    }
+
+    if (msg.type === "chat-send") {
+      sendChat(ws, msg);
+      return;
+    }
+
+    if (msg.type === "chat-leave") {
+      ws.chatRoomId = null;
+      ws.chatUsername = null;
+      return;
+    }
+
+    // SALAS PPSSPP
     if (msg.type === "create") {
       if (ws.roomCode) leave(ws);
       const code = makeCode();
-      const room = { players: [ws], console: String(msg.console || "").slice(0,40), game: String(msg.game || "").slice(0,80) };
+      const room = {
+        players: [ws],
+        console: String(msg.console || "").slice(0, 40),
+        game: String(msg.game || "").slice(0, 80)
+      };
       rooms.set(code, room);
       ws.roomCode = code;
       return send(ws, { type: "created", code, players: 1 });
@@ -50,46 +175,81 @@ wss.on("connection", ws => {
     if (msg.type === "join") {
       const code = String(msg.code || "").toUpperCase();
       const room = rooms.get(code);
-      if (!room) return send(ws, {type:"error",message:"No existe esa sala."});
-      if (room.players.length >= 2) return send(ws, {type:"error",message:"La sala está llena."});
+      if (!room) {
+        return send(ws, {
+          type: "error",
+          message: "No existe esa sala."
+        });
+      }
+      if (room.players.length >= 2) {
+        return send(ws, {
+          type: "error",
+          message: "La sala está llena."
+        });
+      }
       if (ws.roomCode) leave(ws);
       room.players.push(ws);
       ws.roomCode = code;
       send(ws, { type: "joined", code, players: room.players.length });
-      for (const p of room.players) if (p !== ws) send(p, { type: "peer-joined", players: 2 });
-      return;
-    }
-
-    if (msg.type === "leave") { leave(ws); return; }
-
-    if (msg.type === "input") {
-      const room = rooms.get(ws.roomCode);
-      if (!room || !room.players.includes(ws)) return;
-      if (!msg.input || typeof msg.input !== "object" || Array.isArray(msg.input)) return;
-      if (JSON.stringify(msg.input).length > 2048) return;
-      for (const player of room.players) {
-        if (player !== ws) send(player, { type: "peer-input", input: msg.input });
+      for (const p of room.players) {
+        if (p !== ws) {
+          send(p, { type: "peer-joined", players: 2 });
+        }
       }
       return;
     }
 
-    if (msg.type === "ping") return send(ws, {type:"pong"});
+    if (msg.type === "leave") {
+      leave(ws);
+      return;
+    }
+
+    if (msg.type === "input") {
+      const room = rooms.get(ws.roomCode);
+      if (!room || !room.players.includes(ws)) return;
+      if (
+        !msg.input ||
+        typeof msg.input !== "object" ||
+        Array.isArray(msg.input)
+      ) return;
+      if (JSON.stringify(msg.input).length > 2048) return;
+      for (const player of room.players) {
+        if (player !== ws) {
+          send(player, { type: "peer-input", input: msg.input });
+        }
+      }
+      return;
+    }
+
+    if (msg.type === "ping") {
+      return send(ws, { type: "pong" });
+    }
   });
 
-  ws.on("close", () => leave(ws));
-  ws.on("error", () => leave(ws));
+  ws.on("close", () => {
+    leave(ws);
+    ws.chatRoomId = null;
+  });
+
+  ws.on("error", () => {
+    leave(ws);
+    ws.chatRoomId = null;
+  });
 });
+
 httpServer.listen(PORT, "0.0.0.0", () => {
   console.log(`RetroPlay room server listening on port ${PORT}`);
 });
 
 db.query("SELECT 1")
   .then(() => console.log("PostgreSQL conectado correctamente"))
-  .catch(err => console.error("Error conectando con PostgreSQL:", err.message));
+  .catch(err => console.error(
+    "Error conectando con PostgreSQL:",
+    err.message
+  ));
 
 process.on("SIGTERM", () => {
   wss.close(() => {
     db.end().finally(() => process.exit(0));
   });
 });
-
