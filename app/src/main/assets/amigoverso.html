@@ -107,6 +107,8 @@ const API_SERVER='https://retroplay-online-server.onrender.com';
 const CHAT_SERVER='wss://retroplay-online-server.onrender.com';
 let authToken=localStorage.getItem('amigoverso_token')||'';
 let chatUsername='';
+let chatUserId=null;
+let chatRole='member';
 let chatSocket=null;
 let activeRoom='';
 let lastMessage='';
@@ -212,6 +214,8 @@ function ensureChatConnection(){
   let data;try{data=JSON.parse(event.data)}catch{return}
   if(data.type==='chat-auth-ok'){
    chatUsername=data.username;
+   chatUserId=data.id;
+   chatRole=data.role||'member';
    chatStatus('🟢 Conectado · '+chatUsername);
    if(activeRoom)chatSocket.send(JSON.stringify({type:'chat-join',roomId:activeRoom}));
   }
@@ -222,6 +226,20 @@ function ensureChatConnection(){
   if(data.type==='chat-message'&&data.message&&data.message.room_id===activeRoom){
    renderChatMessage(data.message);
    lastMessage=data.message.message;
+  }
+  if(data.type==='chat-message-hidden'){
+   const el=document.querySelector('[data-message-id="'+String(data.messageId)+'"]');
+   if(el)el.remove();
+  }
+  if(data.type==='chat-message-updated'&&data.message){
+   const m=data.message;
+   const el=document.querySelector('[data-message-id="'+String(m.id)+'"]');
+   if(el){
+    const content=el.querySelector('.chat-message-content');
+    if(content)content.textContent=m.message||'Este mensaje fue eliminado';
+    const actions=el.querySelector('.chat-message-actions');
+    if(actions)actions.remove();
+   }
   }
   if(data.type==='error')chatStatus('⚠️ '+data.message);
  };
@@ -237,19 +255,59 @@ function chatStatus(text){
 
 function renderChatMessage(m){
  const box=document.getElementById('messages');
+ const existing=box.querySelector('[data-message-id="'+String(m.id)+'"]');
+ if(existing)return;
  const b=document.createElement('div');
  b.className='bubble'+(m.username===chatUsername?' mine':'');
+ if(m.id!==undefined)b.dataset.messageId=String(m.id);
  const name=document.createElement('b');
  name.textContent=m.username||'Usuario';
  const content=document.createElement('div');
+ content.className='chat-message-content';
  content.textContent=m.message||'';
  const time=document.createElement('small');
  time.textContent=m.created_at?new Date(m.created_at).toLocaleString():'Ahora';
  b.appendChild(name);
  b.appendChild(content);
  b.appendChild(time);
+
+ if(!m.deleted_at){
+  const actions=document.createElement('div');
+  actions.className='chat-message-actions';
+  actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:7px';
+  const mine=String(m.user_id)===String(chatUserId);
+  const canDeleteEveryone=mine||chatRole==='admin';
+
+  const hide=document.createElement('button');
+  hide.type='button';
+  hide.textContent='Eliminar para mí';
+  hide.style.cssText='font-size:12px;padding:5px 8px;border-radius:8px;border:0;cursor:pointer';
+  hide.onclick=()=>requestDeleteChatMessage(m.id,'me');
+  actions.appendChild(hide);
+
+  if(canDeleteEveryone){
+   const all=document.createElement('button');
+   all.type='button';
+   all.textContent='Eliminar para todos';
+   all.style.cssText='font-size:12px;padding:5px 8px;border-radius:8px;border:0;cursor:pointer';
+   all.onclick=()=>requestDeleteChatMessage(m.id,'everyone');
+   actions.appendChild(all);
+  }
+  b.appendChild(actions);
+ }
  box.appendChild(b);
  box.scrollTop=box.scrollHeight;
+}
+function requestDeleteChatMessage(messageId,mode){
+ const question=mode==='me'
+  ?'¿Eliminar este mensaje solamente para vos?'
+  :'¿Eliminar este mensaje para todos los participantes?';
+ if(!confirm(question))return;
+ if(!chatSocket||chatSocket.readyState!==WebSocket.OPEN){
+  chatStatus('No hay conexión con el servidor.');
+  return;
+ }
+ chatSocket.send(JSON.stringify({type:'chat-delete',messageId,mode}));
 }
 
 async function loadPendingUsers(){

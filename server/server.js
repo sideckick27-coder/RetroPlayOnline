@@ -77,12 +77,18 @@ async function joinChat(ws, msg) {
 
   try {
     const result = await db.query(
-      `SELECT id, room_id, username, message, created_at
+      `SELECT id, room_id, username, message, created_at,
+              user_id, deleted_at
        FROM chat_messages
        WHERE room_id = $1
+         AND NOT EXISTS (
+           SELECT 1 FROM chat_message_hidden h
+           WHERE h.message_id = chat_messages.id
+             AND h.user_id = $2
+         )
        ORDER BY id DESC
        LIMIT 50`,
-      [roomId]
+      [roomId, ws.authUser.id]
     );
 
     send(ws, {
@@ -113,10 +119,11 @@ async function sendChat(ws, msg) {
 
   try {
     const result = await db.query(
-      `INSERT INTO chat_messages (room_id, username, message)
-       VALUES ($1, $2, $3)
-       RETURNING id, room_id, username, message, created_at`,
-      [roomId, ws.chatUsername, message]
+      `INSERT INTO chat_messages (room_id, username, message, user_id)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, room_id, username, message, created_at,
+                 user_id, deleted_at`,
+      [roomId, ws.chatUsername, message, ws.authUser.id]
     );
 
     const data = {
@@ -138,6 +145,70 @@ async function sendChat(ws, msg) {
       type: "error",
       message: "No se pudo enviar el mensaje."
     });
+  }
+}
+
+async function deleteChatMessage(ws, msg) {
+  const user = ws.authUser;
+  const roomId = ws.chatRoomId;
+  const messageId = String(msg.messageId || "").trim();
+  const mode = msg.mode;
+
+  if (!user || !roomId || !/^\\d+$/.test(messageId)) {
+    return send(ws, { type: "error", message: "Solicitud de eliminación inválida." });
+  }
+
+  try {
+    if (mode === "me") {
+      await db.query(
+        `INSERT INTO chat_message_hidden (message_id, user_id)
+         SELECT id, $2 FROM chat_messages
+         WHERE id = $1 AND room_id = $3
+         ON CONFLICT DO NOTHING`,
+        [messageId, user.id, roomId]
+      );
+      return send(ws, { type: "chat-message-hidden", messageId });
+    }
+
+    if (mode !== "everyone") {
+      return send(ws, { type: "error", message: "Opción de eliminación inválida." });
+    }
+
+    const found = await db.query(
+      `SELECT id, user_id FROM chat_messages
+       WHERE id = $1 AND room_id = $2`,
+      [messageId, roomId]
+    );
+
+    if (!found.rows.length) {
+      return send(ws, { type: "error", message: "El mensaje ya no existe." });
+    }
+
+    const isAdmin = user.role === "admin";
+    const isAuthor = String(found.rows[0].user_id) === String(user.id);
+
+    if (!isAdmin && !isAuthor) {
+      return send(ws, { type: "error", message: "Solo el autor o un administrador pueden eliminarlo para todos." });
+    }
+
+    const result = await db.query(
+      `UPDATE chat_messages
+       SET message = 'Este mensaje fue eliminado',
+           deleted_at = NOW()
+       WHERE id = $1 AND room_id = $2
+       RETURNING id, room_id, username, message, created_at, user_id, deleted_at`,
+      [messageId, roomId]
+    );
+
+    const data = { type: "chat-message-updated", message: result.rows[0] };
+    for (const client of wss.clients) {
+      if (client.readyState === 1 && client.chatRoomId === roomId) {
+        send(client, data);
+      }
+    }
+  } catch (err) {
+    console.error("Error eliminando mensaje:", err.message);
+    send(ws, { type: "error", message: "No se pudo eliminar el mensaje." });
   }
 }
 
@@ -164,7 +235,7 @@ wss.on("connection", ws => {
             return send(ws, { type: "error", message: "Sesión inválida. Volvé a iniciar sesión." });
           }
           ws.authUser = user;
-          send(ws, { type: "chat-auth-ok", username: user.username, role: user.role });
+          send(ws, { type: "chat-auth-ok", id: user.id, username: user.username, role: user.role });
         })
         .catch(() => send(ws, { type: "error", message: "No se pudo validar la sesión." }));
       return;
@@ -178,6 +249,10 @@ wss.on("connection", ws => {
 
     if (msg.type === "chat-send") {
       sendChat(ws, msg);
+      return;
+    }
+    if (msg.type === "chat-delete") {
+      deleteChatMessage(ws, msg);
       return;
     }
 
@@ -270,6 +345,20 @@ wss.on("connection", ws => {
 async function startServer() {
   await auth.initAuth();
   console.log("Sistema de cuentas preparado");
+  await db.query(`
+    ALTER TABLE chat_messages
+      ADD COLUMN IF NOT EXISTS user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+      ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ
+  `);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS chat_message_hidden (
+      message_id BIGINT NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (message_id, user_id)
+    )
+  `);
+  console.log("Sistema de eliminación de mensajes preparado");
   await db.query("SELECT 1");
   console.log("PostgreSQL conectado correctamente");
 
