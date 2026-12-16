@@ -2,181 +2,174 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#102b24">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#123b2c">
 <title>Amigoverso</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#10251f;color:#fff;font-family:Arial,sans-serif}
-header{padding:20px;background:linear-gradient(135deg,#123c30,#176047);text-align:center;border-bottom:2px solid #c8a653}
-header h1{margin:0;color:#f5d98c;font-size:27px}
-header p{margin:7px 0 0;color:#e7eee8;font-size:13px}
-nav{display:flex;overflow:auto;background:#17352c;padding:8px;gap:7px;position:sticky;top:0;z-index:2}
-nav button{background:#25483b;color:white;border:0;padding:11px 13px;border-radius:20px;white-space:nowrap}
-nav button.active{background:#c69d48;color:#17251e}
-main{padding:14px;max-width:650px;margin:auto}
-.panel{background:#19382e;border:1px solid #315b48;border-radius:17px;padding:15px;margin-bottom:14px}
-h2{font-size:19px;color:#f4d68b;margin:0 0 13px}
-h3{font-size:16px;margin:0 0 6px}
-p{line-height:1.45}
-.muted{color:#b7c9bf;font-size:13px}
-.room{display:flex;align-items:center;gap:12px;padding:13px;background:#24483a;border-radius:13px;margin:8px 0}
-.emoji{font-size:25px}
-.room small{display:block;color:#b9cabe;margin-top:4px}
-.tag{margin-left:auto;color:#f2d68e;font-size:12px}
-.message{padding:10px 12px;border-radius:14px;background:#284b3c;margin:9px 0;max-width:88%}
-.message.me{background:#765d2b;margin-left:auto}
-.message small{display:block;color:#d4c69e;font-size:11px;margin-bottom:4px}
-input,textarea{width:100%;padding:13px;border-radius:12px;border:1px solid #527360;background:#102a21;color:white;margin:6px 0}
-button.action{background:#c49b48;color:#17251e;border:0;padding:12px 16px;border-radius:12px;font-weight:bold}
-button.secondary{background:#315844;color:white;border:1px solid #54735c;padding:10px 13px;border-radius:10px}
-.option{padding:12px;background:#24483a;border-radius:12px;margin:8px 0}
-footer{text-align:center;padding:22px;color:#9fb4a7;font-size:12px}
-.screen{display:none}.screen.show{display:block}
-.snow{position:fixed;top:-10px;color:#fff;pointer-events:none;z-index:5;animation:fall linear infinite}
-@keyframes fall{to{transform:translateY(110vh)}}
+:root{--green:#123b2c;--green2:#20553d;--gold:#e7c779;--bg:#f4f1e8;--white:#fff;--muted:#849087}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:#26352d}
+header{height:65px;background:var(--green);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 16px;position:sticky;top:0;z-index:5}
+.brand{font-size:21px;font-weight:bold;color:var(--gold)}button{border:0;cursor:pointer;font-size:14px}
+.iconbtn{background:#ffffff20;color:white;border-radius:50%;width:38px;height:38px;font-size:18px}
+nav{display:flex;background:white;overflow-x:auto;border-bottom:1px solid #ddd;position:sticky;top:65px;z-index:4}
+nav button{padding:14px 16px;background:white;color:#617067;white-space:nowrap}
+nav button.active{color:var(--green);border-bottom:3px solid var(--gold);font-weight:bold}
+main{padding:13px;max-width:650px;margin:auto;padding-bottom:90px}
+.page{display:none}.page.active{display:block}
+.card{background:white;border-radius:15px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px #183c2810}
+h2{font-size:19px;margin:5px 0 14px;color:var(--green)}h3{font-size:16px;margin:4px 0 9px}
+.small{font-size:12px;color:var(--muted)}.muted{color:var(--muted)}
+.search,input,textarea,select{width:100%;border:1px solid #dce3dc;border-radius:11px;padding:12px;font-size:15px;background:white;outline:none}
+textarea{resize:vertical}.primary{background:var(--green);color:white;padding:12px 16px;border-radius:11px}
+.secondary{background:#edf3ed;color:var(--green);padding:10px 13px;border-radius:10px}
+.gold{background:#f8edcf;color:#76591d;padding:10px 13px;border-radius:10px}
+.row{display:flex;align-items:center;gap:11px}.between{justify-content:space-between}
+.avatar{width:47px;height:47px;border-radius:50%;background:#e4eee5;display:grid;place-items:center;font-size:24px;flex-shrink:0}
+.chatitem{display:flex;gap:11px;padding:12px 2px;border-bottom:1px solid #edf0ec;cursor:pointer}
+.chatitem:last-child{border:0}.chatname{font-weight:bold}.chatpreview{font-size:13px;color:#7b887f;margin-top:5px}
+.chatview{display:none}.bubble{background:#e9f1e8;padding:11px 13px;border-radius:14px 14px 14px 4px;margin:10px 0;max-width:88%;font-size:14px;position:relative}
+.bubble.mine{background:#dcebd5;margin-left:auto;border-radius:14px 14px 4px 14px}
+.bubble small{display:block;color:#829087;margin-top:5px;font-size:11px}
+.quoted{border-left:3px solid #b68c38;background:#ffffff80;padding:7px;margin-bottom:7px;border-radius:5px;font-size:12px}
+.chathead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.chatmessages{min-height:300px;max-height:48vh;overflow:auto;background:#f4f1e8;padding:10px;border-radius:12px}
+.chattools{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.chattools button{background:#edf2eb;border-radius:9px;padding:9px}
+.composer{display:flex;gap:7px;margin-top:10px}.composer input{min-width:0}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #ddd;display:flex;justify-content:space-around;padding:9px 2px calc(9px + env(safe-area-inset-bottom));z-index:6}
+.bottom button{background:white;color:#65756a;font-size:11px;display:grid;gap:4px;justify-items:center}
+.bottom b{font-size:20px}.bottom button.active{color:var(--green)}
+.tag{font-size:11px;background:#edf3ed;color:#376044;padding:5px 8px;border-radius:20px}
+.activity{padding:12px 0;border-bottom:1px solid #edf0ec}
+.activity:last-child{border:0}.feature{font-size:27px}
+.listbtn{width:100%;padding:14px;background:white;border-bottom:1px solid #eee;text-align:left;border-radius:8px;color:#26352d}
+.hidden{display:none!important}.snow{position:fixed;pointer-events:none;top:0;left:0;width:100%;height:100%;z-index:3;opacity:.35}
+footer{text-align:center;color:#9aa49d;font-size:11px;padding:20px}
 </style>
 </head>
 <body>
-<header>
-<h1>❄️ Amigoverso 🎄</h1>
-<p>Un universo, miles de gustos y una sola comunidad ❤️</p>
-</header>
-
-<nav>
-<button class="active" onclick="openTab('inicio',this)">🏠 Inicio</button>
-<button onclick="openTab('salas',this)">💬 Salas</button>
-<button onclick="openTab('hoy',this)">🎁 Hoy</button>
-<button onclick="openTab('perfil',this)">👤 Perfil</button>
+<header><span class="brand">❄ Amigoverso</span><span><button class="iconbtn" onclick="show('notices')">🔔</button> <button class="iconbtn" onclick="show('profile')">👤</button></span></header>
+<nav id="topnav">
+<button class="active" onclick="show('chats',this)">Chats</button>
+<button onclick="show('communities',this)">Comunidades</button>
+<button onclick="show('today',this)">Hoy</button>
+<button onclick="show('news',this)">Novedades</button>
 </nav>
-
 <main>
-<section id="inicio" class="screen show">
-<div class="panel">
-<h2>¡Bienvenido a Amigoverso! 🎅</h2>
-<p>Un lugar para conversar, compartir gustos, conocer amigos y disfrutar juntos.</p>
-<p class="muted">La comunidad empieza con vos. ¡Sentite como en casa!</p>
+<section id="chats" class="page active">
+<div id="chatlist">
+<input class="search" placeholder="🔎 Buscar personas o conversaciones" oninput="filterChats(this.value)">
+<div class="card" style="margin-top:12px">
+<div class="row between"><h2>Conversaciones</h2><button class="secondary" onclick="alert('La creación de chats se conectará al servidor.')">＋ Nuevo chat</button></div>
+<div id="chatitems">
+<div class="chatitem" onclick="openChat('Sala general','👥','¡Bienvenidos a Amigoverso!')"><div class="avatar">🌎</div><div style="flex:1"><div class="row between"><span class="chatname">Sala general</span><span class="small">Ahora</span></div><div class="chatpreview">¡Bienvenidos a la comunidad!</div></div></div>
+<div class="chatitem" onclick="openChat('Videojuegos','🎮','¿Qué están jugando?')"><div class="avatar">🎮</div><div style="flex:1"><div class="row between"><span class="chatname">Videojuegos</span><span class="small">Hoy</span></div><div class="chatpreview">¿Qué están jugando?</div></div></div>
+<div class="chatitem" onclick="openChat('Películas y series','🎬','Recomendaciones de hoy')"><div class="avatar">🎬</div><div style="flex:1"><div class="row between"><span class="chatname">Películas y series</span><span class="small">Hoy</span></div><div class="chatpreview">Recomendaciones de hoy</div></div></div>
+<div class="chatitem" onclick="openChat('Anime y caricaturas','🍥','¡Hola a todos!')"><div class="avatar">🍥</div><div style="flex:1"><div class="row between"><span class="chatname">Anime y caricaturas</span><span class="small">Ayer</span></div><div class="chatpreview">¡Hola a todos!</div></div></div>
+<div class="chatitem" onclick="openChat('Ayuda y soporte','🛟','¿En qué podemos ayudarte?')"><div class="avatar">🛟</div><div style="flex:1"><div class="row between"><span class="chatname">Ayuda y soporte</span><span class="small">Ayer</span></div><div class="chatpreview">¿En qué podemos ayudarte?</div></div></div>
+</div></div>
 </div>
-<div class="panel">
-<h2>💬 Tus comunidades</h2>
-<div class="room"><span class="emoji">🌎</span><div><b>General</b><small>Charlas y nuevos amigos</small></div><span class="tag">Entrar</span></div>
-<div class="room"><span class="emoji">🎮</span><div><b>Videojuegos</b><small>Consolas, juegos y partidas</small></div><span class="tag">Entrar</span></div>
-<div class="room"><span class="emoji">🎬</span><div><b>Películas y series</b><small>Recomendaciones y debates</small></div><span class="tag">Entrar</span></div>
-<div class="room"><span class="emoji">🌸</span><div><b>Anime y caricaturas</b><small>Personajes y novedades</small></div><span class="tag">Entrar</span></div>
-<div class="room"><span class="emoji">🛟</span><div><b>Ayuda y soporte</b><small>Consultas y soluciones</small></div><span class="tag">Entrar</span></div>
+<div id="chatview" class="chatview">
+<div class="chathead"><button class="secondary" onclick="closeChat()">←</button><div class="avatar" id="roomicon">🌎</div><div style="flex:1"><b id="roomname">Sala</b><div class="small">Sala de conversación · Demo</div></div><button class="secondary" onclick="alert('Información, miembros y reglas de la sala.')">ⓘ</button></div>
+<div class="chatmessages" id="messages"></div>
+<div class="chattools">
+<button onclick="replyLast()">↩ Responder</button><button onclick="mention()">＠ Mencionar</button><button onclick="react()">❤️ Reaccionar</button><button onclick="thread()">🧵 Hilo</button><button onclick="alert('Selector de stickers preparado.')">🎄 Stickers</button><button onclick="alert('Adjuntar imagen: pendiente de servidor.')">🖼 Imagen</button>
 </div>
-<div class="panel">
-<h2>✨ Un espacio para todos</h2>
-<p>Participá, proponé actividades, hacé amistades y ayudá a construir esta comunidad.</p>
-</div>
-</section>
-
-<section id="salas" class="screen">
-<div class="panel">
-<h2>💬 Salas de conversación</h2>
-<p class="muted">Elegí dónde querés participar.</p>
-<div class="room"><span class="emoji">🌎</span><div><b>General</b><small>Conversaciones de todo tipo</small></div></div>
-<div class="room"><span class="emoji">🎮</span><div><b>Videojuegos</b><small>Juegos y consolas</small></div></div>
-<div class="room"><span class="emoji">🎬</span><div><b>Películas y series</b><small>Historias para compartir</small></div></div>
-<div class="room"><span class="emoji">🌸</span><div><b>Anime y caricaturas</b><small>Tu mundo de animación</small></div></div>
-<div class="room"><span class="emoji">🛟</span><div><b>Ayuda y soporte</b><small>Nos ayudamos entre todos</small></div></div>
-</div>
-<div class="panel">
-<h2>💬 Vista previa del chat</h2>
-<div class="message"><small>Alex</small>¡Hola! ¿Qué están viendo últimamente? 👋</div>
-<div class="message me"><small>Vos</small>¡Bienvenidos a Amigoverso! ❤️</div>
-<div class="message"><small>Sam</small>¡Qué bueno tener una comunidad así! 🎄</div>
-<input id="msg" placeholder="Escribí un mensaje...">
-<button class="action" onclick="sendDemo()">Enviar</button>
-<p class="muted">Mensajes de demostración. Todavía no se envían a otros usuarios.</p>
-<div id="demoMessages"></div>
+<div class="composer"><input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()"><button class="primary" onclick="sendMessage()">➤</button></div>
+<div class="small" style="margin-top:7px">Demo local: los mensajes todavía no se envían a otros usuarios.</div>
 </div>
 </section>
-
-<section id="hoy" class="screen">
-<div class="panel">
-<h2>🎁 Hoy en Amigoverso</h2>
-<p>¡Cada día una nueva oportunidad para participar!</p>
-<div class="option"><b>📊 Encuesta del día</b><p>¿Qué actividad te gustaría para la comunidad?</p>
-<label><input type="radio" name="vote"> Trivia de películas</label>
-<label><input type="radio" name="vote"> Torneo de videojuegos</label>
-<label><input type="radio" name="vote"> Noche de anime</label>
-<button class="action" onclick="alert('Voto de demostración registrado')">Votar</button></div>
-<div class="option"><b>🏆 Reto de la semana</b><p>Compartí tu personaje favorito y contá por qué lo elegiste.</p></div>
-<div class="option"><b>🧠 Pregunta del día</b><p>Si pudieras vivir dentro de una película o serie, ¿cuál elegirías?</p></div>
-<div class="option"><b>📅 Próximos eventos</b><p>Actividades, encuentros y desafíos comunitarios.</p></div>
-</div>
-<div class="panel">
-<h2>💡 Buzón de ideas</h2>
-<p>¿Qué te gustaría agregar a Amigoverso?</p>
-<textarea id="idea" rows="3" placeholder="Escribí tu propuesta..."></textarea>
-<button class="action" onclick="sendIdea()">Enviar propuesta</button>
-<p class="muted">Las propuestas se revisarán antes de publicarse.</p>
-</div>
+<section id="communities" class="page">
+<h2>🌎 Comunidades</h2>
+<div class="card"><h3>Tu universo de intereses</h3><p class="small">Encontrá personas con tus mismos gustos.</p><button class="primary" onclick="alert('Crear comunidad: requiere conexión al servidor.')">＋ Crear comunidad</button></div>
+<div class="card"><h3>Salas disponibles</h3>
+<button class="listbtn" onclick="openChat('General','🌎','¡Hola!')">🌎 General <span class="small"> · Conversación general</span></button>
+<button class="listbtn" onclick="openChat('Videojuegos','🎮','¿Qué juegan?')">🎮 Videojuegos</button>
+<button class="listbtn" onclick="openChat('Películas y series','🎬','¿Qué recomiendan?')">🎬 Películas y series</button>
+<button class="listbtn" onclick="openChat('Anime y caricaturas','🍥','¡Hola!')">🍥 Anime y caricaturas</button>
+<button class="listbtn" onclick="openChat('Ayuda y soporte','🛟','¿Necesitás ayuda?')">🛟 Ayuda y soporte</button></div>
+<div class="card"><h3>Herramientas de comunidad</h3><p>📌 Anuncios fijados</p><p>📜 Reglas y descripción</p><p>👥 Miembros y roles</p><p>🗳 Encuestas de sala</p><span class="tag">Preparado para conectar</span></div>
 </section>
-
-<section id="perfil" class="screen">
-<div class="panel">
-<h2>👤 Mi perfil</h2>
-<div style="font-size:48px;text-align:center">🧑‍🚀</div>
-<input placeholder="Tu nombre de usuario">
-<textarea rows="2" placeholder="Contanos algo sobre vos"></textarea>
-<button class="action" onclick="alert('Perfil de demostración')">Guardar cambios</button>
+<section id="today" class="page">
+<h2>✨ Hoy en Amigoverso</h2>
+<div class="card"><div class="feature">🗳️</div><h3>Encuesta del día</h3><p>¿Qué actividad preferís para esta semana?</p><div id="poll"><label><input type="radio" name="poll" value="Trivia"> Trivia</label><p><label><input type="radio" name="poll" value="Noche de películas"> Noche de películas</label></p><p><label><input type="radio" name="poll" value="Torneo de juegos"> Torneo de juegos</label></p><button class="primary" onclick="vote()">Votar</button><p id="pollresult" class="small"></p></div></div>
+<div class="card"><div class="feature">❓</div><h3>Pregunta del día</h3><p>Si pudieras visitar un mundo de ficción, ¿cuál elegirías?</p><textarea placeholder="Tu respuesta..."></textarea><button class="secondary" onclick="alert('Respuesta preparada; falta guardar en servidor.')">Enviar respuesta</button></div>
+<div class="card"><div class="feature">🏆</div><h3>Desafío semanal</h3><p>Compartí una recomendación de película, serie o videojuego.</p><button class="secondary" onclick="alert('Participación pendiente de conexión.')">Participar</button></div>
+<div class="card"><div class="feature">🧠</div><h3>Trivia diaria</h3><p>¿Cuál fue la primera consola PlayStation?</p><button class="secondary" onclick="alert('Respuesta: PlayStation original. Trivia de demostración.')">Ver respuesta</button></div>
+<div class="card"><h3>💡 Buzón de ideas</h3><p class="small">Tus propuestas pueden convertirse en actividades oficiales.</p><textarea id="idea" placeholder="Proponé una idea para la comunidad..."></textarea><button class="primary" onclick="sendIdea()">Enviar propuesta</button></div>
+<div class="card"><h3>📅 Eventos comunitarios</h3><p>🎄 Encuentro navideño</p><p>🎮 Noche gamer</p><p>🎬 Maratón de películas</p><button class="secondary" onclick="alert('Calendario de eventos pendiente de servidor.')">Ver calendario</button></div>
+<div class="card"><h3>🎲 ¿Qué preferís?</h3><p>¿Viajar al pasado o al futuro?</p><button class="secondary" onclick="alert('Elegiste pasado')">⏳ Pasado</button> <button class="secondary" onclick="alert('Elegiste futuro')">🚀 Futuro</button></div>
+</section>
+<section id="news" class="page">
+<h2>📢 Novedades</h2>
+<div class="card"><span class="tag">CANAL OFICIAL</span><h3>Hoy en Amigoverso</h3><p>Las novedades oficiales serán publicadas por administradores. Podrás votar, reaccionar y participar.</p></div>
+<div class="card"><h3>🎄 Preparativos navideños</h3><p>Se acerca una celebración especial para toda la comunidad.</p><button class="secondary" onclick="alert('Reacción preparada.')">❤️ Me gusta</button></div>
+<div class="card"><h3>📣 Avisos de la comunidad</h3><p class="small">Aquí aparecerán anuncios, cambios y eventos.</p></div>
+</section>
+<section id="notices" class="page">
+<h2>🔔 Notificaciones</h2><div class="card"><p>No tenés notificaciones nuevas.</p><p class="small">Aquí aparecerán menciones, respuestas, invitaciones y avisos.</p></div>
+</section>
+<section id="profile" class="page">
+<h2>👤 Mi perfil</h2><div class="card"><div class="row"><div class="avatar">🙂</div><div><b>Mi usuario</b><p class="small">Perfil de demostración</p></div></div><p>Estado: <span class="tag">Configurable</span></p><p>Biografía: Contá algo sobre vos.</p><button class="secondary" onclick="alert('Edición de perfil pendiente.')">Editar perfil</button></div>
+<div class="card"><h3>Privacidad y cuenta</h3>
+<button class="listbtn" onclick="show('privacy')">🔒 Privacidad y última conexión</button>
+<button class="listbtn" onclick="show('security')">🛡️ Seguridad de la cuenta</button>
+<button class="listbtn" onclick="show('blocked')">🚫 Usuarios bloqueados</button>
+<button class="listbtn" onclick="show('notifications')">🔔 Notificaciones</button>
+<button class="listbtn" onclick="show('appearance')">🎨 Apariencia y fondos</button>
+<button class="listbtn" onclick="show('help')">❓ Ayuda y soporte</button>
 </div>
-<div class="panel">
-<h2>⚙️ Configuración</h2>
-<div class="option">❄️ Nieve animada <input type="checkbox" id="snowToggle" checked onchange="toggleSnow()"></div>
-<div class="option">🔔 Notificaciones <input type="checkbox"></div>
-<div class="option">🟢 Mostrar estado en línea <input type="checkbox"></div>
-<div class="option">🌙 Reducir animaciones <input type="checkbox" onchange="document.body.style.animation=this.checked?'none':''"></div>
-</div>
-<div class="panel">
-<h2>🛡️ Comunidad segura</h2>
-<p>Podrás bloquear usuarios, reportar mensajes y consultar las reglas de convivencia.</p>
-</div>
+<div class="card"><h3>Administración</h3><p class="small">Vista de maqueta. El acceso real será exclusivo del propietario y roles autorizados por el servidor.</p><button class="primary" onclick="show('admin')">⚙️ Panel de administración</button></div>
+</section>
+<section id="privacy" class="page"><h2>🔒 Privacidad</h2><div class="card"><p>Mostrar estado en línea <input type="checkbox" checked></p><p>Mostrar última conexión <input type="checkbox" checked></p><p>Permitir mensajes privados <input type="checkbox" checked></p><p>Confirmaciones de lectura <input type="checkbox" checked></p><button class="primary" onclick="alert('Preferencias de demostración.')">Guardar</button></div></section>
+<section id="security" class="page"><h2>🛡️ Seguridad</h2><div class="card"><p>Sesiones activas</p><p>Verificación de edad 18+</p><p>Protección de cuenta</p><p>Cerrar sesiones</p><span class="tag">Configuración pendiente</span></div></section>
+<section id="blocked" class="page"><h2>🚫 Bloqueados</h2><div class="card">Todavía no hay usuarios bloqueados.</div></section>
+<section id="notifications" class="page"><h2>🔔 Notificaciones</h2><div class="card"><p>Mensajes y respuestas <input type="checkbox" checked></p><p>Menciones <input type="checkbox" checked></p><p>Actividades y eventos <input type="checkbox" checked></p><p>Novedades oficiales <input type="checkbox" checked></p></div></section>
+<section id="appearance" class="page"><h2>🎨 Apariencia</h2><div class="card"><p>❄️ Nieve animada <input type="checkbox" checked></p><p>🎄 Fondo navideño <input type="checkbox" checked></p><p>✨ Animaciones reducidas <input type="checkbox"></p><p>Estilo de sala</p><select><option>Pueblo navideño</option><option>Cielo mágico</option><option>Burbujas de hielo</option></select></div></section>
+<section id="help" class="page"><h2>❓ Ayuda y soporte</h2><div class="card"><p>Reportar un problema</p><textarea placeholder="Contanos qué ocurrió..."></textarea><button class="primary" onclick="alert('Reporte preparado; requiere servidor.')">Enviar reporte</button></div></section>
+<section id="admin" class="page"><h2>⚙️ Panel de administración</h2><div class="card"><span class="tag">MAQUETA · NO CONECTADO</span><h3>Centro de control</h3><p>👥 Miembros y perfiles</p><p>💬 Salas y conversaciones</p><p>🛡️ Reportes y moderación</p><p>🔨 Advertencias, silencios y sanciones</p><p>📋 Historial y auditoría</p><p>🧩 Roles y permisos</p><p>📢 Anuncios oficiales</p><p>📊 Estadísticas de comunidad</p><p>🖥️ Estado del servidor</p><p>💾 Copias de seguridad</p><p>🚧 Modo mantenimiento</p><p>🔐 Seguridad y verificación 18+</p></div>
+<div class="card"><h3>Gestión de miembros</h3><input placeholder="Buscar usuario o ID"><button class="secondary" onclick="alert('La búsqueda real necesita base de datos.')">Buscar</button></div>
+<div class="card"><h3>Moderación</h3><button class="secondary" onclick="alert('Bandeja de reportes pendiente.')">Ver reportes</button> <button class="secondary" onclick="alert('Historial pendiente.')">Historial</button></div>
 </section>
 </main>
-
-<footer>Amigoverso © 2026 · Un lugar para compartir ❤️</footer>
-
+<div class="bottom">
+<button class="active" onclick="show('chats',null,this)"><b>💬</b>Chats</button>
+<button onclick="show('communities',null,this)"><b>🌎</b>Comunidades</button>
+<button onclick="show('today',null,this)"><b>✨</b>Hoy</button>
+<button onclick="show('news',null,this)"><b>📢</b>Novedades</button>
+<button onclick="show('profile',null,this)"><b>👤</b>Perfil</button>
+</div>
 <script>
-function openTab(id,btn){
- document.querySelectorAll('.screen').forEach(x=>x.classList.remove('show'));
- document.getElementById(id).classList.add('show');
- document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
- btn.classList.add('active');
+let currentRoom='',lastMessage='¡Hola a todos!';
+function show(id,top,bot){
+document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+document.getElementById(id)?.classList.add('active');
+if(top){document.querySelectorAll('#topnav button').forEach(x=>x.classList.remove('active'));top.classList.add('active')}
+if(bot){document.querySelectorAll('.bottom button').forEach(x=>x.classList.remove('active'));bot.classList.add('active')}
+if(['chats','communities','today','news'].includes(id)){
+document.querySelectorAll('#topnav button').forEach(x=>x.classList.toggle('active',x.textContent.toLowerCase().includes(id==='today'?'hoy':id==='news'?'novedades':id==='communities'?'comunidades':'chats')))
 }
-function sendDemo(){
- const input=document.getElementById('msg');
- if(!input.value.trim())return;
- const el=document.createElement('div');
- el.className='message me';
- el.textContent=input.value;
- document.getElementById('demoMessages').appendChild(el);
- input.value='';
 }
-function sendIdea(){
- const input=document.getElementById('idea');
- if(!input.value.trim())return;
- alert('¡Gracias! Esta propuesta es una demostración. Luego conectaremos el buzón real.');
- input.value='';
+function openChat(name,icon,msg){
+currentRoom=name;document.getElementById('roomname').textContent=name;document.getElementById('roomicon').textContent=icon;
+document.getElementById('messages').innerHTML='<div class="bubble"><b>Amigo</b><br>'+msg+'<small>Hoy · 10:30</small></div>';
+document.getElementById('chatlist').style.display='none';document.getElementById('chatview').style.display='block';show('chats');
 }
-let snowOn=true;
-function makeSnow(){
- if(!snowOn)return;
- const s=document.createElement('span');
- s.className='snow';s.textContent='❄';
- s.style.left=Math.random()*100+'vw';
- s.style.fontSize=(10+Math.random()*13)+'px';
- s.style.animationDuration=(5+Math.random()*7)+'s';
- document.body.appendChild(s);
- setTimeout(()=>s.remove(),13000);
+function closeChat(){document.getElementById('chatview').style.display='none';document.getElementById('chatlist').style.display='block'}
+function sendMessage(){
+let input=document.getElementById('messageInput'),v=input.value.trim();if(!v)return;
+let b=document.createElement('div');b.className='bubble mine';b.textContent=v;
+let s=document.createElement('small');s.textContent='Ahora · En este dispositivo';b.appendChild(s);
+document.getElementById('messages').appendChild(b);lastMessage=v;input.value='';
+document.getElementById('messages').scrollTop=999999;
 }
-setInterval(makeSnow,500);
-function toggleSnow(){
- snowOn=document.getElementById('snowToggle').checked;
- document.querySelectorAll('.snow').forEach(x=>x.remove());
-}
+function replyLast(){let q=prompt('¿Qué mensaje querés responder?',lastMessage);if(q!==null)document.getElementById('messageInput').value='↩ '+q+' — '}
+function mention(){let u=prompt('Nombre de usuario para mencionar:');if(u)document.getElementById('messageInput').value+='@'+u+' '}
+function react(){alert('❤️ Reacción agregada en esta demostración.')}
+function thread(){let q=prompt('Escribí tu respuesta en el hilo:');if(q){let b=document.createElement('div');b.className='bubble mine';b.innerHTML='<div class="quoted">🧵 Hilo de: '+lastMessage+'</div>'+q;document.getElementById('messages').appendChild(b)}}
+function filterChats(v){document.querySelectorAll('.chatitem').forEach(x=>x.style.display=x.textContent.toLowerCase().includes(v.toLowerCase())?'flex':'none')}
+function vote(){let v=document.querySelector('input[name=poll]:checked');document.getElementById('pollresult').textContent=v?'¡Voto registrado en esta demostración: '+v.value+'!':'Elegí una opción primero.'}
+function sendIdea(){let v=document.getElementById('idea').value.trim();if(!v)return alert('Escribí tu propuesta.');alert('Propuesta preparada. Se guardará cuando conectemos el servidor.');document.getElementById('idea').value=''}
 </script>
 </body>
 </html>
