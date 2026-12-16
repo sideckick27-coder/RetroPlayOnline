@@ -247,55 +247,6 @@ function renderChatMessage(m){
  box.scrollTop=box.scrollHeight;
 }
 
-function ensureChatConnection(){
- if(!chatUsername){
-  const entered=prompt('Elegí tu nombre para participar en Amigoverso (máximo 40 caracteres):');
-  if(!entered||!entered.trim())return false;
-  chatUsername=entered.trim().slice(0,40);
-  localStorage.setItem('amigoverso_username',chatUsername);
- }
- if(chatSocket&&chatSocket.readyState===WebSocket.OPEN){
-  chatSocket.send(JSON.stringify({type:'chat-join',roomId:activeRoom,username:chatUsername}));
-  chatStatus('🟢 Conectado · '+chatUsername);
-  return true;
- }
- if(chatSocket&&chatSocket.readyState===WebSocket.CONNECTING)return true;
-
- chatStatus('Conectando al servidor...');
- try{
-  chatSocket=new WebSocket(CHAT_SERVER);
-  chatSocket.onopen=()=>{
-   chatStatus('🟢 Conectado · '+chatUsername);
-   if(activeRoom)chatSocket.send(JSON.stringify({type:'chat-join',roomId:activeRoom,username:chatUsername}));
-  };
-  chatSocket.onmessage=(event)=>{
-   let data;
-   try{data=JSON.parse(event.data)}catch{return}
-   if(data.type==='chat-history'&&data.roomId===activeRoom){
-    document.getElementById('messages').innerHTML='';
-    data.messages.forEach(renderChatMessage);
-    if(!data.messages.length){
-     const empty=document.createElement('div');
-     empty.className='bubble';
-     empty.textContent='¡Bienvenidos a esta sala! 🎄';
-     document.getElementById('messages').appendChild(empty);
-    }
-   }
-   if(data.type==='chat-message'&&data.message&&data.message.room_id===activeRoom){
-    renderChatMessage(data.message);
-    lastMessage=data.message.message;
-   }
-   if(data.type==='error')chatStatus('⚠️ '+data.message);
-  };
-  chatSocket.onerror=()=>chatStatus('No se pudo conectar. Revisá tu conexión.');
-  chatSocket.onclose=()=>chatStatus('Desconectado · Volvé a entrar a la sala.');
- }catch(e){
-  chatStatus('Error de conexión.');
-  return false;
- }
- return true;
-}
-
 async function loadPendingUsers(){
  const box=document.getElementById('pendingUsers');
  if(!authToken){box.textContent='Iniciá sesión nuevamente.';return;}
