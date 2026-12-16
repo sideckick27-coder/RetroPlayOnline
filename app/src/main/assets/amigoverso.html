@@ -43,9 +43,9 @@ body.no-snow .snow{display:none}
 <input class="search" placeholder="🔎 Buscar chats o salas..." oninput="filterChatList(this.value)">
 <div class="section-title"><h2>Conversaciones</h2><span class="hint">Tu comunidad</span></div>
 <div class="panel" id="chatList"></div>
-<div class="notice">Los chats de esta versión son una demostración local. La mensajería entre personas se conectará al servidor en una etapa posterior.</div>
+<div class="notice">💬 Las conversaciones de Amigoverso están conectadas. Elegí una sala y conversá con la comunidad.</div>
 </div>
-<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint">Chat de demostración</div></div><button class="secondary" onclick="alert('Los miembros y detalles se conectarán al servidor.')">ⓘ</button></div><div class="messages" id="messages"></div><div class="compose"><input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()"><button class="send" onclick="sendMessage()">➤</button></div><p class="hint">No se envían mensajes a otros usuarios todavía.</p></div>
+<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div></div><button class="secondary" onclick="alert('Los miembros y detalles se conectarán al servidor.')">ⓘ</button></div><div class="messages" id="messages"></div><div class="compose"><input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()"><button class="send" onclick="sendMessage()">➤</button></div><p class="hint" id="chatFooter">Mensajería online de Amigoverso.</p></div>
 </section>
 <section class="page" id="salas">
 <div class="hero"><div class="eyebrow">Salas oficiales</div><h1>Un lugar para cada gusto ✨</h1><p>Explorá las comunidades oficiales de Amigoverso. Las salas nuevas solo las podrá crear el propietario.</p></div>
@@ -101,14 +101,117 @@ const posts=[
 {room:'General y amistad',title:'¡Bienvenidos al Amigoverso!',desc:'Este espacio es para presentarse, conversar con respeto y encontrar personas con gustos en común.',emoji:'🎄',art:'',label:'COMUNIDAD'},
 {room:'Ayuda y soporte',title:'¿Necesitás una mano?',desc:'Contanos tu duda o problema. El equipo de soporte podrá orientarte cuando el servicio esté conectado.',emoji:'🛟',art:'',label:'SOPORTE'}
 ];
+const CHAT_SERVER='wss://retroplay-online-server.onrender.com';
 let activeRoom='',lastMessage='¡Hola a todos!';
+let chatSocket=null;
+let chatUsername=localStorage.getItem('amigoverso_username')||'';
+
+function chatStatus(text){
+ const el=document.getElementById('chatStatus');
+ if(el)el.textContent=text;
+}
+
+function renderChatMessage(m){
+ const box=document.getElementById('messages');
+ const b=document.createElement('div');
+ b.className='bubble'+(m.username===chatUsername?' mine':'');
+ const name=document.createElement('b');
+ name.textContent=m.username||'Usuario';
+ const content=document.createElement('div');
+ content.textContent=m.message||'';
+ const time=document.createElement('small');
+ time.textContent=m.created_at?new Date(m.created_at).toLocaleString():'Ahora';
+ b.appendChild(name);
+ b.appendChild(content);
+ b.appendChild(time);
+ box.appendChild(b);
+ box.scrollTop=box.scrollHeight;
+}
+
+function ensureChatConnection(){
+ if(!chatUsername){
+  const entered=prompt('Elegí tu nombre para participar en Amigoverso (máximo 40 caracteres):');
+  if(!entered||!entered.trim())return false;
+  chatUsername=entered.trim().slice(0,40);
+  localStorage.setItem('amigoverso_username',chatUsername);
+ }
+ if(chatSocket&&chatSocket.readyState===WebSocket.OPEN){
+  chatSocket.send(JSON.stringify({type:'chat-join',roomId:activeRoom,username:chatUsername}));
+  chatStatus('🟢 Conectado · '+chatUsername);
+  return true;
+ }
+ if(chatSocket&&chatSocket.readyState===WebSocket.CONNECTING)return true;
+
+ chatStatus('Conectando al servidor...');
+ try{
+  chatSocket=new WebSocket(CHAT_SERVER);
+  chatSocket.onopen=()=>{
+   chatStatus('🟢 Conectado · '+chatUsername);
+   if(activeRoom)chatSocket.send(JSON.stringify({type:'chat-join',roomId:activeRoom,username:chatUsername}));
+  };
+  chatSocket.onmessage=(event)=>{
+   let data;
+   try{data=JSON.parse(event.data)}catch{return}
+   if(data.type==='chat-history'&&data.roomId===activeRoom){
+    document.getElementById('messages').innerHTML='';
+    data.messages.forEach(renderChatMessage);
+    if(!data.messages.length){
+     const empty=document.createElement('div');
+     empty.className='bubble';
+     empty.textContent='¡Bienvenidos a esta sala! 🎄';
+     document.getElementById('messages').appendChild(empty);
+    }
+   }
+   if(data.type==='chat-message'&&data.message&&data.message.room_id===activeRoom){
+    renderChatMessage(data.message);
+    lastMessage=data.message.message;
+   }
+   if(data.type==='error')chatStatus('⚠️ '+data.message);
+  };
+  chatSocket.onerror=()=>chatStatus('No se pudo conectar. Revisá tu conexión.');
+  chatSocket.onclose=()=>chatStatus('Desconectado · Volvé a entrar a la sala.');
+ }catch(e){
+  chatStatus('Error de conexión.');
+  return false;
+ }
+ return true;
+}
 function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0)}
 function renderRooms(){document.getElementById('roomGrid').innerHTML=rooms.map(r=>`<button class="room" onclick="openRoom('${r.id}')"><div class="room-cover">${r.icon}</div><div class="room-body"><b>${r.name}</b><small>${r.desc}</small></div></button>`).join('')}
 function renderChats(){document.getElementById('chatList').innerHTML=rooms.map(r=>`<div class="chat-row" data-search="${(r.name+' '+r.desc).toLowerCase()}" onclick="openRoom('${r.id}')"><div class="avatar">${r.icon}</div><div class="chat-info"><div class="chat-name">${r.name}</div><div class="preview">${r.desc}</div></div><span class="time">Sala</span></div>`).join('')}
 function filterChatList(q){document.querySelectorAll('.chat-row').forEach(x=>x.style.display=x.dataset.search.includes(q.toLowerCase())?'flex':'none')}
-function openRoom(id){const r=rooms.find(x=>x.id===id);if(!r)return;activeRoom=r.name;document.getElementById('chatListView').style.display='none';document.getElementById('chatView').style.display='block';document.getElementById('chatTitle').textContent=r.name;document.getElementById('chatIcon').textContent=r.icon;document.getElementById('messages').innerHTML=`<div class="bubble"><b>Amigoverso</b><br>¡Bienvenidos a ${r.name}! 🎄<small>Mensaje de bienvenida · Demo</small></div>`;showPage('chats')}
-function closeChat(){document.getElementById('chatView').style.display='none';document.getElementById('chatListView').style.display='block'}
-function sendMessage(){const input=document.getElementById('messageInput'),v=input.value.trim();if(!v)return;const b=document.createElement('div');b.className='bubble mine';b.textContent=v;const s=document.createElement('small');s.textContent='Ahora · Solo en este dispositivo';b.appendChild(s);document.getElementById('messages').appendChild(b);lastMessage=v;input.value='';document.getElementById('messages').scrollTop=999999}
+function openRoom(id){
+ const r=rooms.find(x=>x.id===id);
+ if(!r)return;
+ activeRoom=r.id;
+ document.getElementById('chatListView').style.display='none';
+ document.getElementById('chatView').style.display='block';
+ document.getElementById('chatTitle').textContent=r.name;
+ document.getElementById('chatIcon').textContent=r.icon;
+ document.getElementById('messages').innerHTML='';
+ chatStatus('Conectando al servidor...');
+ showPage('chats');
+ ensureChatConnection();
+}
+function closeChat(){
+ if(chatSocket&&chatSocket.readyState===WebSocket.OPEN){
+  chatSocket.send(JSON.stringify({type:'chat-leave'}));
+ }
+ activeRoom='';
+ document.getElementById('chatView').style.display='none';
+ document.getElementById('chatListView').style.display='block';
+}
+function sendMessage(){
+ const input=document.getElementById('messageInput');
+ const v=input.value.trim();
+ if(!v)return;
+ if(!chatSocket||chatSocket.readyState!==WebSocket.OPEN){
+  chatStatus('Esperá a que se conecte el servidor.');
+  return;
+ }
+ chatSocket.send(JSON.stringify({type:'chat-send',message:v}));
+ input.value='';
+}
 function renderFeed(){document.getElementById('feed').innerHTML=posts.map((p,i)=>`<article class="panel post"><div class="post-art ${p.art}"><span class="art-label">${p.label}</span><span class="post-emoji">${p.emoji}</span></div><div class="post-content"><div class="post-room">${p.room}</div><h3>${p.title}</h3><p>${p.desc}</p><div class="post-actions"><button class="soft" onclick="likePost(this)">❤️ <span>Me gusta</span> <b>0</b></button><button class="soft" onclick="toggleComments(${i})">💬 Comentarios</button><button class="soft" onclick="sharePost('${p.title.replace(/'/g,"\\'")}')">↗ Compartir</button><button class="soft" onclick="savePost(this)">🔖 Guardar</button></div><div class="commentbox" id="comments-${i}"><div class="comment"><b>Amigo:</b> ¡Me encanta este tema! <button class="soft" onclick="replyComment(this)" style="padding:4px 8px">↩ Responder</button><div class="reply">↳ <b>Comunidad:</b> ¡A mí también! 🎄</div></div><div class="comment-input"><input id="comment-input-${i}" placeholder="Escribí un comentario..."><button onclick="addComment(${i})">Enviar</button></div></div></div></article>`).join('')}
 function likePost(btn){btn.classList.toggle('liked');const n=btn.querySelector('b');n.textContent=Number(n.textContent)+(btn.classList.contains('liked')?1:-1)}
 function toggleComments(i){document.getElementById('comments-'+i).classList.toggle('open')}
