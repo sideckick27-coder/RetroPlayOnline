@@ -1,5 +1,6 @@
 const { Pool } = require("pg");
 
+console.log("DIAGNOSTICO DATABASE_URL:", Boolean(process.env.DATABASE_URL));
 if (!process.env.DATABASE_URL) {
   throw new Error("Falta la variable DATABASE_URL");
 }
