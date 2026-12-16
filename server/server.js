@@ -1,5 +1,6 @@
 const { WebSocketServer } = require("ws");
 const crypto = require("crypto");
+const db = require("./db");
 
 const PORT = Number(process.env.PORT || 8080);
 const wss = new WebSocketServer({ port: PORT });
@@ -74,3 +75,14 @@ wss.on("connection", ws => {
   ws.on("error", () => leave(ws));
 });
 console.log(`RetroPlay room server listening on port ${PORT}`);
+
+db.query("SELECT 1")
+  .then(() => console.log("PostgreSQL conectado correctamente"))
+  .catch(err => console.error("Error conectando con PostgreSQL:", err.message));
+
+process.on("SIGTERM", () => {
+  wss.close(() => {
+    db.end().finally(() => process.exit(0));
+  });
+});
+
