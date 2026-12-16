@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102b24">
+<title>Amigoverso</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10251f;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px;background:linear-gradient(135deg,#123c30,#176047);text-align:center;border-bottom:2px solid #c8a653}
+header h1{margin:0;color:#f5d98c;font-size:27px}
+header p{margin:7px 0 0;color:#e7eee8;font-size:13px}
+nav{display:flex;overflow:auto;background:#17352c;padding:8px;gap:7px;position:sticky;top:0;z-index:2}
+nav button{background:#25483b;color:white;border:0;padding:11px 13px;border-radius:20px;white-space:nowrap}
+nav button.active{background:#c69d48;color:#17251e}
+main{padding:14px;max-width:650px;margin:auto}
+.panel{background:#19382e;border:1px solid #315b48;border-radius:17px;padding:15px;margin-bottom:14px}
+h2{font-size:19px;color:#f4d68b;margin:0 0 13px}
+h3{font-size:16px;margin:0 0 6px}
+p{line-height:1.45}
+.muted{color:#b7c9bf;font-size:13px}
+.room{display:flex;align-items:center;gap:12px;padding:13px;background:#24483a;border-radius:13px;margin:8px 0}
+.emoji{font-size:25px}
+.room small{display:block;color:#b9cabe;margin-top:4px}
+.tag{margin-left:auto;color:#f2d68e;font-size:12px}
+.message{padding:10px 12px;border-radius:14px;background:#284b3c;margin:9px 0;max-width:88%}
+.message.me{background:#765d2b;margin-left:auto}
+.message small{display:block;color:#d4c69e;font-size:11px;margin-bottom:4px}
+input,textarea{width:100%;padding:13px;border-radius:12px;border:1px solid #527360;background:#102a21;color:white;margin:6px 0}
+button.action{background:#c49b48;color:#17251e;border:0;padding:12px 16px;border-radius:12px;font-weight:bold}
+button.secondary{background:#315844;color:white;border:1px solid #54735c;padding:10px 13px;border-radius:10px}
+.option{padding:12px;background:#24483a;border-radius:12px;margin:8px 0}
+footer{text-align:center;padding:22px;color:#9fb4a7;font-size:12px}
+.screen{display:none}.screen.show{display:block}
+.snow{position:fixed;top:-10px;color:#fff;pointer-events:none;z-index:5;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh)}}
+</style>
+</head>
+<body>
+<header>
+<h1>❄️ Amigoverso 🎄</h1>
+<p>Un universo, miles de gustos y una sola comunidad ❤️</p>
+</header>
+
+<nav>
+<button class="active" onclick="openTab('inicio',this)">🏠 Inicio</button>
+<button onclick="openTab('salas',this)">💬 Salas</button>
+<button onclick="openTab('hoy',this)">🎁 Hoy</button>
+<button onclick="openTab('perfil',this)">👤 Perfil</button>
+</nav>
+
+<main>
+<section id="inicio" class="screen show">
+<div class="panel">
+<h2>¡Bienvenido a Amigoverso! 🎅</h2>
+<p>Un lugar para conversar, compartir gustos, conocer amigos y disfrutar juntos.</p>
+<p class="muted">La comunidad empieza con vos. ¡Sentite como en casa!</p>
+</div>
+<div class="panel">
+<h2>💬 Tus comunidades</h2>
+<div class="room"><span class="emoji">🌎</span><div><b>General</b><small>Charlas y nuevos amigos</small></div><span class="tag">Entrar</span></div>
+<div class="room"><span class="emoji">🎮</span><div><b>Videojuegos</b><small>Consolas, juegos y partidas</small></div><span class="tag">Entrar</span></div>
+<div class="room"><span class="emoji">🎬</span><div><b>Películas y series</b><small>Recomendaciones y debates</small></div><span class="tag">Entrar</span></div>
+<div class="room"><span class="emoji">🌸</span><div><b>Anime y caricaturas</b><small>Personajes y novedades</small></div><span class="tag">Entrar</span></div>
+<div class="room"><span class="emoji">🛟</span><div><b>Ayuda y soporte</b><small>Consultas y soluciones</small></div><span class="tag">Entrar</span></div>
+</div>
+<div class="panel">
+<h2>✨ Un espacio para todos</h2>
+<p>Participá, proponé actividades, hacé amistades y ayudá a construir esta comunidad.</p>
+</div>
+</section>
+
+<section id="salas" class="screen">
+<div class="panel">
+<h2>💬 Salas de conversación</h2>
+<p class="muted">Elegí dónde querés participar.</p>
+<div class="room"><span class="emoji">🌎</span><div><b>General</b><small>Conversaciones de todo tipo</small></div></div>
+<div class="room"><span class="emoji">🎮</span><div><b>Videojuegos</b><small>Juegos y consolas</small></div></div>
+<div class="room"><span class="emoji">🎬</span><div><b>Películas y series</b><small>Historias para compartir</small></div></div>
+<div class="room"><span class="emoji">🌸</span><div><b>Anime y caricaturas</b><small>Tu mundo de animación</small></div></div>
+<div class="room"><span class="emoji">🛟</span><div><b>Ayuda y soporte</b><small>Nos ayudamos entre todos</small></div></div>
+</div>
+<div class="panel">
+<h2>💬 Vista previa del chat</h2>
+<div class="message"><small>Alex</small>¡Hola! ¿Qué están viendo últimamente? 👋</div>
+<div class="message me"><small>Vos</small>¡Bienvenidos a Amigoverso! ❤️</div>
+<div class="message"><small>Sam</small>¡Qué bueno tener una comunidad así! 🎄</div>
+<input id="msg" placeholder="Escribí un mensaje...">
+<button class="action" onclick="sendDemo()">Enviar</button>
+<p class="muted">Mensajes de demostración. Todavía no se envían a otros usuarios.</p>
+<div id="demoMessages"></div>
+</div>
+</section>
+
+<section id="hoy" class="screen">
+<div class="panel">
+<h2>🎁 Hoy en Amigoverso</h2>
+<p>¡Cada día una nueva oportunidad para participar!</p>
+<div class="option"><b>📊 Encuesta del día</b><p>¿Qué actividad te gustaría para la comunidad?</p>
+<label><input type="radio" name="vote"> Trivia de películas</label>
+<label><input type="radio" name="vote"> Torneo de videojuegos</label>
+<label><input type="radio" name="vote"> Noche de anime</label>
+<button class="action" onclick="alert('Voto de demostración registrado')">Votar</button></div>
+<div class="option"><b>🏆 Reto de la semana</b><p>Compartí tu personaje favorito y contá por qué lo elegiste.</p></div>
+<div class="option"><b>🧠 Pregunta del día</b><p>Si pudieras vivir dentro de una película o serie, ¿cuál elegirías?</p></div>
+<div class="option"><b>📅 Próximos eventos</b><p>Actividades, encuentros y desafíos comunitarios.</p></div>
+</div>
+<div class="panel">
+<h2>💡 Buzón de ideas</h2>
+<p>¿Qué te gustaría agregar a Amigoverso?</p>
+<textarea id="idea" rows="3" placeholder="Escribí tu propuesta..."></textarea>
+<button class="action" onclick="sendIdea()">Enviar propuesta</button>
+<p class="muted">Las propuestas se revisarán antes de publicarse.</p>
+</div>
+</section>
+
+<section id="perfil" class="screen">
+<div class="panel">
+<h2>👤 Mi perfil</h2>
+<div style="font-size:48px;text-align:center">🧑‍🚀</div>
+<input placeholder="Tu nombre de usuario">
+<textarea rows="2" placeholder="Contanos algo sobre vos"></textarea>
+<button class="action" onclick="alert('Perfil de demostración')">Guardar cambios</button>
+</div>
+<div class="panel">
+<h2>⚙️ Configuración</h2>
+<div class="option">❄️ Nieve animada <input type="checkbox" id="snowToggle" checked onchange="toggleSnow()"></div>
+<div class="option">🔔 Notificaciones <input type="checkbox"></div>
+<div class="option">🟢 Mostrar estado en línea <input type="checkbox"></div>
+<div class="option">🌙 Reducir animaciones <input type="checkbox" onchange="document.body.style.animation=this.checked?'none':''"></div>
+</div>
+<div class="panel">
+<h2>🛡️ Comunidad segura</h2>
+<p>Podrás bloquear usuarios, reportar mensajes y consultar las reglas de convivencia.</p>
+</div>
+</section>
+</main>
+
+<footer>Amigoverso © 2026 · Un lugar para compartir ❤️</footer>
+
+<script>
+function openTab(id,btn){
+ document.querySelectorAll('.screen').forEach(x=>x.classList.remove('show'));
+ document.getElementById(id).classList.add('show');
+ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+ btn.classList.add('active');
+}
+function sendDemo(){
+ const input=document.getElementById('msg');
+ if(!input.value.trim())return;
+ const el=document.createElement('div');
+ el.className='message me';
+ el.textContent=input.value;
+ document.getElementById('demoMessages').appendChild(el);
+ input.value='';
+}
+function sendIdea(){
+ const input=document.getElementById('idea');
+ if(!input.value.trim())return;
+ alert('¡Gracias! Esta propuesta es una demostración. Luego conectaremos el buzón real.');
+ input.value='';
+}
+let snowOn=true;
+function makeSnow(){
+ if(!snowOn)return;
+ const s=document.createElement('span');
+ s.className='snow';s.textContent='❄';
+ s.style.left=Math.random()*100+'vw';
+ s.style.fontSize=(10+Math.random()*13)+'px';
+ s.style.animationDuration=(5+Math.random()*7)+'s';
+ document.body.appendChild(s);
+ setTimeout(()=>s.remove(),13000);
+}
+setInterval(makeSnow,500);
+function toggleSnow(){
+ snowOn=document.getElementById('snowToggle').checked;
+ document.querySelectorAll('.snow').forEach(x=>x.remove());
+}
+</script>
+</body>
+</html>

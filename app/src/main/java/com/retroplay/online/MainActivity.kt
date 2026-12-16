@@ -14,7 +14,7 @@ class MainActivity : Activity() {
         web.settings.domStorageEnabled = true
         web.webViewClient = WebViewClient()
         web.webChromeClient = WebChromeClient()
-        web.loadUrl("file:///android_asset/index.html")
+        web.loadUrl("file:///android_asset/amigoverso.html")
         setContentView(web)
     }
 
