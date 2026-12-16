@@ -98,6 +98,13 @@ body.no-snow .snow{display:none}
 </main>
 <nav class="bottom" aria-label="Navegación principal"><button class="active" data-bottom="chats" onclick="showPage('chats')"><strong>💬</strong>Chats</button><button data-bottom="salas" onclick="showPage('salas')"><strong>🎄</strong>Salas</button><button data-bottom="novedades" onclick="showPage('novedades')"><strong>✨</strong>Novedades</button><button data-bottom="perfil" onclick="showPage('perfil')"><strong>👤</strong>Perfil</button></nav>
 <script>
+const API_SERVER='https://retroplay-online-server.onrender.com';
+const CHAT_SERVER='wss://retroplay-online-server.onrender.com';
+let authToken=localStorage.getItem('amigoverso_token')||'';
+let chatUsername='';
+let chatSocket=null;
+let activeRoom='';
+let lastMessage='';
 const rooms=[
 {id:'general',name:'General y amistad',icon:'🌎',desc:'Conversaciones, amistad y buena onda.'},
 {id:'peliculas',name:'Películas',icon:'🎬',desc:'Estrenos, recomendaciones y curiosidades.'},
@@ -126,6 +133,66 @@ const posts=[
 {room:'General y amistad',title:'¡Bienvenidos al Amigoverso!',desc:'Este espacio es para presentarse, conversar con respeto y encontrar personas con gustos en común.',emoji:'🎄',art:'',label:'COMUNIDAD'},
 {room:'Ayuda y soporte',title:'¿Necesitás una mano?',desc:'Contanos tu duda o problema. El equipo de soporte podrá orientarte cuando el servicio esté conectado.',emoji:'🛟',art:'',label:'SOPORTE'}
 ];
+
+
+async function checkAccountSession(){
+ if(!authToken){
+  document.getElementById('authGate').style.display='flex';
+  return;
+ }
+ try{
+  const r=await fetch(API_SERVER+'/api/me',{
+   headers:{Authorization:'Bearer '+authToken}
+  });
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||'Sesión inválida.');
+  chatUsername=data.user.username;
+  document.getElementById('authGate').style.display='none';
+  const identity=document.getElementById('adminIdentity');
+  if(identity)identity.textContent=data.user.username+(data.user.role==='admin'?' · Administrador':' · Miembro');
+ }catch(e){
+  authToken='';
+  localStorage.removeItem('amigoverso_token');
+  document.getElementById('authGate').style.display='flex';
+  document.getElementById('authMessage').textContent=e.message;
+ }
+}
+async function accountAction(action){
+ const username=document.getElementById('authName').value.trim();
+ const password=document.getElementById('authPass').value;
+ const secret=document.getElementById('authSecret').value;
+ const message=document.getElementById('authMessage');
+ if(!username||!password){message.textContent='Completá usuario y contraseña.';return;}
+ if(action==='bootstrap'&&!secret){message.textContent='Ingresá la clave inicial.';return;}
+ message.textContent='Conectando con el servidor...';
+ try{
+  const r=await fetch(API_SERVER+'/api/auth/'+action,{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({username,password,secret})
+  });
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||'Error del servidor.');
+  if(action==='register'){
+   message.textContent=data.message||'Registro recibido. Esperá aprobación.';
+   return;
+  }
+  if(action==='bootstrap'){
+   message.textContent='Administrador creado. Iniciando sesión...';
+   const login=await fetch(API_SERVER+'/api/auth/login',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({username,password})
+   });
+   const d=await login.json();
+   if(!login.ok)throw new Error(d.error||'No se pudo iniciar sesión.');
+   Object.assign(data,d);
+  }
+  authToken=data.token;
+  localStorage.setItem('amigoverso_token',authToken);
+  chatUsername=data.user.username;
+  document.getElementById('authGate').style.display='none';
+  message.textContent='Sesión iniciada correctamente.';
+ }catch(e){message.textContent=e.message||'Error de conexión.';}
+}
 function ensureChatConnection(){
  if(!authToken){document.getElementById('authGate').style.display='flex';return false;}
  if(chatSocket&&chatSocket.readyState===WebSocket.OPEN){
