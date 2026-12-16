@@ -154,7 +154,7 @@ async function deleteChatMessage(ws, msg) {
   const messageId = String(msg.messageId || "").trim();
   const mode = msg.mode;
 
-  if (!user || !roomId || !/^\\d+$/.test(messageId)) {
+  if (!user || !roomId || !/^\d+$/.test(messageId)) {
     return send(ws, { type: "error", message: "Solicitud de eliminación inválida." });
   }
 
