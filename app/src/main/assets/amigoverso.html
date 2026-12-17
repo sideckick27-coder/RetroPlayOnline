@@ -30,6 +30,49 @@ body.reduced *,body.reduced *:before,body.reduced *:after{animation:none!importa
 body.no-snow .snow{display:none}
 @media(min-width:600px){main{padding-left:18px;padding-right:18px}.room-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.post-art{min-height:220px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
+
+/* EVENTO TODOS CONTRA KRAMPUS */
+.krampus-hero{position:relative;overflow:hidden;border-radius:20px;padding:19px;color:#fff;background:linear-gradient(130deg,#101b20,#351b25 58%,#681e25);box-shadow:0 10px 28px #180b0b35;margin:5px 0 15px}
+.krampus-hero:after{content:"❄  ✦  ❄";position:absolute;right:10px;top:10px;color:#ffffff70;font-size:22px}
+.krampus-hero .eyebrow{color:#ffcc9d}
+.krampus-hero h1{font-size:25px;line-height:1.15;margin:8px 0;color:#ffe2bd}
+.krampus-hero p{font-size:13px;line-height:1.5;color:#f4e9e5;max-width:90%}
+.krampus-art{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.krampus-character{min-height:150px;border-radius:16px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;position:relative;color:white;box-shadow:inset 0 -60px 45px #0008}
+.krampus-santa{background:radial-gradient(circle at 50% 25%,#ffe5b8 0 12%,transparent 13%),linear-gradient(145deg,#9d292c,#421c2b 70%,#172a27)}
+.krampus-santa:before{content:"🎅";position:absolute;top:7px;left:50%;transform:translateX(-50%);font-size:76px;filter:drop-shadow(0 5px 5px #0008)}
+.krampus-monster{background:radial-gradient(ellipse at 50% 48%,#ff4a20 0 3%,#ffc05a 4% 5%,transparent 8%),radial-gradient(ellipse at 34% 42%,#ff4a20 0 3%,#ffc05a 4% 5%,transparent 8%),radial-gradient(ellipse at 50% 65%,#080707 0 24%,transparent 25%),repeating-linear-gradient(115deg,#171313 0 3px,#342323 4px 6px,#0d1010 7px 10px);border:1px solid #7d3535}
+.krampus-monster:before{content:"♠";position:absolute;top:-8px;left:14%;font-size:58px;color:#171313;transform:rotate(-18deg);text-shadow:48px 4px #171313}
+.krampus-character b{font-size:14px;position:relative;z-index:1}
+.krampus-character small{font-size:10px;color:#f4e7df;position:relative;z-index:1}
+.krampus-status{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.krampus-progress{height:12px;border-radius:20px;background:#e8e9e5;overflow:hidden;margin:10px 0}
+.krampus-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#9c252c,#e7a34b);border-radius:20px}
+.krampus-mission{border:1px solid #ece5dc;border-radius:14px;padding:12px;margin:9px 0;background:#fffaf5}
+.krampus-mission b{display:block;font-size:13px;color:#4b2928}
+.krampus-mission p{font-size:11px;color:#777;margin:5px 0 9px}
+.krampus-mission button{font-size:11px}
+.krampus-note{background:#fff3ee;border-left:3px solid #a83c3c;padding:11px;border-radius:9px;font-size:11px;line-height:1.5;color:#633b37}
+body.krampus-mode{background:radial-gradient(circle at 50% 0,#51242b,#171a20 65%,#101519)!important;color:#f8e9e2}
+body.krampus-mode .top{background:linear-gradient(110deg,#160f15,#511d25)}
+body.krampus-mode .tabs{background:#21191d}
+body.krampus-mode .tab{background:#382b30;color:#f4ded7;border-color:#63434a}
+body.krampus-mode .tab.active{background:#9b3038;color:white}
+body.krampus-mode .bottom{background:#21191d;border-color:#58353c}
+body.krampus-mode .bottom button{color:#d9bfc0}
+body.krampus-mode .bottom button.active{color:#ffb6a0}
+body.krampus-mode:not(.no-snow) .snow .flake{color:#ff7777;text-shadow:0 0 8px #ff1e24}
+body.krampus-mode:before{content:"";position:fixed;inset:0;z-index:19;pointer-events:none;background:radial-gradient(ellipse at 50% 0,#9e252522,transparent 55%),linear-gradient(115deg,transparent 48%,#ff34340c 49%,transparent 51%)}
+body.krampus-mode .messages{background:linear-gradient(145deg,#35272b,#25252b);border-color:#69434a}
+body.krampus-mode .bubble{background:#49383b;color:#fff0e9;border-color:#69434a}
+body.krampus-mode .bubble.mine{background:#573b40}
+body.krampus-mode:not(.reduced) .krampus-hero{animation:krampusPulse 5s ease-in-out infinite}
+body.krampus-mode.reduced:before{display:none}
+body.krampus-mode.no-snow .snow{display:none}
+@media(max-width:380px){.bottom{padding-left:1px;padding-right:1px}.bottom button{min-width:0;flex:1;font-size:9px}.bottom button strong{font-size:18px}}
+@keyframes krampusPulse{0%,100%{box-shadow:0 10px 28px #180b0b35}50%{box-shadow:0 10px 32px #d02b3540}}
+@media(max-width:360px){.krampus-art{grid-template-columns:1fr}.krampus-character{min-height:125px}}
+
 </style>
 </head>
 <body>
@@ -49,7 +92,7 @@ body.no-snow .snow{display:none}
 
 <div class="snow" id="snow" aria-hidden="true"></div>
 <header class="top"><div class="topline"><div class="brand">❄ Amigoverso<small>Un universo, miles de gustos y una sola comunidad ❤️</small></div><div class="top-actions"><button class="round" onclick="showPage('novedades')" aria-label="Notificaciones">🔔</button><button class="round" onclick="showPage('perfil')" aria-label="Perfil">👤</button></div></div><div class="lights"></div></header>
-<div class="tabs" id="tabs"><button class="tab active" data-page="chats" onclick="showPage('chats')">Chats</button><button class="tab" data-page="salas" onclick="showPage('salas')">Salas</button><button class="tab" data-page="novedades" onclick="showPage('novedades')">Novedades</button><button class="tab" data-page="perfil" onclick="showPage('perfil')">Perfil</button></div>
+<div class="tabs" id="tabs"><button class="tab active" data-page="chats" onclick="showPage('chats')">Chats</button><button class="tab" data-page="salas" onclick="showPage('salas')">Salas</button><button class="tab" data-page="evento-global" onclick="showPage('evento-global')">🎄 Evento global</button><button class="tab" data-page="novedades" onclick="showPage('novedades')">Novedades</button><button class="tab" data-page="perfil" onclick="showPage('perfil')">Perfil</button></div>
 <main>
 <section class="page active" id="chats">
 <div id="chatListView">
@@ -66,6 +109,44 @@ body.no-snow .snow{display:none}
 <div class="section-title"><h2>Explorar las 12 salas</h2><span class="hint">12 comunidades</span></div><div class="room-grid" id="roomGrid"></div>
 <div class="notice" style="margin-top:13px">🔒 La creación y eliminación de salas estará reservada exclusivamente al propietario y se validará en el servidor.</div>
 </section>
+
+<section class="page" id="evento-global">
+<div class="krampus-hero">
+ <div class="eyebrow">⚠️ Evento especial · 7 días</div>
+ <h1>🎄 TODOS CONTRA KRAMPUS</h1>
+ <p>Krampus llegó para sembrar el caos en Amigoverso. Toda la comunidad tendrá que colaborar para ayudar a Santa y recuperar la Navidad.</p>
+ <div class="krampus-status"><span class="tag">Una sola comunidad</span><span class="hint" style="color:#f4d9d2">Prepará tus fuerzas...</span></div>
+</div>
+<div class="krampus-art">
+ <div class="krampus-character krampus-santa"><b>🎅 Santa Claus</b><small>El guardián de la Navidad</small></div>
+ <div class="krampus-character krampus-monster"><b>👹 Krampus</b><small>La criatura que amenaza las fiestas</small></div>
+</div>
+<div class="panel">
+ <div class="section-title"><h2>🌍 Progreso de toda la comunidad</h2><span class="tag">Global</span></div>
+ <div class="krampus-progress"><span id="krampusGlobalBar"></span></div>
+ <p class="hint" id="krampusGlobalText">Consultando el progreso compartido...</p>
+ <div class="krampus-note">El total se actualiza con los puntos reales aportados por los miembros.</div>
+</div>
+<div class="panel">
+ <div class="section-title"><h2>📜 Misiones del evento</h2><span class="hint">Colaborá cada día</span></div>
+ <div class="krampus-mission"><b>🔎 Misión 1 · Investigar las huellas</b><p>Visitá las salas de Amigoverso y descubrí las pistas que dejó Krampus.</p><span class="tag">Exploración</span></div>
+ <div class="krampus-mission"><b>🤝 Misión 2 · Unir a la comunidad</b><p>Participá con respeto y ayudá a que todos puedan colaborar.</p><span class="tag">Comunidad</span></div>
+ <div class="krampus-mission"><b>🎁 Desafío diario</b><p>Reclamá una vez al día tus puntos de participación. Se guardan en tu cuenta.</p><button class="primary" id="krampusDailyButton" onclick="claimKrampusDaily()">Reclamar 10 puntos</button><p class="hint" id="krampusDailyStatus">Disponible una vez por día en este dispositivo.</p></div>
+</div>
+<div class="panel">
+ <div class="section-title"><h2>⭐ Mis puntos</h2><span class="tag">Tu cuenta</span></div>
+ <div style="font-size:30px;font-weight:850;color:#9b3038" id="krampusMyPoints">0 puntos</div>
+ <p class="hint">Tus puntos quedan guardados en el servidor y se suman al total de la comunidad.</p>
+</div>
+<div class="panel">
+ <h3>🌩️ Aparición de Krampus</h3>
+ <p class="hint">Activá temporalmente el ambiente oscuro y la nieve roja en las pantallas de Amigoverso. No modifica ni elimina mensajes, cuentas o archivos.</p>
+ <button class="primary" id="krampusEffectButton" onclick="toggleKrampusMode()">👹 Invocar a Krampus</button>
+ <p class="hint" id="krampusEffectStatus">Efectos desactivados.</p>
+</div>
+<div class="krampus-note">🔥 La batalla final, las recompensas compartidas y los efectos automáticos en todas las cuentas se conectarán al servidor en la siguiente etapa. La versión actual no simula que otros miembros estén participando.</div>
+</section>
+
 <section class="page" id="novedades">
 <div class="hero"><div class="eyebrow">El universo se mueve</div><h1>Novedades y descubrimientos 🎁</h1><p>Publicaciones, recomendaciones y temas para conversar con toda la comunidad.</p></div>
 <div class="section-title"><h2>Publicaciones destacadas</h2><span class="hint">Contenido de muestra</span></div>
@@ -101,7 +182,7 @@ body.no-snow .snow{display:none}
 </div>
 </section>
 </main>
-<nav class="bottom" aria-label="Navegación principal"><button class="active" data-bottom="chats" onclick="showPage('chats')"><strong>💬</strong>Chats</button><button data-bottom="salas" onclick="showPage('salas')"><strong>🎄</strong>Salas</button><button data-bottom="novedades" onclick="showPage('novedades')"><strong>✨</strong>Novedades</button><button data-bottom="perfil" onclick="showPage('perfil')"><strong>👤</strong>Perfil</button></nav>
+<nav class="bottom" aria-label="Navegación principal"><button class="active" data-bottom="chats" onclick="showPage('chats')"><strong>💬</strong>Chats</button><button data-bottom="salas" onclick="showPage('salas')"><strong>🎄</strong>Salas</button><button data-bottom="evento-global" onclick="showPage('evento-global')"><strong>👹</strong>Evento</button><button data-bottom="novedades" onclick="showPage('novedades')"><strong>✨</strong>Novedades</button><button data-bottom="perfil" onclick="showPage('perfil')"><strong>👤</strong>Perfil</button></nav>
 <script>
 const API_SERVER='https://retroplay-online-server.onrender.com';
 const CHAT_SERVER='wss://retroplay-online-server.onrender.com';
@@ -158,6 +239,7 @@ async function checkAccountSession(){
   document.getElementById('authGate').style.display='none';
   const identity=document.getElementById('adminIdentity');
   if(identity)identity.textContent=data.user.username+(data.user.role==='admin'?' · Administrador':' · Miembro');
+  await updateKrampusPanel();
  }catch(e){
   authToken='';
   localStorage.removeItem('amigoverso_token');
@@ -199,6 +281,7 @@ async function accountAction(action){
   chatUsername=data.user.username;
   document.getElementById('authGate').style.display='none';
   message.textContent='Sesión iniciada correctamente.';
+  await updateKrampusPanel();
  }catch(e){message.textContent=e.message||'Error de conexión.';}
 }
 function ensureChatConnection(){
@@ -482,6 +565,90 @@ async function manageUser(id,action){
   await loadPendingUsers();
  }catch(e){alert(e.message);}
 }
+
+async function updateKrampusPanel(){
+ const points=document.getElementById('krampusMyPoints');
+ const button=document.getElementById('krampusDailyButton');
+ const status=document.getElementById('krampusDailyStatus');
+ const globalText=document.getElementById('krampusGlobalText');
+ const bar=document.getElementById('krampusGlobalBar');
+
+ if(!authToken){
+  if(points)points.textContent='Iniciá sesión';
+  if(button){button.disabled=true;button.textContent='Iniciá sesión para participar';}
+  if(status)status.textContent='Necesitás una cuenta aprobada.';
+  if(globalText)globalText.textContent='Iniciá sesión para consultar el progreso compartido.';
+  if(bar)bar.style.width='0%';
+  return;
+ }
+
+ try{
+  const r=await fetch(API_SERVER+'/api/event/global',{
+   headers:{Authorization:'Bearer '+authToken}
+  });
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||'No se pudo consultar el evento.');
+
+  const event=data.event||{};
+  const mine=Number(event.my_points)||0;
+  const total=Number(event.global_points)||0;
+  const claimed=!!event.claimed_today;
+
+  if(points)points.textContent=mine+' puntos';
+  if(button){
+   button.disabled=claimed;
+   button.textContent=claimed?'Desafío diario completado':'Reclamar 10 puntos';
+  }
+  if(status)status.textContent=claimed?'Ya reclamaste los puntos de hoy.':'Podés reclamar 10 puntos hoy.';
+  if(globalText)globalText.textContent='La comunidad acumuló '+total+' puntos entre todos sus miembros.';
+  if(bar)bar.style.width=Math.min(100,total/10)+'%';
+ }catch(e){
+  if(points)points.textContent='No disponible';
+  if(status)status.textContent=e.message||'Error de conexión.';
+  if(globalText)globalText.textContent='No se pudo cargar el progreso compartido.';
+  if(button){button.disabled=true;button.textContent='Esperando al servidor';}
+ }
+}
+
+async function claimKrampusDaily(){
+ const button=document.getElementById('krampusDailyButton');
+ const status=document.getElementById('krampusDailyStatus');
+
+ if(!authToken){
+  if(status)status.textContent='Iniciá sesión con una cuenta aprobada.';
+  return;
+ }
+
+ if(button){button.disabled=true;button.textContent='Reclamando...';}
+
+ try{
+  const r=await fetch(API_SERVER+'/api/event/global',{
+   method:'POST',
+   headers:{
+    'Content-Type':'application/json',
+    Authorization:'Bearer '+authToken
+   },
+   body:JSON.stringify({})
+  });
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||'No se pudieron reclamar los puntos.');
+  if(status)status.textContent=data.message||'Solicitud completada.';
+  await updateKrampusPanel();
+ }catch(e){
+  if(status)status.textContent=e.message||'Error de conexión.';
+  if(button){button.disabled=false;button.textContent='Reintentar reclamo';}
+ }
+}
+
+function toggleKrampusMode(){
+ const active=document.body.classList.toggle('krampus-mode');
+ document.body.classList.toggle('krampus-no-effects',!active);
+ const button=document.getElementById('krampusEffectButton');
+ const status=document.getElementById('krampusEffectStatus');
+ if(button)button.textContent=active?'❄️ Desactivar efectos':'👹 Invocar a Krampus';
+ if(status)status.textContent=active?'Krampus apareció: ambiente oscuro y nieve roja activados.':'Efectos desactivados.';
+}
+
 function showPage(id){if(id==='owner')loadPendingUsers();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0)}
 function renderRooms(){document.getElementById('roomGrid').innerHTML=rooms.map(r=>`<button class="room" onclick="openRoom('${r.id}')"><div class="room-cover">${r.icon}</div><div class="room-body"><b>${r.name}</b><small>${r.desc}</small></div></button>`).join('')}
 function renderChats(){document.getElementById('chatList').innerHTML=rooms.map(r=>`<div class="chat-row" data-search="${(r.name+' '+r.desc).toLowerCase()}" onclick="openRoom('${r.id}')"><div class="avatar">${r.icon}</div><div class="chat-info"><div class="chat-name">${r.name}</div><div class="preview">${r.desc}</div></div><span class="time">Sala</span></div>`).join('')}
@@ -534,7 +701,7 @@ function toggleSnow(){document.body.classList.toggle('no-snow',!document.getElem
 function toggleMotion(){document.body.classList.toggle('reduced',document.getElementById('motionToggle').checked)}
 function changeWallpaper(){const v=document.getElementById('wallpaper').value;document.body.dataset.wallpaper=v;document.body.style.background=v==='sky'?'linear-gradient(180deg,#dfeaf5,#f7f3e9 55%)':v==='ice'?'radial-gradient(circle at 20% 10%,#d8eff2,#f7f3e9 55%)':'radial-gradient(circle at 10% 5%,#fff9e9 0,#f7f3e9 38%,#eef3ed 100%)'}
 function makeSnow(){const root=document.getElementById('snow');for(let i=0;i<24;i++){const f=document.createElement('span');f.className='flake';f.textContent=i%4===0?'✦':'❄';f.style.left=Math.random()*100+'%';f.style.opacity=(.25+Math.random()*.55).toFixed(2);f.style.fontSize=(8+Math.random()*10)+'px';f.style.animationDuration=(9+Math.random()*13)+'s';f.style.animationDelay=(-Math.random()*18)+'s';root.appendChild(f)}}
-renderRooms();renderChats();renderFeed();makeSnow();checkAccountSession();
+renderRooms();renderChats();renderFeed();makeSnow();updateKrampusPanel();checkAccountSession();
 </script>
 </body>
 </html>

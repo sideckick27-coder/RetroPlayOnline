@@ -1,4 +1,5 @@
 const auth = require("./auth");
+const db = require("./db");
 
 function send(res, status, data) {
   res.writeHead(status, {
@@ -42,6 +43,46 @@ async function requireAdmin(req) {
     throw new Error("Se requiere una cuenta administradora.");
   }
   return user;
+}
+
+
+async function ensureGlobalEventTables() {
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS global_event_points (
+      user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      points INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS global_event_daily_claims (
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      claim_date DATE NOT NULL,
+      points INTEGER NOT NULL,
+      PRIMARY KEY (user_id, claim_date)
+    )
+  `);
+}
+
+async function getGlobalEventSnapshot(userId) {
+  const result = await db.query(`
+    SELECT
+      COALESCE((
+        SELECT points FROM global_event_points WHERE user_id = $1
+      ), 0)::int AS my_points,
+      (
+        SELECT COALESCE(SUM(points), 0)::int FROM global_event_points
+      ) AS global_points,
+      EXISTS (
+        SELECT 1
+        FROM global_event_daily_claims
+        WHERE user_id = $1
+          AND claim_date = (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date
+      ) AS claimed_today
+  `, [userId]);
+
+  return result.rows[0];
 }
 
 async function handleApi(req, res) {
@@ -91,6 +132,56 @@ async function handleApi(req, res) {
       const user = await auth.authenticate(getToken(req));
       if (!user) return send(res, 401, { error: "Sesión inválida." });
       return send(res, 200, { user });
+    }
+
+
+    if (path === "/api/event/global" &&
+        (req.method === "GET" || req.method === "POST")) {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) {
+        return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      }
+
+      await ensureGlobalEventTables();
+
+      if (req.method === "GET") {
+        const snapshot = await getGlobalEventSnapshot(user.id);
+        return send(res, 200, { event: snapshot });
+      }
+
+      const claim = await db.query(`
+        WITH new_claim AS (
+          INSERT INTO global_event_daily_claims (user_id, claim_date, points)
+          VALUES (
+            $1,
+            (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date,
+            10
+          )
+          ON CONFLICT (user_id, claim_date) DO NOTHING
+          RETURNING user_id
+        ),
+        updated AS (
+          INSERT INTO global_event_points (user_id, points)
+          SELECT user_id, 10 FROM new_claim
+          ON CONFLICT (user_id)
+          DO UPDATE SET
+            points = global_event_points.points + EXCLUDED.points,
+            updated_at = NOW()
+          RETURNING points
+        )
+        SELECT
+          EXISTS (SELECT 1 FROM new_claim) AS claimed,
+          (SELECT points FROM updated) AS updated_points
+      `, [user.id]);
+
+      const snapshot = await getGlobalEventSnapshot(user.id);
+      return send(res, 200, {
+        claimed: claim.rows[0].claimed,
+        event: snapshot,
+        message: claim.rows[0].claimed
+          ? "¡Reclamaste 10 puntos!"
+          : "Ya reclamaste los puntos de hoy."
+      });
     }
 
     if (req.method === "GET" && path === "/api/admin/pending") {
