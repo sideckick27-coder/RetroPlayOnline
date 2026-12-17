@@ -228,6 +228,13 @@ function ensureChatConnection(){
    renderChatMessage(data.message);
    lastMessage=data.message.message;
   }
+  if(data.type==='chat-reactions-updated'){
+   const el=document.querySelector('[data-message-id="'+String(data.messageId)+'"]');
+   if(el){
+    const bar=el.querySelector('.chat-reactions');
+    if(bar)renderChatReactions(bar,data.reactions||[]);
+   }
+  }
   if(data.type==='chat-message-hidden'){
    const el=document.querySelector('[data-message-id="'+String(data.messageId)+'"]');
    if(el)el.remove();
@@ -278,6 +285,35 @@ function cancelChatReply(){
  preview.replaceChildren();
 }
 
+function renderChatReactions(bar,reactions){
+ bar.replaceChildren();
+ const emojis=['❤️','😂','😮','😢','👍','🔥'];
+ reactions=reactions||[];
+
+ emojis.forEach(emoji=>{
+  const item=reactions.find(r=>r.emoji===emoji);
+  const count=item?Number(item.count):0;
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.textContent=emoji+(count?' '+count:'');
+  btn.title='Reaccionar '+emoji;
+  btn.style.cssText='border:1px solid #dce5dc;border-radius:15px;background:white;padding:3px 7px;margin:3px;font-size:12px;cursor:pointer';
+  if(count)btn.style.background='#edf5ed';
+  if(item&&Array.isArray(item.user_ids)&&item.user_ids.includes(String(chatUserId))){
+   btn.style.background='#ccebd2';
+   btn.style.border='2px solid #438b59';
+  }
+  btn.onclick=()=>{
+   if(!chatSocket||chatSocket.readyState!==WebSocket.OPEN){
+    chatStatus('No hay conexión con el servidor.');
+    return;
+   }
+   chatSocket.send(JSON.stringify({type:'chat-react',messageId:bar.dataset.messageId,emoji}));
+  };
+  bar.appendChild(btn);
+ });
+}
+
 function renderChatMessage(m){
  const box=document.getElementById('messages');
  const existing=box.querySelector('[data-message-id="'+String(m.id)+'"]');
@@ -312,6 +348,13 @@ function renderChatMessage(m){
  b.append(name,content,time);
 
  if(!m.deleted_at){
+  const reactionsBar=document.createElement('div');
+  reactionsBar.className='chat-reactions';
+  reactionsBar.dataset.messageId=String(m.id);
+  reactionsBar.style.cssText='display:flex;flex-wrap:wrap;gap:2px;margin-top:6px';
+  renderChatReactions(reactionsBar,m.reactions||[]);
+  b.appendChild(reactionsBar);
+
   const actions=document.createElement('div');
   actions.className='chat-message-actions';
   actions.style.cssText='position:relative;display:flex;justify-content:flex-end;margin-top:5px';

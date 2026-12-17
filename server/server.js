@@ -83,7 +83,24 @@ async function joinChat(ws, msg) {
               CASE WHEN r.deleted_at IS NOT NULL
                    THEN 'Este mensaje fue eliminado'
                    ELSE r.message
-              END AS reply_message
+              END AS reply_message,
+              COALESCE(
+                (
+                  SELECT json_agg(json_build_object('emoji', x.emoji, 'count', x.total, 'user_ids', x.user_ids))
+                  FROM (
+                    SELECT emoji, COUNT(*)::int AS total, ARRAY_AGG(user_id::text) AS user_ids
+                    FROM chat_message_reactions
+                    WHERE message_id = m.id
+                    GROUP BY emoji
+                  ) x
+                ),
+                '[]'::json
+              ) AS reactions,
+              (
+                SELECT emoji
+                FROM chat_message_reactions
+                WHERE message_id = m.id AND user_id = $2
+              ) AS my_reaction
        FROM chat_messages m
        LEFT JOIN chat_messages r ON r.id = m.reply_to_id
        WHERE m.room_id = $1
@@ -177,6 +194,76 @@ async function sendChat(ws, msg) {
       type: "error",
       message: "No se pudo enviar el mensaje."
     });
+  }
+}
+
+async function reactToChatMessage(ws, msg) {
+  const roomId = ws.chatRoomId;
+  const user = ws.authUser;
+  const messageId = String(msg.messageId || "");
+  const emoji = String(msg.emoji || "");
+
+  const allowed = ["❤️", "😂", "😮", "😢", "👍", "🔥"];
+
+  if (!user || !roomId || !/^\d+$/.test(messageId) || !allowed.includes(emoji)) {
+    return send(ws, { type: "error", message: "Reacción no válida." });
+  }
+
+  try {
+    const found = await db.query(
+      `SELECT id FROM chat_messages
+       WHERE id = $1 AND room_id = $2 AND deleted_at IS NULL`,
+      [messageId, roomId]
+    );
+
+    if (!found.rows.length) {
+      return send(ws, { type: "error", message: "El mensaje ya no existe." });
+    }
+
+    const existing = await db.query(
+      `SELECT emoji FROM chat_message_reactions
+       WHERE message_id = $1 AND user_id = $2`,
+      [messageId, user.id]
+    );
+
+    if (existing.rows.length && existing.rows[0].emoji === emoji) {
+      await db.query(
+        `DELETE FROM chat_message_reactions
+         WHERE message_id = $1 AND user_id = $2`,
+        [messageId, user.id]
+      );
+    } else {
+      await db.query(
+        `INSERT INTO chat_message_reactions (message_id, user_id, emoji)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (message_id, user_id)
+         DO UPDATE SET emoji = EXCLUDED.emoji, created_at = NOW()`,
+        [messageId, user.id, emoji]
+      );
+    }
+
+    const result = await db.query(
+      `SELECT emoji, COUNT(*)::int AS count, ARRAY_AGG(user_id::text) AS user_ids
+       FROM chat_message_reactions
+       WHERE message_id = $1
+       GROUP BY emoji`,
+      [messageId]
+    );
+
+    const data = {
+      type: "chat-reactions-updated",
+      messageId,
+      reactions: result.rows
+    };
+
+    for (const client of wss.clients) {
+      if (client.readyState === 1 && client.chatRoomId === roomId) {
+        send(client, data);
+      }
+    }
+  } catch (err) {
+    console.error("Error guardando reacción:", err.message);
+    send(ws, { type: "error", message: "No se pudo guardar la reacción." });
   }
 }
 
@@ -288,6 +375,11 @@ wss.on("connection", ws => {
       return;
     }
 
+    if (msg.type === "chat-react") {
+      reactToChatMessage(ws, msg);
+      return;
+    }
+
     if (msg.type === "chat-leave") {
       ws.chatRoomId = null;
       ws.chatUsername = null;
@@ -391,6 +483,16 @@ async function startServer() {
       PRIMARY KEY (message_id, user_id)
     )
   `);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS chat_message_reactions (
+      message_id BIGINT NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      emoji VARCHAR(16) NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (message_id, user_id)
+    )
+  `);
+  console.log("Sistema de reacciones preparado");
   console.log("Sistema de eliminación de mensajes preparado");
   await db.query("SELECT 1");
   console.log("PostgreSQL conectado correctamente");
