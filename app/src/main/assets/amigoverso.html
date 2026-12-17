@@ -187,6 +187,15 @@ body.krampus-mode.no-snow .snow{display:none}
 const API_SERVER='https://retroplay-online-server.onrender.com';
 const CHAT_SERVER='wss://retroplay-online-server.onrender.com';
 let authToken=localStorage.getItem('amigoverso_token')||'';
+if(!authToken && window.AmigoversoNative && typeof window.AmigoversoNative.getSavedToken==='function'){
+ try{
+  authToken=window.AmigoversoNative.getSavedToken()||'';
+  if(authToken)localStorage.setItem('amigoverso_token',authToken);
+ }catch(e){}
+}
+if(authToken && window.AmigoversoNative && typeof window.AmigoversoNative.saveToken==='function'){
+ try{window.AmigoversoNative.saveToken(authToken);}catch(e){}
+}
 let chatUsername='';
 let chatUserId=null;
 let chatRole='member';
@@ -243,6 +252,7 @@ async function checkAccountSession(){
  }catch(e){
   authToken='';
   localStorage.removeItem('amigoverso_token');
+  if(window.AmigoversoNative)window.AmigoversoNative.clearToken();
   document.getElementById('authGate').style.display='flex';
   document.getElementById('authMessage').textContent=e.message;
  }
@@ -278,6 +288,7 @@ async function accountAction(action){
   }
   authToken=data.token;
   localStorage.setItem('amigoverso_token',authToken);
+  if(window.AmigoversoNative)window.AmigoversoNative.saveToken(authToken);
   chatUsername=data.user.username;
   document.getElementById('authGate').style.display='none';
   message.textContent='Sesión iniciada correctamente.';
@@ -702,6 +713,9 @@ function toggleMotion(){document.body.classList.toggle('reduced',document.getEle
 function changeWallpaper(){const v=document.getElementById('wallpaper').value;document.body.dataset.wallpaper=v;document.body.style.background=v==='sky'?'linear-gradient(180deg,#dfeaf5,#f7f3e9 55%)':v==='ice'?'radial-gradient(circle at 20% 10%,#d8eff2,#f7f3e9 55%)':'radial-gradient(circle at 10% 5%,#fff9e9 0,#f7f3e9 38%,#eef3ed 100%)'}
 function makeSnow(){const root=document.getElementById('snow');for(let i=0;i<24;i++){const f=document.createElement('span');f.className='flake';f.textContent=i%4===0?'✦':'❄';f.style.left=Math.random()*100+'%';f.style.opacity=(.25+Math.random()*.55).toFixed(2);f.style.fontSize=(8+Math.random()*10)+'px';f.style.animationDuration=(9+Math.random()*13)+'s';f.style.animationDelay=(-Math.random()*18)+'s';root.appendChild(f)}}
 renderRooms();renderChats();renderFeed();makeSnow();updateKrampusPanel();checkAccountSession();
+if(window.AmigoversoNative&&typeof window.AmigoversoNative.ready==='function'){
+  window.AmigoversoNative.ready();
+}
 </script>
 </body>
 </html>

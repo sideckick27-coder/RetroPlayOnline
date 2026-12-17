@@ -1,5 +1,7 @@
 const auth = require("./auth");
 const db = require("./db");
+const fs = require("fs");
+const pathModule = require("path");
 
 function send(res, status, data) {
   res.writeHead(status, {
@@ -221,6 +223,40 @@ async function handleApi(req, res) {
       );
 
       return send(res, 200, { user: result });
+    }
+
+
+    if (req.method === "GET" && path === "/api/updates/manifest") {
+      const file = pathModule.join(__dirname, "updates", "manifest.json");
+      const content = await fs.promises.readFile(file);
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store"
+      });
+      res.end(content);
+      return;
+    }
+
+    if (req.method === "GET" && path === "/api/updates/manifest.sig") {
+      const file = pathModule.join(__dirname, "updates", "manifest.sig");
+      const content = await fs.promises.readFile(file);
+      res.writeHead(200, {
+        "Content-Type": "application/octet-stream",
+        "Cache-Control": "no-store"
+      });
+      res.end(content);
+      return;
+    }
+
+    if (req.method === "GET" && path === "/api/updates/amigoverso.html") {
+      const file = pathModule.join(__dirname, "updates", "amigoverso.html");
+      const content = await fs.promises.readFile(file);
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store"
+      });
+      res.end(content);
+      return;
     }
 
     return send(res, 404, { error: "Ruta no encontrada." });

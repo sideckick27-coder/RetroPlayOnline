@@ -2,25 +2,317 @@ package com.retroplay.online
 
 import android.app.Activity
 import android.os.Bundle
+import android.util.Base64
+import android.os.Handler
+import android.os.Looper
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.URL
+import javax.net.ssl.HttpsURLConnection
+import java.security.MessageDigest
+import java.security.KeyFactory
+import java.security.Signature
+import java.security.spec.X509EncodedKeySpec
 
 class MainActivity : Activity() {
+    private lateinit var web: WebView
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var pageLoadGeneration = 0
+    private var pageReady = false
+    private var loadingFallback = false
+
+    private val baseUrl = "file:///android_asset/amigoverso.html"
+    private val manifestUrl = "https://retroplay-online-server.onrender.com/api/updates/manifest"
+    private val manifestSignatureUrl = "https://retroplay-online-server.onrender.com/api/updates/manifest.sig"
+    private val updateBaseUrl = "https://retroplay-online-server.onrender.com/api/updates/"
+
+    private val currentFile get() = File(filesDir, "amigoverso.html")
+    private val pendingFile get() = File(filesDir, "amigoverso.pending")
+    private val backupFile get() = File(filesDir, "amigoverso.backup")
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val web = WebView(this)
+
+        web = WebView(this)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        web.settings.allowFileAccess = true
+        web.addJavascriptInterface(PageBridge(), "AmigoversoNative")
         web.webViewClient = WebViewClient()
         web.webChromeClient = WebChromeClient()
-        web.loadUrl("file:///android_asset/amigoverso.html")
         setContentView(web)
+
+        activatePendingUpdate()
+        loadSavedPage()
+        checkForUpdates()
+    }
+
+    private inner class PageBridge {
+        @JavascriptInterface
+        fun ready() {
+            runOnUiThread {
+                pageReady = true
+                if (loadingFallback) {
+                    loadingFallback = false
+                } else {
+                    val prefs = getSharedPreferences("amigoverso_updates", MODE_PRIVATE)
+                    val expectedHash = prefs.getString("pendingSha256", null)
+                    val pendingCode = prefs.getInt("pendingVersionCode", 0)
+
+                    if (currentFile.exists() && !expectedHash.isNullOrBlank() && pendingCode > 0) {
+                        val actualHash = MessageDigest.getInstance("SHA-256")
+                            .digest(currentFile.readBytes())
+                            .joinToString("") { "%02x".format(it) }
+
+                        if (actualHash == expectedHash) {
+                            prefs.edit()
+                                .putInt("versionCode", pendingCode)
+                                .remove("pendingVersionCode")
+                                .remove("pendingSha256")
+                                .apply()
+                            backupFile.delete()
+                        }
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun getSavedToken(): String {
+            return getSharedPreferences("amigoverso_session", MODE_PRIVATE)
+                .getString("token", "") ?: ""
+        }
+
+        @JavascriptInterface
+        fun saveToken(token: String) {
+            if (token.isNotBlank()) {
+                getSharedPreferences("amigoverso_session", MODE_PRIVATE)
+                    .edit().putString("token", token).apply()
+            }
+        }
+
+        @JavascriptInterface
+        fun clearToken() {
+            getSharedPreferences("amigoverso_session", MODE_PRIVATE)
+                .edit().remove("token").apply()
+        }
+    }
+
+    private fun loadSavedPage() {
+        pageLoadGeneration++
+        val generation = pageLoadGeneration
+        pageReady = false
+
+        try {
+            if (currentFile.exists()) {
+                web.loadDataWithBaseURL(
+                    baseUrl,
+                    currentFile.readText(Charsets.UTF_8),
+                    "text/html",
+                    "UTF-8",
+                    null
+                )
+            } else {
+                web.loadUrl(baseUrl)
+            }
+        } catch (_: Exception) {
+            rollbackPage()
+            return
+        }
+
+        mainHandler.postDelayed({
+            if (generation == pageLoadGeneration && !pageReady) {
+                rollbackPage()
+            }
+        }, 20000)
+    }
+
+    private fun rollbackPage() {
+        pageLoadGeneration++
+        pageReady = false
+
+        if (backupFile.exists()) {
+            currentFile.delete()
+            if (backupFile.renameTo(currentFile)) {
+                loadingFallback = true
+                loadSavedPage()
+                return
+            }
+        }
+
+        if (!loadingFallback) {
+            currentFile.delete()
+            loadingFallback = true
+            loadSavedPage()
+        }
+    }
+
+    private fun activatePendingUpdate() {
+        if (!pendingFile.exists()) return
+
+        val prefs = getSharedPreferences("amigoverso_updates", MODE_PRIVATE)
+
+        try {
+            val expectedHash = prefs.getString("pendingSha256", null)
+            if (expectedHash.isNullOrBlank()) {
+                pendingFile.delete()
+                return
+            }
+
+            val actualHash = MessageDigest.getInstance("SHA-256")
+                .digest(pendingFile.readBytes())
+                .joinToString("") { "%02x".format(it) }
+
+            if (actualHash != expectedHash) {
+                pendingFile.delete()
+                prefs.edit()
+                    .remove("pendingVersionCode")
+                    .remove("pendingSha256")
+                    .apply()
+                return
+            }
+
+            if (backupFile.exists()) backupFile.delete()
+
+            if (currentFile.exists() && !currentFile.renameTo(backupFile)) {
+                return
+            }
+
+            if (!pendingFile.renameTo(currentFile)) {
+                if (backupFile.exists()) backupFile.renameTo(currentFile)
+                return
+            }
+
+        } catch (_: Exception) {
+            if (!currentFile.exists() && backupFile.exists()) {
+                backupFile.renameTo(currentFile)
+            }
+        }
+    }
+
+    private fun downloadBytes(address: String, maxBytes: Int): ByteArray {
+        val connection = URL(address).openConnection() as HttpsURLConnection
+        connection.connectTimeout = 70000
+        connection.readTimeout = 70000
+        connection.instanceFollowRedirects = true
+
+        try {
+            connection.connect()
+            if (connection.url.protocol != "https" || connection.responseCode != 200) {
+                throw Exception("No se pudo descargar la actualización.")
+            }
+
+            val output = ByteArrayOutputStream()
+            connection.inputStream.use { input ->
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count == -1) break
+                    total += count
+                    if (total > maxBytes) throw Exception("Archivo demasiado grande.")
+                    output.write(buffer, 0, count)
+                }
+            }
+            return output.toByteArray()
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+
+    private fun verifyManifestSignature(manifestBytes: ByteArray, signatureBytes: ByteArray): Boolean {
+        val publicKeyPem = """
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZfhCuBxAVmbwL7RY4Lh9EXEONwpw
+57j/AwUAG2PJt22U6gTBFdXczJcs8wgyk/q3HuVHKN1dOlHxIYqF9kDDcg==
+-----END PUBLIC KEY-----
+"""
+        val encodedKey = publicKeyPem
+            .replace("-----BEGIN PUBLIC KEY-----", "")
+            .replace("-----END PUBLIC KEY-----", "")
+            .replace("\\s".toRegex(), "")
+
+        val keyBytes = Base64.decode(encodedKey, Base64.DEFAULT)
+        val publicKey = KeyFactory.getInstance("EC")
+            .generatePublic(X509EncodedKeySpec(keyBytes))
+
+        val verifier = Signature.getInstance("SHA256withECDSA")
+        verifier.initVerify(publicKey)
+        verifier.update(manifestBytes)
+        return verifier.verify(signatureBytes)
+    }
+
+    private fun checkForUpdates() {
+        Thread {
+            try {
+                val manifestBytes = downloadBytes(manifestUrl, 100000)
+                val signatureBytes = downloadBytes(manifestSignatureUrl, 4096)
+
+                if (!verifyManifestSignature(manifestBytes, signatureBytes)) {
+                    throw Exception("La firma del manifiesto no es válida.")
+                }
+
+                val manifest = JSONObject(String(manifestBytes, Charsets.UTF_8))
+
+                val remoteCode = manifest.getInt("versionCode")
+                val filename = manifest.getString("archivo")
+                val expectedHash = manifest.getString("sha256").lowercase()
+
+                val prefs = getSharedPreferences("amigoverso_updates", MODE_PRIVATE)
+                val installedCode = prefs.getInt("versionCode", 0)
+
+                if (filename != "amigoverso.html") {
+                    throw Exception("Nombre de actualización no válido.")
+                }
+
+                if (remoteCode <= installedCode && currentFile.exists()) return@Thread
+
+                val htmlBytes = downloadBytes(updateBaseUrl + filename, 2 * 1024 * 1024)
+                val actualHash = MessageDigest.getInstance("SHA-256")
+                    .digest(htmlBytes)
+                    .joinToString("") { "%02x".format(it) }
+
+                if (actualHash != expectedHash) {
+                    throw Exception("La comprobación de integridad falló.")
+                }
+
+                val tempFile = File(filesDir, "amigoverso.download")
+                tempFile.writeBytes(htmlBytes)
+
+                val downloadedHash = MessageDigest.getInstance("SHA-256")
+                    .digest(tempFile.readBytes())
+                    .joinToString("") { "%02x".format(it) }
+
+                if (downloadedHash != expectedHash) {
+                    tempFile.delete()
+                    throw Exception("La descarga temporal no pasó la verificación.")
+                }
+
+                if (pendingFile.exists()) pendingFile.delete()
+                if (!tempFile.renameTo(pendingFile)) {
+                    tempFile.delete()
+                    throw Exception("No se pudo guardar la actualización pendiente.")
+                }
+
+                prefs.edit()
+                    .putInt("pendingVersionCode", remoteCode)
+                    .putString("pendingSha256", expectedHash)
+                    .apply()
+
+            } catch (_: Exception) {
+                // Si falla la conexión o la verificación, se conserva la versión instalada.
+            }
+        }.start()
     }
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
-        val web = (window.decorView as? android.view.ViewGroup)?.getChildAt(0) as? WebView
-        if (web?.canGoBack() == true) web.goBack() else super.onBackPressed()
+        if (web.canGoBack()) web.goBack() else super.onBackPressed()
     }
 }
