@@ -118,7 +118,7 @@ async function joinChat(ws, msg) {
     const result = await db.query(
       `SELECT m.id, m.room_id, m.username, m.message, m.created_at,
               m.user_id, m.deleted_at, m.reply_to_id,
-              m.media_path, m.media_mime,
+              m.media_path, m.media_mime, m.media_kind,
               r.username AS reply_username,
               CASE WHEN r.deleted_at IS NOT NULL
                    THEN 'Este mensaje fue eliminado'
@@ -190,11 +190,24 @@ async function sendChat(ws, msg) {
     });
   }
 
+  const mediaKind = mediaPath ? (msg.mediaKind === "sticker" ? "sticker" : "image") : null;
+
   if (mediaPath) {
-    const prefix = `${ws.authUser.id}/`;
-    const filename = mediaPath.startsWith(prefix) ? mediaPath.slice(prefix.length) : "";
-    if (!/^[0-9a-f-]+\.(jpg|png|webp)$/i.test(filename)) {
+    const match = mediaPath.match(/^([0-9]+)\/([0-9a-f-]+\.(?:jpg|png|webp))$/i);
+    if (!match) {
       return send(ws, { type: "error", message: "La imagen adjunta no es válida." });
+    }
+
+    if (mediaKind === "sticker") {
+      const owned = await db.query(
+        "SELECT id FROM user_stickers WHERE user_id = $1 AND media_path = $2",
+        [ws.authUser.id, mediaPath]
+      );
+      if (!owned.rows.length) {
+        return send(ws, { type: "error", message: "Ese sticker no está en tu colección." });
+      }
+    } else if (match[1] !== String(ws.authUser.id)) {
+      return send(ws, { type: "error", message: "La imagen adjunta no te pertenece." });
     }
   }
 
@@ -227,12 +240,12 @@ async function sendChat(ws, msg) {
 
     const result = await db.query(
       `INSERT INTO chat_messages
-       (room_id, username, message, user_id, reply_to_id, media_path, media_mime)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       (room_id, username, message, user_id, reply_to_id, media_path, media_mime, media_kind)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING id, room_id, username, message, created_at,
-                 user_id, deleted_at, reply_to_id, media_path, media_mime`,
+                 user_id, deleted_at, reply_to_id, media_path, media_mime, media_kind`,
       [roomId, ws.chatUsername, message, ws.authUser.id,
-       reply ? reply.id : null, mediaPath || null, mediaMime]
+       reply ? reply.id : null, mediaPath || null, mediaMime, mediaKind]
     );
 
     const savedMessage = result.rows[0];
@@ -602,6 +615,19 @@ async function startServer() {
       PRIMARY KEY (message_id, user_id)
     )
   `);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS user_stickers (
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      media_path TEXT NOT NULL,
+      media_mime VARCHAR(50) NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (user_id, media_path)
+    )
+  `);
+  console.log("Colección personal de stickers preparada");
+  await db.query("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS media_kind VARCHAR(20) DEFAULT 'image'");
+  console.log("Tipo de contenido multimedia preparado");
   console.log("Sistema de reacciones preparado");
   console.log("Sistema de eliminación de mensajes preparado");
   await db.query("SELECT 1");

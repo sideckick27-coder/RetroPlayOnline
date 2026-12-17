@@ -217,6 +217,107 @@ async function handleApi(req, res) {
       return send(res, 200, { user });
     }
 
+    if (path === "/api/stickers" && ["GET", "POST"].includes(req.method)) {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+
+      if (req.method === "POST") {
+        const body = await readBody(req);
+        const mediaPath = String(body.mediaPath || "");
+        const messageId = String(body.messageId || "");
+        const parts = mediaPath.match(/^([0-9]+)\/([0-9a-f-]+\.(?:jpg|png|webp))$/i);
+        if (!parts) {
+          return send(res, 400, { error: "La imagen del sticker no es válida." });
+        }
+
+        const filename = parts[2];
+        const isOwnImage = parts[1] === String(user.id);
+
+        if (!isOwnImage) {
+          if (!/^\d+$/.test(messageId)) {
+            return send(res, 403, { error: "No se pudo verificar la imagen recibida." });
+          }
+          const source = await db.query(
+            `SELECT id FROM chat_messages
+             WHERE id = $1 AND media_path = $2
+               AND media_kind IN ('image', 'sticker')
+               AND deleted_at IS NULL`,
+            [messageId, mediaPath]
+          );
+          if (!source.rows.length) {
+            return send(res, 403, { error: "La imagen ya no está disponible para guardar." });
+          }
+        }
+        const mime = ({ jpg: "image/jpeg", png: "image/png", webp: "image/webp" })[filename.split(".").pop().toLowerCase()];
+        const saved = await db.query(
+          `INSERT INTO user_stickers (user_id, media_path, media_mime)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (user_id, media_path) DO NOTHING
+           RETURNING id`,
+          [user.id, mediaPath, mime]
+        );
+        if (saved.rows.length) {
+          return send(res, 201, { message: "Sticker guardado.", id: saved.rows[0].id });
+        }
+        const existing = await db.query(
+          "SELECT id FROM user_stickers WHERE user_id = $1 AND media_path = $2",
+          [user.id, mediaPath]
+        );
+        return send(res, 200, { message: "Ese sticker ya está guardado.", id: existing.rows[0].id });
+      }
+
+      const result = await db.query(
+        "SELECT id, media_path, media_mime, created_at FROM user_stickers WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100",
+        [user.id]
+      );
+      const baseUrl = process.env.SUPABASE_URL;
+      const secret = process.env.SUPABASE_SECRET_KEY;
+      if (result.rows.length && (!baseUrl || !secret)) {
+        return send(res, 503, { error: "El almacenamiento no está configurado." });
+      }
+      const stickers = [];
+      for (const sticker of result.rows) {
+        const objectPath = sticker.media_path.split("/").map(encodeURIComponent).join("/");
+        const storageUrl = `${baseUrl.replace(/\/$/, "")}/storage/v1/object/sign/Amigoverso-media/${objectPath}`;
+        const response = await fetch(storageUrl, {
+          method: "POST",
+          headers: {
+            apikey: secret,
+            Authorization: `Bearer ${secret}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ expiresIn: 3600 })
+        });
+        if (!response.ok) {
+          console.error("No se pudo generar URL de sticker:", response.status);
+          continue;
+        }
+        const signed = await response.json();
+        const mediaUrl = signed.signedURL || signed.signedUrl;
+        if (mediaUrl) {
+          stickers.push({
+            id: sticker.id,
+            media_path: sticker.media_path,
+            media_url: mediaUrl.startsWith("http") ? mediaUrl : `${baseUrl.replace(/\/$/, "")}/storage/v1${mediaUrl}`,
+            created_at: sticker.created_at
+          });
+        }
+      }
+      return send(res, 200, { stickers });
+    }
+
+    if (req.method === "DELETE" && /^\/api\/stickers\/\d+$/.test(path)) {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      const id = path.split("/").pop();
+      const removed = await db.query(
+        "DELETE FROM user_stickers WHERE id = $1 AND user_id = $2 RETURNING id",
+        [id, user.id]
+      );
+      if (!removed.rows.length) return send(res, 404, { error: "No se encontró ese sticker en tu colección." });
+      return send(res, 200, { message: "Sticker eliminado de tu colección." });
+    }
+
 
     if (path === "/api/event/global" &&
         (req.method === "GET" || req.method === "POST")) {

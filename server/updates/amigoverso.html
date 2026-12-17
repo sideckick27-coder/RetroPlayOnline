@@ -102,9 +102,9 @@ body.krampus-mode.no-snow .snow{display:none}
 <div class="panel" id="chatList"></div>
 <div class="notice">💬 Las conversaciones de Amigoverso están conectadas. Elegí una sala y conversá con la comunidad.</div>
 </div>
-<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div></div><button class="secondary" onclick="clearChatConversation()">⋮ Borrar</button></div><div class="messages" id="messages"></div><div id="replyPreview" style="display:none;padding:9px 12px;background:rgba(120,150,190,.15);border-left:3px solid #8b9ee8;border-radius:8px;margin:6px 10px"></div><div class="compose">
+<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div></div><button class="secondary" onclick="clearChatConversation()">⋮ Borrar</button></div><div class="messages" id="messages"></div><div id="stickerPanel" style="display:none;padding:12px;background:rgba(120,150,190,.12);border-radius:12px;margin:8px 10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🎨 Mis stickers</b><button type="button" class="secondary" onclick="closeStickerPanel()">Cerrar</button></div><button type="button" class="secondary" style="margin:10px 0" onclick="document.getElementById('stickerInput').click()">＋ Crear sticker desde galería</button><input id="stickerInput" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadStickerImage(this)"><div id="stickerCollection" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div></div><div id="replyPreview" style="display:none;padding:9px 12px;background:rgba(120,150,190,.15);border-left:3px solid #8b9ee8;border-radius:8px;margin:6px 10px"></div><div class="compose">
 <input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()">
-<button class="send" type="button" title="Adjuntar imagen" onclick="document.getElementById('imageInput').click()">📎</button>
+<button class="send" type="button" title="Adjuntar imagen" onclick="document.getElementById('imageInput').click()">📎</button><button class="send" type="button" title="Mis stickers" onclick="openStickerPanel()">🎨</button>
 <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadChatImage(this)">
 <button class="send" onclick="sendMessage()">➤</button>
 </div><p class="hint" id="chatFooter">Mensajería online de Amigoverso.</p></div>
@@ -472,9 +472,13 @@ function renderChatMessage(m){
  if(m.media_url&&!m.deleted_at){
   const image=document.createElement('img');
   image.src=m.media_url;
-  image.alt='Imagen compartida';
+  image.alt=m.media_kind==='sticker'?'Sticker':'Imagen compartida';
   image.loading='lazy';
-  image.style.cssText='display:block;max-width:min(240px,65vw);max-height:320px;object-fit:contain;border-radius:10px;margin-top:6px';
+  if(m.media_kind==='sticker'){
+   image.style.cssText='display:block;width:auto;max-width:min(150px,45vw);max-height:150px;object-fit:contain;border-radius:8px;margin-top:6px;background:transparent';
+  }else{
+   image.style.cssText='display:block;max-width:min(240px,65vw);max-height:320px;object-fit:contain;border-radius:10px;margin-top:6px';
+  }
   content.appendChild(image);
  }
 
@@ -524,6 +528,30 @@ function renderChatMessage(m){
   const canDeleteEveryone=mine||chatRole==='admin';
 
   addOption('↩ Responder',()=>startChatReply(m));
+
+  if(m.media_path && m.media_url && !m.deleted_at){
+   addOption('🎨 Guardar como sticker',async()=>{
+    try{
+     const response=await fetch(API_URL+'/api/stickers',{
+      method:'POST',
+      headers:{
+       'Content-Type':'application/json',
+       'Authorization':'Bearer '+authToken
+      },
+      body:JSON.stringify({mediaPath:m.media_path,messageId:m.id})
+     });
+     const data=await response.json();
+     if(!response.ok)throw new Error(data.error||'No se pudo guardar el sticker.');
+     alert(data.message||'Sticker guardado.');
+     if(document.getElementById('stickerPanel').style.display!=='none'){
+      loadMyStickers();
+     }
+    }catch(error){
+     alert(error.message||'Error al guardar el sticker.');
+    }
+   });
+  }
+
   addOption('Eliminar para mí',()=>requestDeleteChatMessage(m.id,'me'));
 
   if(canDeleteEveryone){
@@ -735,6 +763,86 @@ function closeChat(){
  document.getElementById('chatView').style.display='none';
  document.getElementById('chatListView').style.display='block';
 }
+
+function closeStickerPanel(){
+  const panel=document.getElementById('stickerPanel');
+  if(panel)panel.style.display='none';
+}
+
+async function openStickerPanel(){
+  const panel=document.getElementById('stickerPanel');
+  if(!panel)return;
+  panel.style.display=panel.style.display==='none'?'block':'none';
+  if(panel.style.display==='none')return;
+  await loadMyStickers();
+}
+
+async function loadMyStickers(){
+  const box=document.getElementById('stickerCollection');
+  if(!box)return;
+  box.textContent='Cargando stickers...';
+  try{
+    const response=await fetch(API_SERVER+'/api/stickers',{
+      headers:{Authorization:'Bearer '+authToken}
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'No se pudo cargar la colección.');
+    box.innerHTML='';
+    if(!data.stickers||!data.stickers.length){
+      box.textContent='Todavía no tenés stickers guardados.';
+      return;
+    }
+    data.stickers.forEach(sticker=>{
+      const item=document.createElement('div');
+      item.style.cssText='display:flex;flex-direction:column;gap:4px;min-width:0';
+      const img=document.createElement('img');
+      img.src=sticker.media_url;
+      img.alt='Sticker personal';
+      img.style.cssText='width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px;background:rgba(120,150,190,.12);cursor:pointer';
+      img.title='Tocar para enviar';
+      img.onclick=()=>sendPersonalSticker(sticker);
+      const del=document.createElement('button');
+      del.type='button';
+      del.className='secondary';
+      del.textContent='Eliminar';
+      del.onclick=()=>deletePersonalSticker(sticker.id);
+      item.append(img,del);
+      box.appendChild(item);
+    });
+  }catch(error){
+    box.textContent=error.message||'Error al cargar stickers.';
+  }
+}
+
+async function sendPersonalSticker(sticker){
+  if(!chatSocket||chatSocket.readyState!==1){
+    alert('Conectate al chat para enviar stickers.');
+    return;
+  }
+  chatSocket.send(JSON.stringify({
+    type:'chat-send',
+    message:'',
+    mediaPath:sticker.media_path,
+    mediaKind:'sticker'
+  }));
+  closeStickerPanel();
+}
+
+async function deletePersonalSticker(id){
+  if(!confirm('¿Eliminar este sticker de tu colección? Los mensajes enviados no se borrarán.'))return;
+  try{
+    const response=await fetch(API_SERVER+'/api/stickers/'+id,{
+      method:'DELETE',
+      headers:{Authorization:'Bearer '+authToken}
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'No se pudo eliminar.');
+    await loadMyStickers();
+  }catch(error){
+    alert(error.message||'Error al eliminar el sticker.');
+  }
+}
+
 async function uploadChatImage(input){
  const file=input.files&&input.files[0];
  if(!file)return;
@@ -773,6 +881,49 @@ async function uploadChatImage(input){
   input.value='';
  }
 }
+
+async function uploadStickerImage(input){
+ const file=input.files&&input.files[0];
+ if(!file)return;
+ try{
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type))
+   throw new Error('Elegí una imagen JPG, PNG o WebP.');
+  if(file.size>2*1024*1024)
+   throw new Error('La imagen no puede superar los 2 MB.');
+  if(!authToken)throw new Error('Iniciá sesión para crear stickers.');
+
+  const response=await fetch(API_SERVER+'/api/media/upload',{
+   method:'POST',
+   headers:{
+    'Authorization':'Bearer '+authToken,
+    'Content-Type':file.type
+   },
+   body:file
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'No se pudo subir la imagen.');
+  if(!data.path)throw new Error('El servidor no devolvió la ruta de la imagen.');
+
+  const saved=await fetch(API_SERVER+'/api/stickers',{
+   method:'POST',
+   headers:{
+    'Authorization':'Bearer '+authToken,
+    'Content-Type':'application/json'
+   },
+   body:JSON.stringify({mediaPath:data.path})
+  });
+  const result=await saved.json();
+  if(!saved.ok)throw new Error(result.error||'No se pudo guardar el sticker.');
+
+  alert('🎨 ¡Sticker guardado en tu colección!');
+  await loadMyStickers();
+ }catch(e){
+  alert(e.message||'Error al crear el sticker.');
+ }finally{
+  input.value='';
+ }
+}
+
 function sendMessage(){
  const input=document.getElementById('messageInput');
  const v=input.value.trim();

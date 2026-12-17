@@ -1,8 +1,8 @@
 {
-  "version": "0.6.0",
-  "versionCode": 6,
+  "version": "0.7.0",
+  "versionCode": 7,
   "archivo": "amigoverso.html",
-  "sha256": "eb2f8ef888cf7fe454625390c2799beed887aab2385e74ad6f5e14b9b7698925",
+  "sha256": "44cac544ab7f1528d895435056b5247a749d98d422fb8d075ea548631d2cf5c8",
   "obligatoria": false,
-  "mensaje": "Nueva función: enviar y recibir imágenes desde la galería."
+  "mensaje": "Nueva función: crear, guardar, enviar y recibir stickers personales."
 }
