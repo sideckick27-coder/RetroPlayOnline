@@ -1,5 +1,11 @@
 package com.retroplay.online
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
+
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -131,6 +137,78 @@ class MainActivity : Activity() {
         fun clearToken() {
             getSharedPreferences("amigoverso_session", MODE_PRIVATE)
                 .edit().remove("token").apply()
+        }
+
+
+        @JavascriptInterface
+        fun removeBackground(imageData: String) {
+            fun reportError(message: String) {
+                runOnUiThread {
+                    web.evaluateJavascript(
+                        "window.onBackgroundRemovalError(${JSONObject.quote(message)})",
+                        null
+                    )
+                }
+            }
+
+            try {
+                if (imageData.length > 6 * 1024 * 1024) {
+                    reportError("La imagen es demasiado grande para procesarla.")
+                    return
+                }
+
+                val encoded = imageData.substringAfter("base64,", "")
+                if (encoded.isBlank()) {
+                    reportError("No se recibió una imagen válida.")
+                    return
+                }
+
+                val bytes = Base64.decode(encoded, Base64.DEFAULT)
+                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                if (bitmap == null) {
+                    reportError("No se pudo abrir la imagen.")
+                    return
+                }
+
+                val options = SubjectSegmenterOptions.Builder()
+                    .enableForegroundBitmap()
+                    .build()
+                val segmenter = SubjectSegmentation.getClient(options)
+
+                segmenter.process(InputImage.fromBitmap(bitmap, 0))
+                    .addOnSuccessListener { result ->
+                        try {
+                            val foreground = result.foregroundBitmap
+                            if (foreground == null) {
+                                reportError("No se pudo separar el sujeto. Comprobá que el modelo esté descargado y volvé a intentar.")
+                            } else {
+                                val output = ByteArrayOutputStream()
+                                foreground.compress(Bitmap.CompressFormat.PNG, 100, output)
+                                val dataUrl = "data:image/png;base64," +
+                                    Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+
+                                runOnUiThread {
+                                    web.evaluateJavascript(
+                                        "window.onBackgroundRemoved(${JSONObject.quote(dataUrl)})",
+                                        null
+                                    )
+                                }
+                            }
+                        } catch (e: Exception) {
+                            reportError("Error al preparar la imagen transparente.")
+                        } finally {
+                            segmenter.close()
+                            bitmap.recycle()
+                        }
+                    }
+                    .addOnFailureListener {
+                        segmenter.close()
+                        bitmap.recycle()
+                        reportError("No se pudo quitar el fondo. Revisá Internet y Google Play Services; si es la primera vez, esperá la descarga del modelo y volvé a intentar.")
+                    }
+            } catch (e: Exception) {
+                reportError("No se pudo iniciar la eliminación del fondo.")
+            }
         }
     }
 
