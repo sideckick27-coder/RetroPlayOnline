@@ -238,23 +238,40 @@ async function checkAccountSession(){
   document.getElementById('authGate').style.display='flex';
   return;
  }
+ let r;
  try{
-  const r=await fetch(API_SERVER+'/api/me',{
+  r=await fetch(API_SERVER+'/api/me',{
    headers:{Authorization:'Bearer '+authToken}
   });
-  const data=await r.json();
-  if(!r.ok)throw new Error(data.error||'Sesión inválida.');
-  chatUsername=data.user.username;
-  document.getElementById('authGate').style.display='none';
-  const identity=document.getElementById('adminIdentity');
-  if(identity)identity.textContent=data.user.username+(data.user.role==='admin'?' · Administrador':' · Miembro');
-  await updateKrampusPanel();
  }catch(e){
+  document.getElementById('authMessage').textContent='Sin conexión. Tu sesión guardada se conserva.';
+  return;
+ }
+ if(r.status===401){
   authToken='';
   localStorage.removeItem('amigoverso_token');
   if(window.AmigoversoNative)window.AmigoversoNative.clearToken();
   document.getElementById('authGate').style.display='flex';
-  document.getElementById('authMessage').textContent=e.message;
+  document.getElementById('authMessage').textContent='La sesión ya no es válida. Iniciá sesión nuevamente.';
+  return;
+ }
+ if(!r.ok){
+  document.getElementById('authMessage').textContent='No se pudo verificar la sesión. Tu sesión guardada se conserva.';
+  return;
+ }
+ try{
+  const data=await r.json();
+  chatUsername=data.user.username;
+  document.getElementById('authGate').style.display='none';
+  const identity=document.getElementById('adminIdentity');
+  if(identity)identity.textContent=data.user.username+(data.user.role==='admin'?' · Administrador':' · Miembro');
+  try{
+   await updateKrampusPanel();
+  }catch(e){
+   console.warn('No se pudo actualizar el panel:',e);
+  }
+ }catch(e){
+  document.getElementById('authMessage').textContent='No se pudo cargar la cuenta. Tu sesión guardada se conserva.';
  }
 }
 async function accountAction(action){
