@@ -58,6 +58,44 @@ function leave(ws) {
   if (room.players.length === 0) rooms.delete(code);
 }
 
+
+async function createSignedMediaUrl(objectPath) {
+  const baseUrl = process.env.SUPABASE_URL;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!baseUrl || !secret || !objectPath) return null;
+
+  try {
+    const bucket = "Amigoverso-media";
+    const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
+    const endpoint = `${baseUrl.replace(/\/$/, "")}/storage/v1/object/sign/${encodeURIComponent(bucket)}/${encodedPath}`;
+
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        apikey: secret,
+        Authorization: `Bearer ${secret}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ expiresIn: 3600 })
+    });
+
+    if (!response.ok) {
+      console.error("No se pudo generar enlace de imagen:", response.status);
+      return null;
+    }
+
+    const data = await response.json();
+    const signed = data.signedURL || data.signedUrl;
+    if (!signed) return null;
+    if (signed.startsWith("https://") || signed.startsWith("http://")) return signed;
+
+    return `${baseUrl.replace(/\/$/, "")}/storage/v1${signed.startsWith("/") ? signed : "/" + signed}`;
+  } catch (err) {
+    console.error("Error generando enlace de imagen:", err.message);
+    return null;
+  }
+}
+
 async function joinChat(ws, msg) {
   const roomId = String(msg.roomId || "");
   const username = ws.authUser?.username;
@@ -80,6 +118,7 @@ async function joinChat(ws, msg) {
     const result = await db.query(
       `SELECT m.id, m.room_id, m.username, m.message, m.created_at,
               m.user_id, m.deleted_at, m.reply_to_id,
+              m.media_path, m.media_mime,
               r.username AS reply_username,
               CASE WHEN r.deleted_at IS NOT NULL
                    THEN 'Este mensaje fue eliminado'
@@ -123,7 +162,10 @@ async function joinChat(ws, msg) {
     send(ws, {
       type: "chat-history",
       roomId,
-      messages: result.rows.reverse()
+      messages: await Promise.all(result.rows.reverse().map(async item => ({
+        ...item,
+        media_url: item.media_path ? await createSignedMediaUrl(item.media_path) : null
+      })))
     });
   } catch (err) {
     console.error("Error cargando mensajes:", err.message);
@@ -139,12 +181,26 @@ async function sendChat(ws, msg) {
   if (!roomId || !chatRooms.has(roomId)) return;
 
   const message = String(msg.message || "").trim();
-  if (!message || message.length > 1000) {
+  const mediaPath = String(msg.mediaPath || "").trim();
+
+  if ((!message && !mediaPath) || message.length > 1000) {
     return send(ws, {
       type: "error",
-      message: "El mensaje debe tener entre 1 y 1000 caracteres."
+      message: "Escribí un mensaje o adjuntá una imagen."
     });
   }
+
+  if (mediaPath) {
+    const prefix = `${ws.authUser.id}/`;
+    const filename = mediaPath.startsWith(prefix) ? mediaPath.slice(prefix.length) : "";
+    if (!/^[0-9a-f-]+\.(jpg|png|webp)$/i.test(filename)) {
+      return send(ws, { type: "error", message: "La imagen adjunta no es válida." });
+    }
+  }
+
+  const mediaMime = mediaPath
+    ? ({ jpg: "image/jpeg", png: "image/png", webp: "image/webp" }[mediaPath.split(".").pop().toLowerCase()])
+    : null;
 
   try {
     let reply = null;
@@ -171,14 +227,18 @@ async function sendChat(ws, msg) {
 
     const result = await db.query(
       `INSERT INTO chat_messages
-       (room_id, username, message, user_id, reply_to_id)
-       VALUES ($1, $2, $3, $4, $5)
+       (room_id, username, message, user_id, reply_to_id, media_path, media_mime)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING id, room_id, username, message, created_at,
-                 user_id, deleted_at, reply_to_id`,
-      [roomId, ws.chatUsername, message, ws.authUser.id, reply ? reply.id : null]
+                 user_id, deleted_at, reply_to_id, media_path, media_mime`,
+      [roomId, ws.chatUsername, message, ws.authUser.id,
+       reply ? reply.id : null, mediaPath || null, mediaMime]
     );
 
     const savedMessage = result.rows[0];
+    savedMessage.media_url = savedMessage.media_path
+      ? await createSignedMediaUrl(savedMessage.media_path)
+      : null;
     savedMessage.reply_username = reply ? reply.username : null;
     savedMessage.reply_message = reply
       ? (reply.deleted_at ? "Este mensaje fue eliminado" : reply.message)
@@ -512,7 +572,9 @@ async function startServer() {
     ALTER TABLE chat_messages
       ADD COLUMN IF NOT EXISTS user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
       ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ,
-      ADD COLUMN IF NOT EXISTS reply_to_id BIGINT REFERENCES chat_messages(id) ON DELETE SET NULL
+      ADD COLUMN IF NOT EXISTS reply_to_id BIGINT REFERENCES chat_messages(id) ON DELETE SET NULL,
+      ADD COLUMN IF NOT EXISTS media_path TEXT,
+      ADD COLUMN IF NOT EXISTS media_mime VARCHAR(50)
   `);
   await db.query(`
     CREATE TABLE IF NOT EXISTS chat_message_hidden (

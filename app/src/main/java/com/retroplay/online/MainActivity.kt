@@ -1,6 +1,9 @@
 package com.retroplay.online
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.webkit.ValueCallback
 import android.os.Bundle
 import android.util.Base64
 import android.os.Handler
@@ -22,6 +25,8 @@ import java.security.spec.X509EncodedKeySpec
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private val fileChooserRequestCode = 1001
     private var pageLoadGeneration = 0
     private var pageReady = false
     private var loadingFallback = false
@@ -44,7 +49,33 @@ class MainActivity : Activity() {
         web.settings.allowFileAccess = true
         web.addJavascriptInterface(PageBridge(), "AmigoversoNative")
         web.webViewClient = WebViewClient()
-        web.webChromeClient = WebChromeClient()
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                callback: ValueCallback<Array<Uri>>?,
+                params: FileChooserParams?
+            ): Boolean {
+                filePathCallback?.onReceiveValue(null)
+                filePathCallback = callback
+
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "image/*"
+                }
+
+                return try {
+                    startActivityForResult(
+                        Intent.createChooser(intent, "Elegir imagen"),
+                        fileChooserRequestCode
+                    )
+                    true
+                } catch (_: Exception) {
+                    filePathCallback?.onReceiveValue(null)
+                    filePathCallback = null
+                    false
+                }
+            }
+        }
         setContentView(web)
 
         activatePendingUpdate()
@@ -309,6 +340,21 @@ MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZfhCuBxAVmbwL7RY4Lh9EXEONwpw
                 // Si falla la conexión o la verificación, se conserva la versión instalada.
             }
         }.start()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == fileChooserRequestCode) {
+            val result = if (resultCode == RESULT_OK) {
+                data?.data?.let { arrayOf(it) }
+            } else {
+                null
+            }
+
+            filePathCallback?.onReceiveValue(result)
+            filePathCallback = null
+        }
     }
 
     @Deprecated("Deprecated in Android")

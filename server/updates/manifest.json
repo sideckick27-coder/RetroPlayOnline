@@ -1,8 +1,8 @@
 {
-  "version": "0.4.0",
-  "versionCode": 4,
+  "version": "0.6.0",
+  "versionCode": 6,
   "archivo": "amigoverso.html",
-  "sha256": "a2baf7c9d578dced8df65e4a20fd4524832f5040e9692633f35613f1a6f8cefa",
+  "sha256": "eb2f8ef888cf7fe454625390c2799beed887aab2385e74ad6f5e14b9b7698925",
   "obligatoria": false,
-  "mensaje": "Nueva función: borrar conversaciones para vos sin afectar a los demás."
+  "mensaje": "Nueva función: enviar y recibir imágenes desde la galería."
 }

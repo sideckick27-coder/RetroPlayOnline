@@ -102,7 +102,12 @@ body.krampus-mode.no-snow .snow{display:none}
 <div class="panel" id="chatList"></div>
 <div class="notice">💬 Las conversaciones de Amigoverso están conectadas. Elegí una sala y conversá con la comunidad.</div>
 </div>
-<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div></div><button class="secondary" onclick="clearChatConversation()">⋮ Borrar</button></div><div class="messages" id="messages"></div><div id="replyPreview" style="display:none;padding:9px 12px;background:rgba(120,150,190,.15);border-left:3px solid #8b9ee8;border-radius:8px;margin:6px 10px"></div><div class="compose"><input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()"><button class="send" onclick="sendMessage()">➤</button></div><p class="hint" id="chatFooter">Mensajería online de Amigoverso.</p></div>
+<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div></div><button class="secondary" onclick="clearChatConversation()">⋮ Borrar</button></div><div class="messages" id="messages"></div><div id="replyPreview" style="display:none;padding:9px 12px;background:rgba(120,150,190,.15);border-left:3px solid #8b9ee8;border-radius:8px;margin:6px 10px"></div><div class="compose">
+<input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()">
+<button class="send" type="button" title="Adjuntar imagen" onclick="document.getElementById('imageInput').click()">📎</button>
+<input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadChatImage(this)">
+<button class="send" onclick="sendMessage()">➤</button>
+</div><p class="hint" id="chatFooter">Mensajería online de Amigoverso.</p></div>
 </section>
 <section class="page" id="salas">
 <div class="hero"><div class="eyebrow">Salas oficiales</div><h1>Un lugar para cada gusto ✨</h1><p>Explorá las comunidades oficiales de Amigoverso. Las salas nuevas solo las podrá crear el propietario.</p></div>
@@ -459,7 +464,19 @@ function renderChatMessage(m){
 
  const content=document.createElement('div');
  content.className='chat-message-content';
- content.textContent=m.message||'';
+ if(m.message){
+  const messageText=document.createElement('div');
+  messageText.textContent=m.message;
+  content.appendChild(messageText);
+ }
+ if(m.media_url&&!m.deleted_at){
+  const image=document.createElement('img');
+  image.src=m.media_url;
+  image.alt='Imagen compartida';
+  image.loading='lazy';
+  image.style.cssText='display:block;max-width:min(240px,65vw);max-height:320px;object-fit:contain;border-radius:10px;margin-top:6px';
+  content.appendChild(image);
+ }
 
  const time=document.createElement('small');
  time.textContent=m.created_at?new Date(m.created_at).toLocaleString():'Ahora';
@@ -717,6 +734,44 @@ function closeChat(){
  activeRoom='';
  document.getElementById('chatView').style.display='none';
  document.getElementById('chatListView').style.display='block';
+}
+async function uploadChatImage(input){
+ const file=input.files&&input.files[0];
+ if(!file)return;
+ try{
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type))
+   throw new Error('Elegí una imagen JPG, PNG o WebP.');
+  if(file.size>2*1024*1024)
+   throw new Error('La imagen no puede superar los 2 MB.');
+  if(!authToken)throw new Error('Iniciá sesión para enviar imágenes.');
+  if(!chatSocket||chatSocket.readyState!==WebSocket.OPEN)
+   throw new Error('Esperá a que se conecte el chat.');
+  chatStatus('Subiendo imagen...');
+  const response=await fetch(API_SERVER+'/api/media/upload',{
+   method:'POST',
+   headers:{
+    'Authorization':'Bearer '+authToken,
+    'Content-Type':file.type
+   },
+   body:file
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||data.message||'No se pudo subir la imagen.');
+  if(!data.path)throw new Error('El servidor no devolvió la ruta de la imagen.');
+  chatSocket.send(JSON.stringify({
+   type:'chat-send',
+   message:'',
+   mediaPath:data.path,
+   replyToId:replyingTo?replyingTo.id:null
+  }));
+  cancelChatReply();
+  chatStatus('🟢 Imagen enviada.');
+ }catch(e){
+  alert(e.message||'Error al enviar la imagen.');
+  chatStatus('🟢 Conectado · '+chatUsername);
+ }finally{
+  input.value='';
+ }
 }
 function sendMessage(){
  const input=document.getElementById('messageInput');
