@@ -1,8 +1,8 @@
 {
-  "version": "0.7.0",
-  "versionCode": 7,
+  "version": "0.8.0",
+  "versionCode": 8,
   "archivo": "amigoverso.html",
-  "sha256": "44cac544ab7f1528d895435056b5247a749d98d422fb8d075ea548631d2cf5c8",
+  "sha256": "1541b003e6ce58846ba3e61c59c8f228008f5454b96c0ff47419251129febbd9",
   "obligatoria": false,
-  "mensaje": "Nueva función: crear, guardar, enviar y recibir stickers personales."
+  "mensaje": "Nuevo editor de imágenes: recortar, girar, dibujar, agregar texto y quitar el fondo."
 }

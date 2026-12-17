@@ -73,6 +73,18 @@ body.krampus-mode.no-snow .snow{display:none}
 @keyframes krampusPulse{0%,100%{box-shadow:0 10px 28px #180b0b35}50%{box-shadow:0 10px 32px #d02b3540}}
 @media(max-width:360px){.krampus-art{grid-template-columns:1fr}.krampus-character{min-height:125px}}
 
+
+/* EDITOR DE IMAGENES */
+#imageEditor{display:none;position:fixed;inset:0;z-index:1000;background:#10251eeb;padding:14px;overflow:auto}
+#imageEditor .editor-card{max-width:560px;margin:20px auto;background:#fff;border-radius:18px;padding:14px}
+#imageEditor .editor-preview{width:100%;max-height:55vh;object-fit:contain;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0/20px 20px;border-radius:12px;touch-action:none}
+#imageEditor .editor-tools{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+#imageEditor .editor-tools button{background:#edf3ec;color:#315b43;border-radius:11px;padding:10px;font-weight:700}
+#imageEditor .editor-tools button.active{background:#18533d;color:#fff}
+#imageEditor .editor-actions{display:flex;gap:8px}
+#imageEditor .editor-actions button{flex:1}
+#imageEditor input[type=text]{width:100%;padding:10px;border:1px solid #dfe6df;border-radius:10px;margin:5px 0}
+
 </style>
 </head>
 <body>
@@ -104,8 +116,33 @@ body.krampus-mode.no-snow .snow{display:none}
 </div>
 <div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div></div><button class="secondary" onclick="clearChatConversation()">⋮ Borrar</button></div><div class="messages" id="messages"></div><div id="stickerPanel" style="display:none;padding:12px;background:rgba(120,150,190,.12);border-radius:12px;margin:8px 10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🎨 Mis stickers</b><button type="button" class="secondary" onclick="closeStickerPanel()">Cerrar</button></div><button type="button" class="secondary" style="margin:10px 0" onclick="document.getElementById('stickerInput').click()">＋ Crear sticker desde galería</button><input id="stickerInput" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadStickerImage(this)"><div id="stickerCollection" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div></div><div id="replyPreview" style="display:none;padding:9px 12px;background:rgba(120,150,190,.15);border-left:3px solid #8b9ee8;border-radius:8px;margin:6px 10px"></div><div class="compose">
 <input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()">
-<button class="send" type="button" title="Adjuntar imagen" onclick="document.getElementById('imageInput').click()">📎</button><button class="send" type="button" title="Mis stickers" onclick="openStickerPanel()">🎨</button>
+<button class="send" type="button" title="Adjuntar imagen" onclick="document.getElementById('imageInput').click()">📎</button>
 <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadChatImage(this)">
+<div id="imageEditor">
+ <div class="editor-card">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+   <b style="color:#103b2d">✏️ Editar imagen</b>
+   <button class="secondary" type="button" onclick="closeImageEditor()">✕</button>
+  </div>
+  <div style="position:relative;width:100%">
+  <canvas id="imageCanvas" class="editor-preview" style="display:block"></canvas>
+  <div id="imageCropSelection" style="display:none;position:absolute;border:2px dashed #18533d;background:#18533d22;pointer-events:none"></div>
+ </div>
+  <div class="editor-tools">
+   <button type="button" onclick="rotateEditedImage()">↻ Girar</button>
+   <button type="button" id="cropImageButton" onclick="toggleImageCrop()">✂️ Recortar</button>
+   <button type="button" id="removeBackgroundButton" onclick="removeImageBackground()">✨ Quitar fondo</button>
+   <button type="button" onclick="addTextToImage()">T Texto</button>
+   <button type="button" id="drawImageButton" onclick="toggleImageDrawing()">✏️ Dibujar</button>
+   <button type="button" onclick="resetEditedImage()">↩ Restablecer</button>
+  </div>
+  <div class="editor-actions">
+   <button class="secondary" type="button" onclick="closeImageEditor()">Cancelar</button>
+   <button class="primary" type="button" onclick="sendEditedImage()">Enviar imagen</button>
+  </div>
+  <div class="hint" style="margin-top:9px">La imagen original no se modifica.</div>
+ </div>
+</div>
 <button class="send" onclick="sendMessage()">➤</button>
 </div><p class="hint" id="chatFooter">Mensajería online de Amigoverso.</p></div>
 </section>
@@ -529,28 +566,6 @@ function renderChatMessage(m){
 
   addOption('↩ Responder',()=>startChatReply(m));
 
-  if(m.media_path && m.media_url && !m.deleted_at){
-   addOption('🎨 Guardar como sticker',async()=>{
-    try{
-     const response=await fetch(API_URL+'/api/stickers',{
-      method:'POST',
-      headers:{
-       'Content-Type':'application/json',
-       'Authorization':'Bearer '+authToken
-      },
-      body:JSON.stringify({mediaPath:m.media_path,messageId:m.id})
-     });
-     const data=await response.json();
-     if(!response.ok)throw new Error(data.error||'No se pudo guardar el sticker.');
-     alert(data.message||'Sticker guardado.');
-     if(document.getElementById('stickerPanel').style.display!=='none'){
-      loadMyStickers();
-     }
-    }catch(error){
-     alert(error.message||'Error al guardar el sticker.');
-    }
-   });
-  }
 
   addOption('Eliminar para mí',()=>requestDeleteChatMessage(m.id,'me'));
 
@@ -843,6 +858,283 @@ async function deletePersonalSticker(id){
   }
 }
 
+
+let editorImage = null;
+let editorOriginal = null;
+let editorRotation = 0;
+let editorDrawing = false;
+let editorCropping = false;
+let editorCropStart = null;
+let editorCropRect = null;
+let editorDrawColor = '#18533d';
+let editorLastPoint = null;
+
+function openImageEditor(file){
+ if(!file)return;
+ const canvas=document.getElementById('imageCanvas');
+ const ctx=canvas.getContext('2d');
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const img=new Image();
+  img.onload=()=>{
+   editorImage=img;
+   editorOriginal=img;
+   editorRotation=0;
+   editorDrawing=false;
+   const scale=Math.min(1,1200/Math.max(img.width,img.height));
+   canvas.width=Math.max(1,Math.round(img.width*scale));
+   canvas.height=Math.max(1,Math.round(img.height*scale));
+   ctx.clearRect(0,0,canvas.width,canvas.height);
+   ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   document.getElementById('imageEditor').style.display='block';
+  };
+  img.onerror=()=>alert('No se pudo abrir esta imagen.');
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(file);
+}
+
+function closeImageEditor(){
+ document.getElementById('imageEditor').style.display='none';
+ editorImage=null;
+ editorOriginal=null;
+ editorDrawing=false;
+}
+
+function resetEditedImage(){
+ if(!editorOriginal)return;
+ editorRotation=0;
+ const canvas=document.getElementById('imageCanvas');
+ const scale=Math.min(1,1200/Math.max(editorOriginal.width,editorOriginal.height));
+ canvas.width=Math.max(1,Math.round(editorOriginal.width*scale));
+ canvas.height=Math.max(1,Math.round(editorOriginal.height*scale));
+ canvas.getContext('2d').drawImage(editorOriginal,0,0,canvas.width,canvas.height);
+}
+
+function rotateEditedImage(){
+ const canvas=document.getElementById('imageCanvas');
+ const old=document.createElement('canvas');
+ old.width=canvas.width; old.height=canvas.height;
+ old.getContext('2d').drawImage(canvas,0,0);
+ canvas.width=old.height; canvas.height=old.width;
+ const ctx=canvas.getContext('2d');
+ ctx.translate(canvas.width/2,canvas.height/2);
+ ctx.rotate(Math.PI/2);
+ ctx.drawImage(old,-old.width/2,-old.height/2);
+}
+
+function addTextToImage(){
+ const value=prompt('Escribí el texto para la imagen:');
+ if(!value)return;
+ const canvas=document.getElementById('imageCanvas');
+ const ctx=canvas.getContext('2d');
+ const size=Math.max(22,Math.round(canvas.width/18));
+ ctx.font='bold '+size+'px sans-serif';
+ ctx.textAlign='center';
+ ctx.lineWidth=Math.max(3,size/9);
+ ctx.strokeStyle='#ffffff';
+ ctx.fillStyle='#103b2d';
+ const x=canvas.width/2, y=canvas.height/2;
+ ctx.strokeText(value,x,y,canvas.width*.9);
+ ctx.fillText(value,x,y,canvas.width*.9);
+}
+
+function toggleImageDrawing(){
+ editorDrawing=!editorDrawing;
+ const button=document.getElementById('drawImageButton');
+ button.classList.toggle('active',editorDrawing);
+ button.textContent=editorDrawing?'✓ Dibujando':'✏️ Dibujar';
+}
+
+function toggleImageCrop(){
+ const button=document.getElementById('cropImageButton');
+ const selection=document.getElementById('imageCropSelection');
+ if(!editorCropping){
+  editorCropping=true;
+  editorCropStart=null;
+  editorCropRect=null;
+  selection.style.display='none';
+  button.textContent='✓ Aplicar recorte';
+  button.classList.add('active');
+  editorDrawing=false;
+  document.getElementById('drawImageButton').classList.remove('active');
+  return;
+ }
+ if(editorCropRect){
+  const canvas=document.getElementById('imageCanvas');
+  const r=editorCropRect;
+  const x=Math.max(0,Math.floor(Math.min(r.x1,r.x2)));
+  const y=Math.max(0,Math.floor(Math.min(r.y1,r.y2)));
+  const w=Math.min(canvas.width-x,Math.ceil(Math.abs(r.x2-r.x1)));
+  const h=Math.min(canvas.height-y,Math.ceil(Math.abs(r.y2-r.y1)));
+  if(w<10 || h<10){alert('Seleccioná un área más grande.');return;}
+  const temp=document.createElement('canvas');
+  temp.width=w; temp.height=h;
+  temp.getContext('2d').drawImage(canvas,x,y,w,h,0,0,w,h);
+  canvas.width=w; canvas.height=h;
+  canvas.getContext('2d').drawImage(temp,0,0);
+ }
+ editorCropping=false;
+ editorCropStart=null;
+ editorCropRect=null;
+ selection.style.display='none';
+ button.textContent='✂️ Recortar';
+ button.classList.remove('active');
+}
+
+(function setupImageDrawing(){
+ const canvas=document.getElementById('imageCanvas');
+ const selection=document.getElementById('imageCropSelection');
+ if(!canvas || canvas.dataset.drawingReady)return;
+ canvas.dataset.drawingReady='1';
+ function point(e){
+  const r=canvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};
+ }
+ canvas.addEventListener('pointerdown',e=>{
+  if(!editorDrawing && !editorCropping)return;
+  e.preventDefault();
+  canvas.setPointerCapture(e.pointerId);
+  const p=point(e);
+  if(editorCropping){
+   editorCropStart=p;
+   editorCropRect={x1:p.x,y1:p.y,x2:p.x,y2:p.y};
+   selection.style.display='block';
+   return;
+  }
+  editorLastPoint=p;
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(editorCropping && editorCropStart){
+   e.preventDefault();
+   const p=point(e);
+   editorCropRect={x1:editorCropStart.x,y1:editorCropStart.y,x2:p.x,y2:p.y};
+   const r=canvas.getBoundingClientRect();
+   const sx=r.width/canvas.width, sy=r.height/canvas.height;
+   selection.style.left=Math.min(editorCropStart.x,p.x)*sx+'px';
+   selection.style.top=Math.min(editorCropStart.y,p.y)*sy+'px';
+   selection.style.width=Math.abs(p.x-editorCropStart.x)*sx+'px';
+   selection.style.height=Math.abs(p.y-editorCropStart.y)*sy+'px';
+   return;
+  }
+  if(!editorDrawing || !editorLastPoint)return;
+  e.preventDefault();
+  const next=point(e);
+  const ctx=canvas.getContext('2d');
+  ctx.beginPath();
+  ctx.moveTo(editorLastPoint.x,editorLastPoint.y);
+  ctx.lineTo(next.x,next.y);
+  ctx.strokeStyle=editorDrawColor;
+  ctx.lineWidth=Math.max(5,canvas.width/100);
+  ctx.lineCap='round';
+  ctx.lineJoin='round';
+  ctx.stroke();
+  editorLastPoint=next;
+ });
+ const stop=()=>{editorLastPoint=null;};
+ canvas.addEventListener('pointerup',stop);
+ canvas.addEventListener('pointercancel',stop);
+})();
+
+
+let backgroundRemovalBusy = false;
+
+function restoreBackgroundButton() {
+  backgroundRemovalBusy = false;
+  const button = document.getElementById('removeBackgroundButton');
+  if (button) {
+    button.disabled = false;
+    button.textContent = '✨ Quitar fondo';
+  }
+}
+
+function removeImageBackground() {
+  if (backgroundRemovalBusy) return;
+  const canvas = document.getElementById('imageCanvas');
+  const button = document.getElementById('removeBackgroundButton');
+  if (!canvas || !canvas.width || !canvas.height) return;
+
+  if (!window.AmigoversoNative ||
+      typeof AmigoversoNative.removeBackground !== 'function') {
+    alert('Esta función necesita la nueva versión de Amigoverso.');
+    return;
+  }
+
+  try {
+    backgroundRemovalBusy = true;
+    button.disabled = true;
+    button.textContent = '⏳ Quitando fondo...';
+    AmigoversoNative.removeBackground(canvas.toDataURL('image/jpeg', 0.9));
+  } catch (error) {
+    restoreBackgroundButton();
+    alert('No se pudo iniciar el procesamiento de la imagen.');
+  }
+}
+
+window.onBackgroundRemoved = function(dataUrl) {
+  const canvas = document.getElementById('imageCanvas');
+  const img = new Image();
+  img.onload = () => {
+    canvas.width = img.width;
+    canvas.height = img.height;
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    canvas.getContext('2d').drawImage(img, 0, 0);
+    editorImage = img;
+    restoreBackgroundButton();
+    alert('¡Fondo eliminado! La transparencia se conservará al enviar en PNG.');
+  };
+  img.onerror = () => {
+    restoreBackgroundButton();
+    alert('No se pudo mostrar la imagen procesada.');
+  };
+  img.src = dataUrl;
+};
+
+window.onBackgroundRemovalError = function(message) {
+  restoreBackgroundButton();
+  alert(message || 'No se pudo quitar el fondo.');
+};
+
+async function sendEditedImage(){
+ const canvas=document.getElementById('imageCanvas');
+ if(!canvas.width || !canvas.height)return;
+ if(!authToken) {alert('Iniciá sesión para enviar imágenes.');return;}
+ if(!chatSocket || chatSocket.readyState!==WebSocket.OPEN){
+  alert('Esperá a que se conecte el chat.');
+  return;
+ }
+ canvas.toBlob(async blob=>{
+  if(!blob){alert('No se pudo preparar la imagen.');return;}
+  if(blob.size>2*1024*1024){
+   alert('La imagen editada supera los 2 MB. Probá reducir el tamaño.');
+   return;
+  }
+  try{
+   chatStatus('Subiendo imagen...');
+   const response=await fetch(API_SERVER+'/api/media/upload',{
+    method:'POST',
+    headers:{'Authorization':'Bearer '+authToken,'Content-Type':'image/png'},
+    body:blob
+   });
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||data.message||'No se pudo subir la imagen.');
+   if(!data.path)throw new Error('El servidor no devolvió la ruta de la imagen.');
+   chatSocket.send(JSON.stringify({
+    type:'chat-send',
+    message:'',
+    mediaPath:data.path,
+    replyToId:replyingTo?replyingTo.id:null
+   }));
+   cancelChatReply();
+   closeImageEditor();
+   chatStatus('🟢 Imagen enviada.');
+  }catch(error){
+   alert(error.message||'Error al enviar la imagen.');
+   chatStatus('🟢 Conectado · '+chatUsername);
+  }
+ },'image/png');
+}
+
 async function uploadChatImage(input){
  const file=input.files&&input.files[0];
  if(!file)return;
@@ -851,32 +1143,12 @@ async function uploadChatImage(input){
    throw new Error('Elegí una imagen JPG, PNG o WebP.');
   if(file.size>2*1024*1024)
    throw new Error('La imagen no puede superar los 2 MB.');
-  if(!authToken)throw new Error('Iniciá sesión para enviar imágenes.');
+  if(!authToken)throw new Error('Iniciá sesión para editar imágenes.');
   if(!chatSocket||chatSocket.readyState!==WebSocket.OPEN)
    throw new Error('Esperá a que se conecte el chat.');
-  chatStatus('Subiendo imagen...');
-  const response=await fetch(API_SERVER+'/api/media/upload',{
-   method:'POST',
-   headers:{
-    'Authorization':'Bearer '+authToken,
-    'Content-Type':file.type
-   },
-   body:file
-  });
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||data.message||'No se pudo subir la imagen.');
-  if(!data.path)throw new Error('El servidor no devolvió la ruta de la imagen.');
-  chatSocket.send(JSON.stringify({
-   type:'chat-send',
-   message:'',
-   mediaPath:data.path,
-   replyToId:replyingTo?replyingTo.id:null
-  }));
-  cancelChatReply();
-  chatStatus('🟢 Imagen enviada.');
- }catch(e){
-  alert(e.message||'Error al enviar la imagen.');
-  chatStatus('🟢 Conectado · '+chatUsername);
+  openImageEditor(file);
+ }catch(error){
+  alert(error.message||'No se pudo abrir la imagen.');
  }finally{
   input.value='';
  }
