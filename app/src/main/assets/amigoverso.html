@@ -247,6 +247,8 @@ function ensureChatConnection(){
     if(content)content.textContent=m.message||'Este mensaje fue eliminado';
     const actions=el.querySelector('.chat-message-actions');
     if(actions)actions.remove();
+    const reactions=el.querySelector('.chat-reactions');
+    if(reactions)reactions.remove();
    }
   }
   if(data.type==='error')chatStatus('⚠️ '+data.message);
