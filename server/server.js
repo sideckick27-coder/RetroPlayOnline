@@ -2,6 +2,7 @@ const { WebSocketServer } = require("ws");
 const http = require("http");
 const crypto = require("crypto");
 const db = require("./db");
+const { checkSupabase } = require("./supabase");
 const auth = require("./auth");
 const { handleApi } = require("./api");
 
@@ -543,6 +544,7 @@ async function startServer() {
   console.log("Sistema de eliminación de mensajes preparado");
   await db.query("SELECT 1");
   console.log("PostgreSQL conectado correctamente");
+    await checkSupabase();
 
   httpServer.listen(PORT, "0.0.0.0", () => {
     console.log(`RetroPlay room server listening on port ${PORT}`);
