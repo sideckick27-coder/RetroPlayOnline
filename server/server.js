@@ -104,6 +104,11 @@ async function joinChat(ws, msg) {
        FROM chat_messages m
        LEFT JOIN chat_messages r ON r.id = m.reply_to_id
        WHERE m.room_id = $1
+         AND m.id > COALESCE((
+           SELECT c.last_message_id
+           FROM chat_room_clears c
+           WHERE c.user_id = $2 AND c.room_id = $1
+         ), 0)
          AND NOT EXISTS (
            SELECT 1 FROM chat_message_hidden h
            WHERE h.message_id = m.id
@@ -267,6 +272,34 @@ async function reactToChatMessage(ws, msg) {
   }
 }
 
+async function clearChatConversation(ws, msg) {
+  const user = ws.authUser;
+  const roomId = ws.chatRoomId;
+
+  if (!user || !roomId || msg.roomId !== roomId) {
+    return send(ws, { type: "error", message: "Solicitud de limpieza inválida." });
+  }
+
+  try {
+    await db.query(
+      `INSERT INTO chat_room_clears (user_id, room_id, last_message_id)
+       SELECT $1, $2, COALESCE(MAX(id), 0)
+       FROM chat_messages
+       WHERE room_id = $2
+       ON CONFLICT (user_id, room_id)
+       DO UPDATE SET
+         last_message_id = GREATEST(chat_room_clears.last_message_id, EXCLUDED.last_message_id),
+         cleared_at = NOW()`,
+      [user.id, roomId]
+    );
+
+    send(ws, { type: "chat-cleared", roomId });
+  } catch (err) {
+    console.error("Error limpiando conversación:", err.message);
+    send(ws, { type: "error", message: "No se pudo borrar la conversación." });
+  }
+}
+
 async function deleteChatMessage(ws, msg) {
   const user = ws.authUser;
   const roomId = ws.chatRoomId;
@@ -372,6 +405,11 @@ wss.on("connection", ws => {
     }
     if (msg.type === "chat-delete") {
       deleteChatMessage(ws, msg);
+      return;
+    }
+
+    if (msg.type === "chat-clear") {
+      clearChatConversation(ws, msg);
       return;
     }
 
@@ -481,6 +519,15 @@ async function startServer() {
       user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY (message_id, user_id)
+    )
+  `);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS chat_room_clears (
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      room_id VARCHAR(40) NOT NULL,
+      last_message_id BIGINT NOT NULL DEFAULT 0,
+      cleared_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (user_id, room_id)
     )
   `);
   await db.query(`

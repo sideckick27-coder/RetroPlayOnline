@@ -102,7 +102,7 @@ body.krampus-mode.no-snow .snow{display:none}
 <div class="panel" id="chatList"></div>
 <div class="notice">💬 Las conversaciones de Amigoverso están conectadas. Elegí una sala y conversá con la comunidad.</div>
 </div>
-<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div></div><button class="secondary" onclick="alert('Los miembros y detalles se conectarán al servidor.')">ⓘ</button></div><div class="messages" id="messages"></div><div id="replyPreview" style="display:none;padding:9px 12px;background:rgba(120,150,190,.15);border-left:3px solid #8b9ee8;border-radius:8px;margin:6px 10px"></div><div class="compose"><input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()"><button class="send" onclick="sendMessage()">➤</button></div><p class="hint" id="chatFooter">Mensajería online de Amigoverso.</p></div>
+<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div></div><button class="secondary" onclick="clearChatConversation()">⋮ Borrar</button></div><div class="messages" id="messages"></div><div id="replyPreview" style="display:none;padding:9px 12px;background:rgba(120,150,190,.15);border-left:3px solid #8b9ee8;border-radius:8px;margin:6px 10px"></div><div class="compose"><input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()"><button class="send" onclick="sendMessage()">➤</button></div><p class="hint" id="chatFooter">Mensajería online de Amigoverso.</p></div>
 </section>
 <section class="page" id="salas">
 <div class="hero"><div class="eyebrow">Salas oficiales</div><h1>Un lugar para cada gusto ✨</h1><p>Explorá las comunidades oficiales de Amigoverso. Las salas nuevas solo las podrá crear el propietario.</p></div>
@@ -345,6 +345,12 @@ function ensureChatConnection(){
     const bar=el.querySelector('.chat-reactions');
     if(bar)renderChatReactions(bar,data.reactions||[]);
    }
+  }
+  if(data.type==='chat-cleared'&&data.roomId===activeRoom){
+   document.getElementById('messages').innerHTML='';
+   document.getElementById('replyPreview').style.display='none';
+   chatStatus('🧹 Conversación borrada para vos.');
+   chatSocket.send(JSON.stringify({type:'chat-join',roomId:activeRoom}));
   }
   if(data.type==='chat-message-hidden'){
    const el=document.querySelector('[data-message-id="'+String(data.messageId)+'"]');
@@ -694,6 +700,16 @@ function openRoom(id){
  showPage('chats');
  ensureChatConnection();
 }
+function clearChatConversation(){
+ if(!activeRoom)return;
+ if(!confirm('¿Borrar toda la conversación de esta sala para vos? Los demás usuarios conservarán sus mensajes.'))return;
+ if(!chatSocket||chatSocket.readyState!==WebSocket.OPEN){
+  chatStatus('Esperá a que se conecte el servidor.');
+  return;
+ }
+ chatSocket.send(JSON.stringify({type:'chat-clear',roomId:activeRoom}));
+}
+
 function closeChat(){
  if(chatSocket&&chatSocket.readyState===WebSocket.OPEN){
   chatSocket.send(JSON.stringify({type:'chat-leave'}));

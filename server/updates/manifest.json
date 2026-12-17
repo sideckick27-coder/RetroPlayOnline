@@ -1,8 +1,8 @@
 {
-  "version": "0.3.0",
-  "versionCode": 3,
+  "version": "0.4.0",
+  "versionCode": 4,
   "archivo": "amigoverso.html",
-  "sha256": "6cb040bcacb962361642377e8a7da7f06e1ed71d6f56152d204419f4406ac68d",
+  "sha256": "a2baf7c9d578dced8df65e4a20fd4524832f5040e9692633f35613f1a6f8cefa",
   "obligatoria": false,
-  "mensaje": "Protección de sesión: los fallos de conexión ya no eliminan tu sesión guardada."
+  "mensaje": "Nueva función: borrar conversaciones para vos sin afectar a los demás."
 }
