@@ -283,9 +283,9 @@ async function clearChatConversation(ws, msg) {
   try {
     await db.query(
       `INSERT INTO chat_room_clears (user_id, room_id, last_message_id)
-       SELECT $1, $2, COALESCE(MAX(id), 0)
+       SELECT $1, $2::varchar(40), COALESCE(MAX(id), 0)
        FROM chat_messages
-       WHERE room_id = $2
+       WHERE room_id::varchar(40) = $2::varchar(40)
        ON CONFLICT (user_id, room_id)
        DO UPDATE SET
          last_message_id = GREATEST(chat_room_clears.last_message_id, EXCLUDED.last_message_id),
