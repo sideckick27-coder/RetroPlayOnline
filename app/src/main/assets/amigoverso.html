@@ -59,7 +59,7 @@ body.no-snow .snow{display:none}
 <div class="panel" id="chatList"></div>
 <div class="notice">💬 Las conversaciones de Amigoverso están conectadas. Elegí una sala y conversá con la comunidad.</div>
 </div>
-<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div></div><button class="secondary" onclick="alert('Los miembros y detalles se conectarán al servidor.')">ⓘ</button></div><div class="messages" id="messages"></div><div class="compose"><input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()"><button class="send" onclick="sendMessage()">➤</button></div><p class="hint" id="chatFooter">Mensajería online de Amigoverso.</p></div>
+<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div></div><button class="secondary" onclick="alert('Los miembros y detalles se conectarán al servidor.')">ⓘ</button></div><div class="messages" id="messages"></div><div id="replyPreview" style="display:none;padding:9px 12px;background:rgba(120,150,190,.15);border-left:3px solid #8b9ee8;border-radius:8px;margin:6px 10px"></div><div class="compose"><input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()"><button class="send" onclick="sendMessage()">➤</button></div><p class="hint" id="chatFooter">Mensajería online de Amigoverso.</p></div>
 </section>
 <section class="page" id="salas">
 <div class="hero"><div class="eyebrow">Salas oficiales</div><h1>Un lugar para cada gusto ✨</h1><p>Explorá las comunidades oficiales de Amigoverso. Las salas nuevas solo las podrá crear el propietario.</p></div>
@@ -112,6 +112,7 @@ let chatRole='member';
 let chatSocket=null;
 let activeRoom='';
 let lastMessage='';
+let replyingTo=null;
 const rooms=[
 {id:'general',name:'General y amistad',icon:'🌎',desc:'Conversaciones, amistad y buena onda.'},
 {id:'peliculas',name:'Películas',icon:'🎬',desc:'Estrenos, recomendaciones y curiosidades.'},
@@ -253,48 +254,107 @@ function chatStatus(text){
  if(el)el.textContent=text;
 }
 
+function startChatReply(m){
+ replyingTo={id:m.id,username:m.username||'Usuario',message:m.message||''};
+ const preview=document.getElementById('replyPreview');
+ preview.replaceChildren();
+ const title=document.createElement('b');
+ title.textContent='Respondiendo a '+replyingTo.username;
+ const content=document.createElement('div');
+ content.textContent=replyingTo.message;
+ const cancel=document.createElement('button');
+ cancel.type='button';
+ cancel.textContent='✕';
+ cancel.style.cssText='float:right;border:0;background:transparent;font-size:18px';
+ cancel.onclick=cancelChatReply;
+ preview.append(cancel,title,content);
+ preview.style.display='block';
+ document.getElementById('messageInput').focus();
+}
+function cancelChatReply(){
+ replyingTo=null;
+ const preview=document.getElementById('replyPreview');
+ preview.style.display='none';
+ preview.replaceChildren();
+}
+
 function renderChatMessage(m){
  const box=document.getElementById('messages');
  const existing=box.querySelector('[data-message-id="'+String(m.id)+'"]');
  if(existing)return;
+
  const b=document.createElement('div');
  b.className='bubble'+(m.username===chatUsername?' mine':'');
  if(m.id!==undefined)b.dataset.messageId=String(m.id);
+
  const name=document.createElement('b');
  name.textContent=m.username||'Usuario';
+
+ if(m.reply_to_id){
+  const quote=document.createElement('div');
+  quote.className='chat-reply-quote';
+  quote.style.cssText='background:#e9eee9;border-left:3px solid #8b9ee8;border-radius:7px;padding:7px 9px;margin:7px 0;font-size:11px';
+  const quoteName=document.createElement('b');
+  quoteName.textContent='↩ '+(m.reply_username||'Usuario');
+  const quoteText=document.createElement('div');
+  quoteText.textContent=m.reply_message||'Mensaje citado';
+  quote.append(quoteName,quoteText);
+  b.appendChild(quote);
+ }
+
  const content=document.createElement('div');
  content.className='chat-message-content';
  content.textContent=m.message||'';
+
  const time=document.createElement('small');
  time.textContent=m.created_at?new Date(m.created_at).toLocaleString():'Ahora';
- b.appendChild(name);
- b.appendChild(content);
- b.appendChild(time);
+
+ b.append(name,content,time);
 
  if(!m.deleted_at){
   const actions=document.createElement('div');
   actions.className='chat-message-actions';
-  actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:7px';
+  actions.style.cssText='position:relative;display:flex;justify-content:flex-end;margin-top:5px';
+
+  const toggle=document.createElement('button');
+  toggle.type='button';
+  toggle.textContent='⋮';
+  toggle.title='Opciones del mensaje';
+  toggle.style.cssText='background:transparent;border:0;font-size:22px;line-height:20px;padding:2px 8px;color:#65736b;cursor:pointer';
+
+  const menu=document.createElement('div');
+  menu.style.cssText='display:none;position:absolute;right:0;bottom:100%;z-index:20;min-width:175px;background:white;border:1px solid #dfe6df;border-radius:10px;padding:5px;box-shadow:0 4px 14px #0002';
+
+  toggle.onclick=()=>{
+   menu.style.display=menu.style.display==='none'?'block':'none';
+  };
+
+  function addOption(label,callback){
+   const option=document.createElement('button');
+   option.type='button';
+   option.textContent=label;
+   option.style.cssText='display:block;width:100%;text-align:left;background:white;color:#34483b;border:0;border-radius:7px;padding:9px;font-size:12px;cursor:pointer';
+   option.onclick=()=>{
+    menu.style.display='none';
+    callback();
+   };
+   menu.appendChild(option);
+  }
+
   const mine=String(m.user_id)===String(chatUserId);
   const canDeleteEveryone=mine||chatRole==='admin';
 
-  const hide=document.createElement('button');
-  hide.type='button';
-  hide.textContent='Eliminar para mí';
-  hide.style.cssText='font-size:12px;padding:5px 8px;border-radius:8px;border:0;cursor:pointer';
-  hide.onclick=()=>requestDeleteChatMessage(m.id,'me');
-  actions.appendChild(hide);
+  addOption('↩ Responder',()=>startChatReply(m));
+  addOption('Eliminar para mí',()=>requestDeleteChatMessage(m.id,'me'));
 
   if(canDeleteEveryone){
-   const all=document.createElement('button');
-   all.type='button';
-   all.textContent='Eliminar para todos';
-   all.style.cssText='font-size:12px;padding:5px 8px;border-radius:8px;border:0;cursor:pointer';
-   all.onclick=()=>requestDeleteChatMessage(m.id,'everyone');
-   actions.appendChild(all);
+   addOption('Eliminar para todos',()=>requestDeleteChatMessage(m.id,'everyone'));
   }
+
+  actions.append(toggle,menu);
   b.appendChild(actions);
  }
+
  box.appendChild(b);
  box.scrollTop=box.scrollHeight;
 }
@@ -410,8 +470,13 @@ function sendMessage(){
   chatStatus('Esperá a que se conecte el servidor.');
   return;
  }
- chatSocket.send(JSON.stringify({type:'chat-send',message:v}));
+ chatSocket.send(JSON.stringify({
+  type:'chat-send',
+  message:v,
+  replyToId:replyingTo?replyingTo.id:null
+ }));
  input.value='';
+ cancelChatReply();
 }
 function renderFeed(){document.getElementById('feed').innerHTML=posts.map((p,i)=>`<article class="panel post"><div class="post-art ${p.art}"><span class="art-label">${p.label}</span><span class="post-emoji">${p.emoji}</span></div><div class="post-content"><div class="post-room">${p.room}</div><h3>${p.title}</h3><p>${p.desc}</p><div class="post-actions"><button class="soft" onclick="likePost(this)">❤️ <span>Me gusta</span> <b>0</b></button><button class="soft" onclick="toggleComments(${i})">💬 Comentarios</button><button class="soft" onclick="sharePost('${p.title.replace(/'/g,"\\'")}')">↗ Compartir</button><button class="soft" onclick="savePost(this)">🔖 Guardar</button></div><div class="commentbox" id="comments-${i}"><div class="comment"><b>Amigo:</b> ¡Me encanta este tema! <button class="soft" onclick="replyComment(this)" style="padding:4px 8px">↩ Responder</button><div class="reply">↳ <b>Comunidad:</b> ¡A mí también! 🎄</div></div><div class="comment-input"><input id="comment-input-${i}" placeholder="Escribí un comentario..."><button onclick="addComment(${i})">Enviar</button></div></div></div></article>`).join('')}
 function likePost(btn){btn.classList.toggle('liked');const n=btn.querySelector('b');n.textContent=Number(n.textContent)+(btn.classList.contains('liked')?1:-1)}

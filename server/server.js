@@ -77,16 +77,22 @@ async function joinChat(ws, msg) {
 
   try {
     const result = await db.query(
-      `SELECT id, room_id, username, message, created_at,
-              user_id, deleted_at
-       FROM chat_messages
-       WHERE room_id = $1
+      `SELECT m.id, m.room_id, m.username, m.message, m.created_at,
+              m.user_id, m.deleted_at, m.reply_to_id,
+              r.username AS reply_username,
+              CASE WHEN r.deleted_at IS NOT NULL
+                   THEN 'Este mensaje fue eliminado'
+                   ELSE r.message
+              END AS reply_message
+       FROM chat_messages m
+       LEFT JOIN chat_messages r ON r.id = m.reply_to_id
+       WHERE m.room_id = $1
          AND NOT EXISTS (
            SELECT 1 FROM chat_message_hidden h
-           WHERE h.message_id = chat_messages.id
+           WHERE h.message_id = m.id
              AND h.user_id = $2
          )
-       ORDER BY id DESC
+       ORDER BY m.id DESC
        LIMIT 50`,
       [roomId, ws.authUser.id]
     );
@@ -118,24 +124,50 @@ async function sendChat(ws, msg) {
   }
 
   try {
+    let reply = null;
+    const replyToId = msg.replyToId;
+
+    if (replyToId !== undefined && replyToId !== null) {
+      if (!/^\d+$/.test(String(replyToId)) || Number(replyToId) <= 0) {
+        return send(ws, { type: "error", message: "Mensaje citado no válido." });
+      }
+
+      const parent = await db.query(
+        `SELECT id, username, message, deleted_at
+         FROM chat_messages
+         WHERE id = $1 AND room_id = $2`,
+        [replyToId, roomId]
+      );
+
+      if (!parent.rows.length) {
+        return send(ws, { type: "error", message: "El mensaje citado ya no existe en esta sala." });
+      }
+
+      reply = parent.rows[0];
+    }
+
     const result = await db.query(
-      `INSERT INTO chat_messages (room_id, username, message, user_id)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO chat_messages
+       (room_id, username, message, user_id, reply_to_id)
+       VALUES ($1, $2, $3, $4, $5)
        RETURNING id, room_id, username, message, created_at,
-                 user_id, deleted_at`,
-      [roomId, ws.chatUsername, message, ws.authUser.id]
+                 user_id, deleted_at, reply_to_id`,
+      [roomId, ws.chatUsername, message, ws.authUser.id, reply ? reply.id : null]
     );
+
+    const savedMessage = result.rows[0];
+    savedMessage.reply_username = reply ? reply.username : null;
+    savedMessage.reply_message = reply
+      ? (reply.deleted_at ? "Este mensaje fue eliminado" : reply.message)
+      : null;
 
     const data = {
       type: "chat-message",
-      message: result.rows[0]
+      message: savedMessage
     };
 
     for (const client of wss.clients) {
-      if (
-        client.readyState === 1 &&
-        client.chatRoomId === roomId
-      ) {
+      if (client.readyState === 1 && client.chatRoomId === roomId) {
         send(client, data);
       }
     }
@@ -348,7 +380,8 @@ async function startServer() {
   await db.query(`
     ALTER TABLE chat_messages
       ADD COLUMN IF NOT EXISTS user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
-      ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ
+      ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS reply_to_id BIGINT REFERENCES chat_messages(id) ON DELETE SET NULL
   `);
   await db.query(`
     CREATE TABLE IF NOT EXISTS chat_message_hidden (
