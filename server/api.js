@@ -34,6 +34,38 @@ function readBody(req) {
   });
 }
 
+
+async function readImageBody(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 2 * 1024 * 1024) {
+      throw new Error("La imagen supera el límite de 2 MB.");
+    }
+    chunks.push(chunk);
+  }
+  if (!size) throw new Error("No se recibió ninguna imagen.");
+  return Buffer.concat(chunks);
+}
+
+function detectImageType(buffer) {
+  if (buffer.length >= 3 &&
+      buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff)
+    return { mime: "image/jpeg", ext: "jpg" };
+
+  if (buffer.length >= 8 &&
+      buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])))
+    return { mime: "image/png", ext: "png" };
+
+  if (buffer.length >= 12 &&
+      buffer.toString("ascii", 0, 4) === "RIFF" &&
+      buffer.toString("ascii", 8, 12) === "WEBP")
+    return { mime: "image/webp", ext: "webp" };
+
+  return null;
+}
+
 function getToken(req) {
   const header = req.headers.authorization || "";
   return header.startsWith("Bearer ") ? header.slice(7) : "";
@@ -103,6 +135,55 @@ async function handleApi(req, res) {
   if (!path.startsWith("/api/")) return false;
 
   try {
+
+    if (req.method === "POST" && path === "/api/media/upload") {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) {
+        return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      }
+
+      const image = await readImageBody(req);
+      const detected = detectImageType(image);
+      if (!detected) {
+        return send(res, 415, { error: "Formato no válido. Usá JPG, PNG o WebP." });
+      }
+
+      const baseUrl = process.env.SUPABASE_URL;
+      const secret = process.env.SUPABASE_SECRET_KEY;
+      if (!baseUrl || !secret) {
+        return send(res, 503, { error: "El almacenamiento no está configurado." });
+      }
+
+      const crypto = require("crypto");
+      const objectPath = `${user.id}/${crypto.randomUUID()}.${detected.ext}`;
+      const bucket = "Amigoverso-media";
+      const storageUrl = `${baseUrl.replace(/\/$/, "")}/storage/v1/object/${encodeURIComponent(bucket)}/${objectPath.split("/").map(encodeURIComponent).join("/")}`;
+
+      const response = await fetch(storageUrl, {
+        method: "POST",
+        headers: {
+          apikey: secret,
+          Authorization: `Bearer ${secret}`,
+          "Content-Type": detected.mime,
+          "x-upsert": "false"
+        },
+        body: image
+      });
+
+      if (!response.ok) {
+        const detail = await response.text();
+        console.error("Error subiendo imagen a Supabase:", response.status, detail.slice(0, 300));
+        return send(res, 502, { error: "Supabase no pudo guardar la imagen." });
+      }
+
+      console.log("Imagen guardada en Supabase para usuario:", user.id);
+      return send(res, 201, {
+        message: "Imagen subida correctamente.",
+        path: objectPath,
+        mime: detected.mime
+      });
+    }
+
     if (req.method === "POST" && path === "/api/auth/register") {
       const body = await readBody(req);
       const result = await auth.register(body.username, body.password);
