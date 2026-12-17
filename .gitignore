@@ -9,3 +9,7 @@ local.properties
 .env
 .neon
 server/.env
+
+*.jks
+*.keystore
+debug.keystore
