@@ -20,7 +20,11 @@ main{max-width:760px;margin:auto;padding:10px 12px 24px}.page{display:none}.page
 .chat-row{display:flex;align-items:center;gap:11px;padding:12px 2px;border-bottom:1px solid #edf0eb;cursor:pointer}.chat-row:last-child{border:0}.avatar{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:24px;flex:none;background:linear-gradient(145deg,#f8edcf,#e1eee3)}.chat-info{min-width:0;flex:1}.chat-name{font-weight:750;font-size:14px}.preview{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}.time{font-size:10px;color:#87948b}
 .room-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.room{border:1px solid #e6e9e0;border-radius:16px;background:white;overflow:hidden;text-align:left;padding:0;box-shadow:0 3px 12px #102d200b;color:var(--ink)}.room-cover{height:88px;display:flex;align-items:center;justify-content:center;font-size:40px;background:linear-gradient(140deg,#164b38,#36734e);position:relative}.room-cover:after{content:"✦  ❄  ✦";position:absolute;right:7px;bottom:5px;color:#ffffffa8;font-size:12px}.room:nth-child(3n+2) .room-cover{background:linear-gradient(140deg,#7d3036,#c47b4b)}.room:nth-child(3n) .room-cover{background:linear-gradient(140deg,#1c4665,#6e8f9b)}.room-body{padding:10px}.room-body b{font-size:13px;display:block}.room-body small{font-size:10px;color:var(--muted);display:block;margin-top:4px;line-height:1.3}
 .post{overflow:hidden;padding:0}.post-art{min-height:175px;display:flex;align-items:center;justify-content:center;position:relative;color:white;text-align:center;padding:20px;background:linear-gradient(135deg,#173e31,#377653)}.post-art:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 20%,#ffffff25,transparent 30%),radial-gradient(circle at 80% 70%,#eacb7c35,transparent 28%)}.post-art.red{background:linear-gradient(135deg,#682e36,#bd7650)}.post-art.blue{background:linear-gradient(135deg,#183e60,#7295a4)}.post-art.purple{background:linear-gradient(135deg,#49375e,#9877a5)}.post-art.gold{background:linear-gradient(135deg,#6b4b1d,#c79c48)}.post-emoji{font-size:62px;filter:drop-shadow(0 5px 5px #0004);z-index:1}.art-label{position:absolute;left:13px;top:12px;font-size:9px;letter-spacing:1px;font-weight:800;background:#ffffff25;padding:5px 8px;border-radius:20px;z-index:1}.post-content{padding:14px}.post-room{font-size:10px;color:#9a7737;font-weight:800;text-transform:uppercase;letter-spacing:.7px}.post h3{margin:5px 0 7px;font-size:17px;color:var(--forest)}.post p{font-size:13px;line-height:1.5;color:#59675f;margin:0 0 12px}.post-actions{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #edf0eb;padding-top:10px}.soft{background:#f0f5ef;color:#315b43;border-radius:20px;padding:7px 11px;font-size:12px;font-weight:700}.soft.liked{background:#fae8e6;color:#a13f3c}.commentbox{display:none;padding-top:10px}.commentbox.open{display:block}.comment{font-size:12px;padding:8px 0;border-bottom:1px solid #f0f0eb}.comment b{color:#315b43}.reply{margin:6px 0 0 14px;padding-left:9px;border-left:2px solid var(--gold);color:#65736b}.comment-input{display:flex;gap:6px;margin-top:9px}.comment-input input{min-width:0;flex:1;border:1px solid #e2e8df;border-radius:20px;padding:9px 12px;font-size:12px}.comment-input button{background:var(--forest);color:#fff;border-radius:20px;padding:8px 12px;font-size:12px}
-.bottom{position:fixed;z-index:25;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:#fff;border-top:1px solid #e5e8e1;padding:8px 4px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -5px 18px #102d2010}.bottom button{background:none;color:#748078;display:grid;justify-items:center;gap:2px;font-size:10px;min-width:52px}.bottom button strong{font-size:20px}.bottom button.active{color:var(--forest);font-weight:800}
+.bottom{position:fixed;z-index:25;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:#fff;border-top:1px solid #e5e8e1;padding:8px 4px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -5px 18px #102d2010}.bottom button{background:none;color:#748078;display:grid;justify-items:center;align-content:center;gap:2px;font-size:9px;min-width:0;flex:1;padding:2px 0;white-space:nowrap}.bottom button strong{font-size:20px}.bottom button.active{color:var(--forest);font-weight:800}
+.bottom button[data-bottom="aventura"]{flex:1.25;min-width:0;color:#315b43;font-weight:800}
+.bottom button[data-bottom="aventura"] strong{font-size:22px}
+.bottom button[data-bottom="aventura"]{white-space:normal}
+
 .chat-screen{display:none}.chat-head{display:flex;align-items:center;gap:10px;margin:4px 0 12px}.back{background:#e9f0e8;border-radius:12px;padding:9px 12px;color:var(--forest)}.messages{background:linear-gradient(145deg,#eef5f1,#f8f4e9);border-radius:17px;padding:12px;min-height:300px;max-height:54vh;overflow:auto;border:1px solid #e1e9e2}.bubble{max-width:86%;padding:10px 12px;border-radius:15px 15px 15px 4px;background:#fff;border:1px solid #e1e9e7;box-shadow:0 2px 5px #1b3c2910;margin:8px 0;font-size:13px}.bubble.mine{margin-left:auto;background:#dff0df;border-radius:15px 15px 4px 15px}.bubble small{display:block;font-size:10px;color:#849087;margin-top:5px}.compose{display:flex;gap:7px;margin-top:9px}.compose input{min-width:0;flex:1;border:1px solid #dfe6df;border-radius:22px;padding:12px}.send{background:var(--forest);color:#fff;border-radius:50%;width:45px;font-size:18px}
 .primary{background:var(--forest);color:white;padding:11px 15px;border-radius:12px;font-weight:700}.secondary{background:#edf3ec;color:#315b43;padding:10px 13px;border-radius:11px;font-weight:700}.goldbtn{background:#f8edcf;color:#795c22;padding:10px 13px;border-radius:11px;font-weight:700}
 .field{width:100%;border:1px solid #e0e7df;border-radius:11px;padding:11px;margin:5px 0 10px;background:#fff}.setting{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eff0eb;font-size:13px}.tag{display:inline-block;background:#f8edcf;color:#76591d;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:800}
@@ -85,6 +89,12 @@ body.krampus-mode.no-snow .snow{display:none}
 #imageEditor .editor-actions button{flex:1}
 #imageEditor input[type=text]{width:100%;padding:10px;border:1px solid #dfe6df;border-radius:10px;margin:5px 0}
 
+
+/* BOSQUE ENCANTADO - PROTOTIPO 2D */
+#aventura #forestCanvas{max-width:100%;image-rendering:auto}
+#aventura button{touch-action:manipulation}
+#aventura .panel{overflow:hidden}
+
 </style>
 </head>
 <body>
@@ -104,7 +114,8 @@ body.krampus-mode.no-snow .snow{display:none}
 
 <div class="snow" id="snow" aria-hidden="true"></div>
 <header class="top"><div class="topline"><div class="brand">❄ Amigoverso<small>Un universo, miles de gustos y una sola comunidad ❤️</small></div><div class="top-actions"><button class="round" onclick="showPage('novedades')" aria-label="Notificaciones">🔔</button><button class="round" onclick="showPage('perfil')" aria-label="Perfil">👤</button></div></div><div class="lights"></div></header>
-<div class="tabs" id="tabs"><button class="tab active" data-page="chats" onclick="showPage('chats')">Chats</button><button class="tab" data-page="salas" onclick="showPage('salas')">Salas</button><button class="tab" data-page="evento-global" onclick="showPage('evento-global')">🎄 Evento global</button><button class="tab" data-page="novedades" onclick="showPage('novedades')">Novedades</button><button class="tab" data-page="perfil" onclick="showPage('perfil')">Perfil</button></div>
+<div class="tabs" id="tabs"><button class="tab active" data-page="chats" onclick="showPage('chats')">Chats</button><button class="tab" data-page="salas" onclick="showPage('salas')">Salas</button><button class="tab" data-page="evento-global" onclick="showPage('evento-global')">🎄 Evento global</button><button class="tab" data-page="novedades" onclick="showPage('novedades')">Novedades</button><button class="tab" data-page="perfil" onclick="showPage('perfil')">Perfil</button><button class="tab" data-page="aventura" onclick="showPage('aventura')">⚔️ Aventura</button>
+</div>
 <main>
 <section class="page active" id="chats">
 <div id="chatListView">
@@ -162,6 +173,59 @@ body.krampus-mode.no-snow .snow{display:none}
 <div class="section-title"><h2>Explorar las 12 salas</h2><span class="hint">12 comunidades</span></div><div class="room-grid" id="roomGrid"></div>
 <div class="notice" style="margin-top:13px">🔒 La creación y eliminación de salas estará reservada exclusivamente al propietario y se validará en el servidor.</div>
 </section>
+
+
+<section class="page" id="aventura">
+ <div class="hero"><div class="eyebrow">Primera misión · Estrella 1</div><h1>🌲 Bosque encantado</h1><p>Explorá el bosque nevado, enfrentá a sus guardianes y encontrá la primera estrella de Navidad.</p></div>
+<div class="panel" id="forestCharacterPanel">
+ <b>🧑‍🚀 Elegí tu personaje</b>
+ <div id="forestCharacters" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px"></div>
+ <div style="display:flex;gap:7px;margin-top:12px">
+  <button id="forestTestMode" class="primary" style="flex:1" onclick="forestSetMode('test')">🧪 Probar todos</button>
+  <button id="forestAdventureMode" class="secondary" style="flex:1" onclick="forestSetMode('adventure')">⭐ Aventura</button>
+ </div>
+ <p id="forestModeInfo" class="hint">Modo de prueba: las 20 habilidades están disponibles sin gastar puntos.</p>
+</div>
+
+ <div class="panel">
+  <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>❤️ Vida: <span id="forestLife">100</span></b><b>⭐ Jefes: <span id="forestBosses">0/3</span></b></div>
+  <div style="height:9px;background:#e8eee8;border-radius:10px;margin-top:8px;overflow:hidden"><div id="forestLifeBar" style="height:100%;width:100%;background:#3c9b63"></div></div>
+ </div>
+ <div class="panel" style="padding:7px">
+  <canvas id="forestCanvas" aria-label="Mapa jugable del bosque encantado" style="display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:12px;background:#dcecf0;touch-action:none"></canvas>
+  <div class="hint" style="padding:7px 3px">Movete con el joystick. Acercate a los enemigos y atacá.</div>
+ </div>
+ <div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🕹️ Controles</b><button class="secondary" onclick="forestReset()">Reiniciar misión</button></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px">
+   <div id="forestStick" style="width:124px;height:124px;border-radius:50%;background:#dce9df;border:3px solid #a9c4ae;position:relative;touch-action:none;flex:none">
+    <div id="forestKnob" style="position:absolute;width:48px;height:48px;left:35px;top:35px;border-radius:50%;background:#276447;border:3px solid #fff;box-shadow:0 2px 7px #0003"></div>
+   </div>
+   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:1">
+    <button class="primary" onclick="forestAttack('red')">🍪 Galleta</button>
+    <button class="primary" onclick="forestAttack('blue')">❄️ Copos</button>
+    <button class="primary" onclick="forestAttack('purple')">🍭 Bastón</button>
+    <button class="primary" onclick="forestAttack('white')">🎄 Esfera</button>
+   </div>
+  </div>
+  <b id="forestSkillTitle" style="display:block;margin-top:14px">⚡ Habilidades</b>
+<div id="forestSkills" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:9px"></div>
+<p id="forestMessage" class="notice" style="margin:12px 0 0">La misión comienza. ¡Encontrá a los tres guardianes!</p>
+ </div>
+<div class="panel" id="forestSoundSettings">
+  <b>🔊 Sonido de la aventura</b>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px">
+    <label for="forestMusicToggle">🎵 Música de fondo</label>
+    <input id="forestMusicToggle" type="checkbox" checked onchange="forestSetMusic(this.checked)">
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px">
+    <label for="forestEffectsToggle">⚔️ Efectos de sonido</label>
+    <input id="forestEffectsToggle" type="checkbox" checked onchange="forestSetEffects(this.checked)">
+  </div>
+  <p class="hint" style="margin-bottom:0">Tus preferencias se guardarán en tu cuenta.</p>
+</div>
+</section>
+
 
 <section class="page" id="evento-global">
 <div class="krampus-hero">
@@ -235,7 +299,8 @@ body.krampus-mode.no-snow .snow{display:none}
 </div>
 </section>
 </main>
-<nav class="bottom" aria-label="Navegación principal"><button class="active" data-bottom="chats" onclick="showPage('chats')"><strong>💬</strong>Chats</button><button data-bottom="salas" onclick="showPage('salas')"><strong>🎄</strong>Salas</button><button data-bottom="evento-global" onclick="showPage('evento-global')"><strong>👹</strong>Evento</button><button data-bottom="novedades" onclick="showPage('novedades')"><strong>✨</strong>Novedades</button><button data-bottom="perfil" onclick="showPage('perfil')"><strong>👤</strong>Perfil</button></nav>
+<nav class="bottom" aria-label="Navegación principal"><button class="active" data-bottom="chats" onclick="showPage('chats')"><strong>💬</strong>Chats</button><button data-bottom="salas" onclick="showPage('salas')"><strong>🎄</strong>Salas</button><button data-bottom="evento-global" onclick="showPage('evento-global')"><strong>👹</strong>Evento</button><button data-bottom="novedades" onclick="showPage('novedades')"><strong>✨</strong>Novedades</button><button data-bottom="perfil" onclick="showPage('perfil')"><strong>👤</strong>Perfil</button><button data-bottom="aventura" onclick="showPage('aventura')"><strong>⚔️</strong>Aventura</button>
+</nav>
 <script>
 const API_SERVER='https://retroplay-online-server.onrender.com';
 const CHAT_SERVER='wss://retroplay-online-server.onrender.com';
@@ -315,6 +380,7 @@ async function checkAccountSession(){
  try{
   const data=await r.json();
   chatUsername=data.user.username;
+  await forestLoadPreferences();
   document.getElementById('authGate').style.display='none';
   const identity=document.getElementById('adminIdentity');
   if(identity)identity.textContent=data.user.username+(data.user.role==='admin'?' · Administrador':' · Miembro');
@@ -360,6 +426,7 @@ async function accountAction(action){
   localStorage.setItem('amigoverso_token',authToken);
   if(window.AmigoversoNative)window.AmigoversoNative.saveToken(authToken);
   chatUsername=data.user.username;
+  await forestLoadPreferences();
   document.getElementById('authGate').style.display='none';
   message.textContent='Sesión iniciada correctamente.';
   await updateKrampusPanel();
@@ -757,7 +824,781 @@ function toggleKrampusMode(){
  if(status)status.textContent=active?'Krampus apareció: ambiente oscuro y nieve roja activados.':'Efectos desactivados.';
 }
 
-function showPage(id){if(id==='owner')loadPendingUsers();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0)}
+
+/* BOSQUE ENCANTADO - MOTOR LOCAL */
+let forestState=null, forestFrame=0, forestLast=0, forestMove={x:0,y:0}, forestPointer=null;
+// SPRITES DE COMBATE: spritesheets y secuencias PNG
+const forestFxDefs={
+ red:{file:'fire_impact_64x64_10f.png',frames:10},
+ blue:{file:'electric_impact_64x64_10f.png',frames:10},
+ purple:{file:'arcane_burst_64x64_10f.png',frames:10},
+ white:{file:'cross_slash_64x64_10f.png',frames:10},
+ slash:{file:'crescent_slash_64x64_8f.png',frames:8}
+};
+
+const forestSkillFxDefs={
+ max1:{type:'atlas',color:'ember',start:0,frames:9,fps:24,size:96},
+ max2:{type:'sequence',folder:'Fire_Ball',frames:10,fps:24,size:88},
+ max3:{type:'sequence',folder:'Explosion',frames:7,fps:20,size:112},
+ max4:{type:'sequence',folder:'Molten_Spear',frames:12,fps:24,size:112},
+ luna1:{type:'sequence',folder:'Wind',frames:10,fps:24,size:88},
+ luna2:{type:'atlas',color:'frost',start:61,frames:9,fps:24,size:104},
+ luna3:{type:'sequence',folder:'Wind',frames:10,fps:24,size:104},
+ luna4:{type:'sequence',folder:'Tornado',frames:9,fps:20,size:120},
+ dante1:{type:'sheet',kind:'purple',frames:10,fps:24,size:80},
+ dante2:{type:'sequence',folder:'Explosion',frames:7,fps:20,size:112},
+ dante3:{type:'sequence',folder:'Portal',frames:10,fps:20,size:104},
+ dante4:{type:'sequence',folder:'Portal',frames:10,fps:18,size:128},
+ rocco1:{type:'sheet',kind:'blue',frames:10,fps:24,size:76},
+ rocco2:{type:'sheet',kind:'blue',frames:10,fps:24,size:92},
+ rocco3:{type:'sheet',kind:'white',frames:10,fps:24,size:104},
+ rocco4:{type:'sheet',kind:'blue',frames:10,fps:20,size:120},
+ sergio1:{type:'atlas',color:'violet',start:9,frames:8,fps:24,size:96},
+ sergio2:{type:'atlas',color:'violet',start:44,frames:10,fps:24,size:104},
+ sergio3:{type:'atlas',color:'violet',start:25,frames:10,fps:24,size:112},
+ sergio4:{type:'atlas',color:'violet',start:35,frames:9,fps:20,size:116}
+};
+
+const forestFxImages={};
+const forestSkillFxImages={};
+const forestSlashAtlasImages={};
+function forestLoadFx(){
+ const base='effects_external_20261218/sprite_kitchen_combat_essentials_v0.1/spritesheets/';
+ for(const [kind,def] of Object.entries(forestFxDefs)){
+  const img=new Image();
+  img.src=base+def.file;
+  forestFxImages[kind]=img;
+ }
+ const slashBase='effects_external_20261218/sword-slash-pixel-fx-v2/sword-slash-pixel-fx-v2/sheets-no-halo/';
+ for(const color of ['ember','frost','violet']){
+  const img=new Image();
+  img.src=slashBase+'fx-slash2-'+color+'-clean.png';
+  forestSlashAtlasImages[color]=img;
+ }
+ const seqBase='effects_external_20261218/Foozle_2DE0001_Pixel_Magic_Effects/Foozle_2DE0001_Pixel_Magic_Effects/';
+ const sequenceCache={};
+ for(const [id,def] of Object.entries(forestSkillFxDefs)){
+  if(def.type!=='sequence')continue;
+  const key=def.folder+'_'+def.frames;
+  if(!sequenceCache[key]){
+   sequenceCache[key]=[];
+   for(let i=1;i<=def.frames;i++){
+    const img=new Image();
+    img.src=seqBase+def.folder+'/'+String(i).padStart(3,'0')+'.png';
+    sequenceCache[key].push(img);
+   }
+  }
+  forestSkillFxImages[id]=sequenceCache[key];
+ }
+}
+
+forestLoadFx();
+
+const forestKinds={
+ red:{emoji:'🍪',color:'#e85b42',damage:34},
+ blue:{emoji:'❄️',color:'#70c9ed',damage:25},
+ purple:{emoji:'🍭',color:'#bd75d7',damage:30},
+ white:{emoji:'🎄',color:'#f1c75b',damage:42}
+};
+
+let forestSelectedCharacter='max',forestMode='test';
+
+const forestCharacters={
+ max:{name:'Max',emoji:'🔥',role:'Guerrero de fuego',skills:[
+  {id:'max1',name:'Espada de fuego',kind:'red',damage:34},
+  {id:'max2',name:'Bola ígnea',kind:'red',damage:48},
+  {id:'max3',name:'Lluvia de meteoritos',kind:'white',damage:65},
+  {id:'max4',name:'Dragón de fuego',kind:'purple',damage:90}
+ ]},
+ luna:{name:'Luna',emoji:'🌙',role:'Arquera del viento',skills:[
+  {id:'luna1',name:'Flecha de viento',kind:'blue',damage:30},
+  {id:'luna2',name:'Ráfaga cortante',kind:'white',damage:45},
+  {id:'luna3',name:'Tormenta de flechas',kind:'blue',damage:65},
+  {id:'luna4',name:'Ciclón lunar',kind:'purple',damage:85}
+ ]},
+ dante:{name:'Dante',emoji:'🔮',role:'Mago arcano',skills:[
+  {id:'dante1',name:'Esfera arcana',kind:'purple',damage:30},
+  {id:'dante2',name:'Explosión mágica',kind:'purple',damage:48},
+  {id:'dante3',name:'Rayo dimensional',kind:'blue',damage:68},
+  {id:'dante4',name:'Tormenta astral',kind:'white',damage:95}
+ ]},
+ rocco:{name:'Rocco',emoji:'⚡',role:'Luchador eléctrico',skills:[
+  {id:'rocco1',name:'Puño eléctrico',kind:'blue',damage:35},
+  {id:'rocco2',name:'Impacto eléctrico',kind:'red',damage:50},
+  {id:'rocco3',name:'Combo explosivo',kind:'white',damage:70},
+  {id:'rocco4',name:'Tormenta eléctrica',kind:'purple',damage:95}
+ ]},
+ sergio:{name:'Sergio',emoji:'🌑',role:'Guerrero veloz',skills:[
+  {id:'sergio1',name:'Corte veloz',kind:'white',damage:32},
+  {id:'sergio2',name:'Corte sombrío',kind:'purple',damage:48},
+  {id:'sergio3',name:'Lluvia de cuchillas',kind:'red',damage:68},
+  {id:'sergio4',name:'Danza de sombras',kind:'blue',damage:90}
+ ]}
+};
+
+function forestRenderLoadout(){
+ const chars=document.getElementById('forestCharacters');
+ const skills=document.getElementById('forestSkills');
+ if(!chars||!skills)return;
+ chars.innerHTML=Object.entries(forestCharacters).map(([id,ch])=>
+  `<button class="${id===forestSelectedCharacter?'primary':'secondary'}" onclick="forestSelectCharacter('${id}')" style="padding:9px 3px;font-size:12px">${ch.emoji} ${ch.name}</button>`
+ ).join('');
+ const ch=forestCharacters[forestSelectedCharacter];
+ const title=document.getElementById('forestSkillTitle');
+ if(title)title.textContent='⚡ '+ch.name+' · '+ch.role;
+ skills.innerHTML=ch.skills.map((sk,i)=>{
+  const available=forestMode==='test'||i===0;
+  return `<button ${available?'':'disabled'} class="${available?'primary':'secondary'}" onclick="forestAttackSkill('${sk.id}')" style="padding:10px 5px;font-size:11px;opacity:${available?1:.48}">${available?'⚡':'🔒'} ${sk.name}<small style="display:block">${available?'Daño '+sk.damage:'Bloqueado'}</small></button>`;
+ }).join('');
+ const info=document.getElementById('forestModeInfo');
+ if(info)info.textContent=forestMode==='test'
+  ?'🧪 Modo de prueba: las 20 habilidades están disponibles sin gastar puntos.'
+  :'⭐ Modo aventura: por ahora solo está disponible la habilidad inicial. El sistema de puntos y desbloqueos se desarrollará después.';
+ const test=document.getElementById('forestTestMode');
+ const adv=document.getElementById('forestAdventureMode');
+ if(test)test.style.opacity=forestMode==='test'?'1':'.65';
+ if(adv)adv.style.opacity=forestMode==='adventure'?'1':'.65';
+}
+
+function forestSelectCharacter(id){
+ if(!forestCharacters[id])return;
+ forestSelectedCharacter=id;
+ forestRenderLoadout();
+ forestSetMessage('Elegiste a '+forestCharacters[id].name+'. ¡Preparado para combatir!');
+}
+
+function forestSetMode(mode){
+ if(mode!=='test'&&mode!=='adventure')return;
+ forestMode=mode;
+ forestRenderLoadout();
+ forestSetMessage(mode==='test'?'¡Modo de prueba activado!':'Modo aventura seleccionado.');
+}
+
+function forestAttackSkill(id){
+ const ch=forestCharacters[forestSelectedCharacter];
+ if(!ch)return;
+ const index=ch.skills.findIndex(sk=>sk.id===id);
+ if(index<0)return;
+ if(forestMode!=='test'&&index!==0){
+  forestSetMessage('Esta habilidad todavía está bloqueada en el modo aventura.');
+  return;
+ }
+ forestAttack(ch.skills[index].kind,ch.skills[index]);
+}
+
+function forestReset(){
+ const canvas=document.getElementById('forestCanvas'); if(!canvas)return;
+ forestState={x:canvas.width/2,y:canvas.height*.72,life:100,score:0,shots:[],particles:[],rings:[],fx:[],won:false,over:false,
+ enemies:[
+  {x:canvas.width*.25,y:canvas.height*.3,hp:70,max:70,boss:false,emoji:'👾',speed:25},
+  {x:canvas.width*.72,y:canvas.height*.32,hp:70,max:70,boss:false,emoji:'🧟',speed:27},
+  {x:canvas.width*.5,y:canvas.height*.16,hp:150,max:150,boss:true,emoji:'🧊',speed:18}
+ ]};
+ forestMove={x:0,y:0}; forestSetMessage('¡Explorá el bosque y derrotá a sus tres guardianes!');
+ forestUpdateHUD(); forestDraw();
+}
+function forestStart(){forestRenderLoadout();
+ const c=document.getElementById('forestCanvas'); if(!c)return;
+ if(!forestState){const r=c.getBoundingClientRect();c.width=Math.max(320,Math.round(r.width*devicePixelRatio));c.height=Math.round(c.width*.75);forestReset();}
+ if(!forestFrame){forestLast=0;forestFrame=requestAnimationFrame(forestLoop);}
+}
+
+let forestAudioContext=null,forestMusicTimer=null,forestMusicStep=0;
+let forestMusicEnabled=true,forestEffectsEnabled=true;
+let forestPreferencesLoaded=false;
+function forestAudio(){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return null;
+  if(!forestAudioContext)forestAudioContext=new AC();
+  if(forestAudioContext.state==='suspended')forestAudioContext.resume().catch(()=>{});
+  return forestAudioContext;
+}
+function forestTone(freq,duration,type='sine',volume=.07,delay=0){
+  if(!forestEffectsEnabled)return;
+  const a=forestAudio();if(!a)return;
+  const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+delay;
+  o.type=type;o.frequency.setValueAtTime(freq,t);
+  g.gain.setValueAtTime(.001,t);
+  g.gain.exponentialRampToValueAtTime(Math.max(.002,volume),t+.015);
+  g.gain.exponentialRampToValueAtTime(.001,t+duration);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+duration+.03);
+}
+function forestPlaySound(kind){
+  if(!forestEffectsEnabled)return;
+  const sounds={
+    red:[[190,.12,'triangle',.09],[110,.2,'sawtooth',.045]],
+    blue:[[520,.16,'sine',.07],[760,.2,'sine',.045]],
+    purple:[[330,.13,'triangle',.07],[490,.22,'sine',.055]],
+    white:[[660,.12,'sine',.07],[880,.25,'triangle',.045]],
+    hit:[[125,.12,'triangle',.09],[75,.16,'sine',.06]],
+    special:[[260,.16,'sawtooth',.07],[390,.18,'triangle',.07],[620,.25,'sine',.05]]
+  };
+  (sounds[kind]||sounds.hit).forEach((v,i)=>forestTone(v[0],v[1],v[2],v[3],i*.07));
+}
+function forestMusicStart(){
+  if(!forestMusicEnabled||forestMusicTimer)return;
+  const notes=[261.63,329.63,392,329.63,293.66,349.23,440,349.23];
+  forestMusicTimer=setInterval(()=>{
+    if(!forestMusicEnabled)return;
+    const a=forestAudio();if(!a)return;
+    const f=notes[forestMusicStep++%notes.length];
+    const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;
+    o.type='sine';o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.018,t+.12);
+    g.gain.linearRampToValueAtTime(.001,t+.65);
+    o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.7);
+  },700);
+}
+function forestMusicStop(){
+  if(forestMusicTimer){clearInterval(forestMusicTimer);forestMusicTimer=null;}
+}
+async function forestSavePreferences(){
+  if(!authToken)return;
+  try{
+    await fetch(API_SERVER+'/api/preferences',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+authToken,'Content-Type':'application/json'},
+      body:JSON.stringify({music_enabled:forestMusicEnabled,effects_enabled:forestEffectsEnabled})
+    });
+  }catch(e){console.warn('No se pudieron guardar las preferencias de sonido.',e);}
+}
+async function forestLoadPreferences(){
+  if(!authToken)return;
+  try{
+    const r=await fetch(API_SERVER+'/api/preferences',{headers:{'Authorization':'Bearer '+authToken}});
+    if(!r.ok)return;
+    const d=await r.json(),v=d.preferences;
+    if(!v)return;
+    forestMusicEnabled=v.music_enabled!==false;
+    forestEffectsEnabled=v.effects_enabled!==false;
+    forestPreferencesLoaded=true;
+    const m=document.getElementById('forestMusicToggle');
+    const e=document.getElementById('forestEffectsToggle');
+    if(m)m.checked=forestMusicEnabled;
+    if(e)e.checked=forestEffectsEnabled;
+    if(forestMusicEnabled)forestMusicStart();else forestMusicStop();
+  }catch(e){console.warn('No se pudieron cargar las preferencias de sonido.',e);}
+}
+function forestSetMusic(enabled){
+  forestMusicEnabled=!!enabled;
+  if(forestMusicEnabled){forestAudio();forestMusicStart();}else forestMusicStop();
+  forestSavePreferences();
+}
+function forestSetEffects(enabled){
+  forestEffectsEnabled=!!enabled;
+  if(forestEffectsEnabled)forestAudio();
+  forestSavePreferences();
+}
+
+function forestSetMessage(t){const e=document.getElementById('forestMessage');if(e)e.textContent=t;}
+function forestUpdateHUD(){
+ if(!forestState)return;
+ const life=document.getElementById('forestLife'),bar=document.getElementById('forestLifeBar'),boss=document.getElementById('forestBosses');
+ if(life)life.textContent=Math.max(0,Math.ceil(forestState.life));
+ if(bar)bar.style.width=Math.max(0,forestState.life)+'%';
+ if(boss)boss.textContent=forestState.score+'/3';
+}
+function forestAttack(kind,skillOverride){
+ if(!forestState||forestState.over||forestState.won)return;
+ const base=forestKinds[kind];if(!base)return;const k=skillOverride?{...base,...skillOverride}:base;
+ const p=forestState,alive=p.enemies.filter(e=>e.hp>0);
+ if(!alive.length)return;
+ const target=alive.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+ const c=document.getElementById('forestCanvas');
+ const range=Math.min(c.width,c.height)*.48;
+ if(Math.hypot(target.x-p.x,target.y-p.y)>range){
+  forestSetMessage('Acercate un poco más para alcanzar al enemigo.');return;
+ }
+ forestPlaySound(kind);
+ p.shots.push({
+  x:p.x,y:p.y,target,t:0,
+  duration:kind==='blue'?.42:kind==='white'?.62:.52,
+  color:k.color,kind,damage:k.damage,skillId:skillOverride?.id||''
+ });
+ forestSetMessage(kind==='blue'?'¡RAYO DE ENERGÍA!':kind==='red'?'¡GALLETAS EXPLOSIVAS!':kind==='purple'?'¡BASTÓN MÁGICO!':'¡ESFERA NAVIDEÑA!');
+}
+function forestBurst(p,a,b,color,big){
+ p.particles=p.particles||[];p.rings=p.rings||[];
+ p.rings.push({x:a,y:b,life:.42,max:.42,color,big:!!big});
+ const count=big?42:25;
+ for(let i=0;i<count;i++){
+  const angle=Math.random()*Math.PI*2,speed=(big?65:42)+Math.random()*(big?190:115);
+  p.particles.push({
+   x:a,y:b,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
+   life:.35+Math.random()*.55,max:.9,size:2+Math.random()*5,color
+  });
+ }
+}
+
+function forestApplySkillHit(p,sh,target){
+ const id=sh.skillId||'';
+ const area=['max3','max4','luna4','dante2','dante4','rocco4'];
+ const multi=['luna3','rocco3','sergio3'];
+ const chain=['max2','luna2','dante3','sergio4'];
+ let victims=[target];
+
+ if(area.includes(id)){
+  const radius=(id==='max4'||id==='dante4')?125:90;
+  victims=p.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-target.x,e.y-target.y)<=radius);
+ }else if(multi.includes(id)){
+  victims=p.enemies.filter(e=>e.hp>0)
+   .sort((a,b)=>Math.hypot(a.x-target.x,a.y-target.y)-Math.hypot(b.x-target.x,b.y-target.y))
+   .slice(0,3);
+ }else if(chain.includes(id)){
+  let last=target;
+  victims=[target];
+  for(let n=0;n<2;n++){
+   const next=p.enemies.filter(e=>e.hp>0&&!victims.includes(e))
+    .sort((a,b)=>Math.hypot(a.x-last.x,a.y-last.y)-Math.hypot(b.x-last.x,b.y-last.y))[0];
+   if(!next||Math.hypot(next.x-last.x,next.y-last.y)>145)break;
+   victims.push(next);
+   last=next;
+  }
+ }
+
+ forestPlaySound(area.includes(id)||chain.includes(id)||multi.includes(id)?'special':'hit');
+ let defeated=0;
+ for(let i=0;i<victims.length;i++){
+  const e=victims[i];
+  if(e.hp<=0)continue;
+  const damage=chain.includes(id)&&i>0?sh.damage*.65:
+               multi.includes(id)&&i>0?sh.damage*.8:sh.damage;
+  e.hp=Math.max(0,e.hp-damage);
+  const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy)||1;
+  e.kx=(e.kx||0)+(dx/d)*(e.boss?250:210);
+  e.ky=(e.ky||0)+(dy/d)*(e.boss?250:210);
+  forestBurst(p,e.x,e.y,sh.color,e.boss);
+  const def=forestSkillFxDefs[id]||forestFxDefs[sh.kind];
+  if(def){
+   p.fx=p.fx||[];
+   p.fx.push({
+    kind:sh.kind,fxId:forestSkillFxDefs[id]?id:'',
+    x:e.x,y:e.y,t:0,frames:def.frames,
+    fps:def.fps||24,size:def.size||64
+   });
+  }
+  if(e.hp<=0){p.score++;defeated++;}
+ }
+
+ const ch=forestCharacters[forestSelectedCharacter];
+ const skill=ch?.skills.find(sk=>sk.id===id);
+ const name=skill?.name||'Ataque';
+ if(area.includes(id))forestSetMessage('💥 ¡'+name+'! Explosión de área.');
+ else if(chain.includes(id))forestSetMessage('⚡ ¡'+name+'! Ataque encadenado.');
+ else if(multi.includes(id))forestSetMessage('🎯 ¡'+name+'! Ataque múltiple.');
+ else forestSetMessage('¡'+name+'! Impacto directo.');
+
+ if(defeated)forestSetMessage('¡'+name+'! Derrotaste '+defeated+' enemigo(s).');
+ if(p.score>=3){
+  p.won=true;
+  forestSetMessage('⭐ ¡Encontraste la primera estrella de Navidad!');
+ }
+ forestUpdateHUD();
+}
+
+function forestUpdateEffects(p,dt){
+ p.particles=p.particles||[];
+ for(let i=p.shots.length-1;i>=0;i--){
+  const sh=p.shots[i];
+  sh.t=Math.min(1,sh.t+dt/sh.duration);
+  if(sh.t>=1){
+   const e=sh.target;
+   if(e&&e.hp>0){
+    forestApplySkillHit(p,sh,e);
+   }else forestBurst(p,sh.target.x,sh.target.y,sh.color,false);
+   p.shots.splice(i,1);
+  }
+ }
+ p.fx=p.fx||[];
+ for(let i=p.fx.length-1;i>=0;i--){
+  p.fx[i].t+=dt;
+  if(p.fx[i].t>=p.fx[i].frames/(p.fx[i].fps||24))p.fx.splice(i,1);
+ }
+ p.rings=p.rings||[];
+ for(let i=p.rings.length-1;i>=0;i--){p.rings[i].life-=dt;if(p.rings[i].life<=0)p.rings.splice(i,1);}
+ for(let i=p.particles.length-1;i>=0;i--){
+  const q=p.particles[i];
+  q.x+=q.vx*dt;q.y+=q.vy*dt;
+  q.vx*=Math.max(0,1-dt*2);q.vy*=Math.max(0,1-dt*2);
+  q.life-=dt;
+  if(q.life<=0)p.particles.splice(i,1);
+ }
+}
+function forestLoop(t){
+ if(!document.getElementById('aventura')?.classList.contains('active')){forestFrame=0;return;}
+ const p=forestState,c=document.getElementById('forestCanvas');
+ if(!p||!c){forestFrame=0;return;}
+ const dt=Math.min(.04,(t-(forestLast||t))/1000);
+ forestLast=t;
+ if(!p.over&&!p.won){
+  const speed=190;
+  p.x=Math.max(18,Math.min(c.width-18,p.x+forestMove.x*speed*dt*devicePixelRatio));
+  p.y=Math.max(18,Math.min(c.height-18,p.y+forestMove.y*speed*dt*devicePixelRatio));
+  for(const e of p.enemies){
+   if(e.hp<=0)continue;
+   const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
+   if(d<c.width*.48){
+    e.x+=dx/d*e.speed*dt*devicePixelRatio;
+    e.y+=dy/d*e.speed*dt*devicePixelRatio;
+   }
+   e.x+=(e.kx||0)*dt*devicePixelRatio;
+   e.y+=(e.ky||0)*dt*devicePixelRatio;
+   e.kx=(e.kx||0)*Math.max(0,1-dt*5);
+   e.ky=(e.ky||0)*Math.max(0,1-dt*5);
+   if(d<22*devicePixelRatio)p.life-=10*dt;
+  }
+  forestUpdateEffects(p,dt);
+  if(p.life<=0){
+   p.life=0;p.over=true;
+   forestSetMessage('Te quedaste sin energía. Reiniciá la misión para volver a intentarlo.');
+  }
+  forestUpdateHUD();
+ }
+ forestDraw();
+ forestFrame=requestAnimationFrame(forestLoop);
+}
+function forestDraw(){
+ const c=document.getElementById('forestCanvas'),p=forestState;
+ if(!c||!p)return;
+ const x=c.getContext('2d'),w=c.width,h=c.height,S=w/420;
+ x.setTransform(S,0,0,S,0,0);
+ x.imageSmoothingEnabled=false;
+ x.clearRect(0,0,420,315);
+
+ // Nieve y cielo invernal
+ const bg=x.createLinearGradient(0,0,420,315);
+ bg.addColorStop(0,'#b9e4f3');bg.addColorStop(1,'#e8f5fa');
+ x.fillStyle=bg;x.fillRect(0,0,420,315);
+
+ // Río congelado
+ x.fillStyle='#65bce4';
+ x.beginPath();x.moveTo(420,65);x.lineTo(420,245);
+ x.lineTo(390,252);x.lineTo(365,230);x.lineTo(380,195);
+ x.lineTo(355,165);x.lineTo(380,125);x.lineTo(365,95);x.closePath();x.fill();
+ x.strokeStyle='#d9f8ff';x.lineWidth=5;x.stroke();
+
+ // Sendero
+ x.fillStyle='#d4e7ef';
+ x.beginPath();x.moveTo(0,185);x.lineTo(95,160);x.lineTo(180,185);
+ x.lineTo(275,150);x.lineTo(360,170);x.lineTo(420,155);
+ x.lineTo(420,205);x.lineTo(330,215);x.lineTo(250,195);
+ x.lineTo(155,230);x.lineTo(70,210);x.lineTo(0,230);x.closePath();x.fill();
+
+ // Cabaña
+ x.fillStyle='#79503b';x.fillRect(35,55,105,68);
+ x.fillStyle='#a96d48';x.fillRect(42,65,91,56);
+ x.fillStyle='#4a2d2c';
+ x.beginPath();x.moveTo(25,68);x.lineTo(85,18);x.lineTo(150,68);x.lineTo(140,77);x.lineTo(85,36);x.lineTo(35,78);x.closePath();x.fill();
+ x.fillStyle='#fff';x.beginPath();x.moveTo(25,68);x.lineTo(85,18);x.lineTo(150,68);x.lineTo(138,65);x.lineTo(85,30);x.lineTo(38,72);x.closePath();x.fill();
+ x.fillStyle='#ffd36e';x.fillRect(49,82,18,19);x.fillRect(105,82,18,19);
+ x.fillStyle='#58382f';x.fillRect(79,88,22,35);
+ x.fillStyle='#d8f5ff';x.fillRect(83,92,14,13);
+
+ // Árboles pixelados
+ function tree(a,b,z){
+  x.fillStyle='#704c36';x.fillRect(a-3*z,b+12*z,7*z,16*z);
+  for(let k=0;k<3;k++){
+   let yy=b-k*11*z;
+   x.fillStyle='#164b48';
+   x.beginPath();x.moveTo(a,yy-17*z);x.lineTo(a-17*z,yy+9*z);x.lineTo(a+17*z,yy+9*z);x.closePath();x.fill();
+   x.fillStyle='#24746a';
+   x.beginPath();x.moveTo(a,yy-13*z);x.lineTo(a-11*z,yy+6*z);x.lineTo(a+11*z,yy+6*z);x.closePath();x.fill();
+   x.fillStyle='#f4fcff';
+   x.beginPath();x.moveTo(a,yy-17*z);x.lineTo(a-12*z,yy+1*z);x.lineTo(a-5*z,yy-1*z);x.lineTo(a+3*z,yy+2*z);x.closePath();x.fill();
+  }
+ }
+ [[15,35,1],[180,35,.9],[230,25,1.1],[315,35,1.1],[405,45,1],[20,270,.9],[370,275,1],[285,285,.8],[145,280,.8]].forEach(v=>tree(...v));
+
+ // Rocas, flores y cristales
+ for(const [a,b] of [[170,145],[300,245],[55,245],[250,100]]){
+  x.fillStyle='#91aebb';x.fillRect(a,b,15,8);x.fillStyle='#eafaff';x.fillRect(a+3,b-3,9,5);
+ }
+ function crystal(a,b){
+  x.fillStyle='#35bde9';x.beginPath();x.moveTo(a,b+18);x.lineTo(a+4,b);x.lineTo(a+12,b-7);x.lineTo(a+19,b+18);x.closePath();x.fill();
+  x.fillStyle='#baf5ff';x.fillRect(a+6,b+1,3,12);
+ }
+ crystal(20,220);crystal(340,75);
+
+ // Flores
+ for(const [a,b] of [[155,135],[180,145],[320,115],[80,250]]){
+  x.fillStyle='#348c57';x.fillRect(a+4,b+5,3,12);
+  x.fillStyle='#f5a6d5';x.fillRect(a,b,5,5);x.fillRect(a+8,b,5,5);
+  x.fillStyle='#ffe58a';x.fillRect(a+4,b+3,5,5);
+ }
+
+ // Cinco héroes pixel art con diseños propios
+ function hero(a,b){
+  const id=forestSelectedCharacter||'max';
+  const designs={
+   max:{coat:'#bd382d',light:'#ff7540',hair:'#e9a13a',boots:'#49313a',cape:'#8e2827'},
+   luna:{coat:'#4b91c9',light:'#a9e6ff',hair:'#e9d8f5',boots:'#344c76',cape:'#d5f2ff'},
+   dante:{coat:'#693e9e',light:'#bd8bea',hair:'#39294e',boots:'#302746',cape:'#43245f'},
+   rocco:{coat:'#d6a52d',light:'#ffe16b',hair:'#493b2d',boots:'#354b63',cape:'#8b681d'},
+   sergio:{coat:'#343342',light:'#77718f',hair:'#252331',boots:'#20202b',cape:'#171722'}
+  };
+  const d=designs[id]||designs.max;
+  const moving=!!(forestMove&&(Math.abs(forestMove.x)+Math.abs(forestMove.y)>.05));
+  const attacking=!!(forestState&&forestState.shots&&forestState.shots.length);
+  const phase=Date.now()/1000;
+  const gait=moving?Math.sin(phase*13):0;
+  const step=gait*3;
+  const leftLift=moving?Math.max(0,gait)*3:0;
+  const rightLift=moving?Math.max(0,-gait)*3:0;
+  const bob=attacking?-1.8:(moving?Math.abs(gait)*1.5:Math.sin(phase*3)*.7);
+  const armReach=attacking?5:0;
+  x.fillStyle='rgba(15,25,40,.35)';
+  x.fillRect(a-12,b+17,25,4);
+  b+=bob;
+
+  // Capa y mochila
+  x.fillStyle=d.cape;
+  x.fillRect(a-11,b-5,5,19);
+  x.fillRect(a+7,b-4,5,17);
+
+  // Piernas y botas
+  x.fillStyle='#263b59';
+  x.fillRect(a-7-step,b+7-leftLift,6,10);
+  x.fillRect(a+2+step,b+7-rightLift,6,10);
+  x.fillStyle=d.boots;
+  x.fillRect(a-9-step,b+15-leftLift,9,4);
+  x.fillRect(a+1+step,b+15-rightLift,9,4);
+
+  // Ropa y brazos
+  x.fillStyle=d.coat;
+  x.fillRect(a-9,b-5,19,15);
+  x.fillStyle=d.light;
+  x.fillRect(a-6,b-5,12,11);
+  x.fillStyle='#e9a36f';
+  x.fillRect(a-13-armReach*.35,b-3,5,10);
+  x.fillRect(a+9+armReach,b-3,5,10);
+
+  // Cara
+  x.fillStyle='#f0b783';
+  x.fillRect(a-7,b-17,15,13);
+  x.fillStyle=d.hair;
+  x.fillRect(a-8,b-20,16,6);
+  x.fillRect(a-9,b-16,4,7);
+  x.fillRect(a+5,b-16,4,5);
+  x.fillStyle='#352b2b';
+  x.fillRect(a-4,b-12,2,3);
+  x.fillRect(a+3,b-12,2,3);
+  x.fillStyle='#fff';
+  x.fillRect(a-4,b-12,1,1);
+  x.fillRect(a+3,b-12,1,1);
+
+  // Detalles únicos de cada héroe
+  if(id==='max'){
+   // Llamas en el cabello y espada ardiente
+   x.fillStyle='#ff9c28';
+   x.fillRect(a-7,b-24,5,6);
+   x.fillRect(a+1,b-25,5,7);
+   x.fillStyle='#ffe36a';
+   x.fillRect(a-5,b-22,3,4);
+   x.fillStyle='#e85b42';
+   x.fillRect(a+13,b-5,3,17);
+   x.fillStyle='#ffe18a';
+   x.fillRect(a+12,b-8,5,5);
+  }else if(id==='luna'){
+   // Capucha clara y arco
+   x.fillStyle='#d5f2ff';
+   x.fillRect(a-10,b-21,20,4);
+   x.fillStyle='#5ed5ed';
+   x.beginPath();x.arc(a+15,b-2,8,-1.2,1.2);x.stroke();
+   x.fillRect(a+14,b-11,2,19);
+  }else if(id==='dante'){
+   // Sombrero de mago y gema
+   x.fillStyle='#51306f';
+   x.fillRect(a-11,b-22,22,4);
+   x.beginPath();x.moveTo(a-8,b-21);x.lineTo(a,b-33);
+   x.lineTo(a+8,b-21);x.closePath();x.fill();
+   x.fillStyle='#e5a8ff';
+   x.fillRect(a-2,b-25,4,4);
+   x.fillRect(a-2,b+1,4,4);
+  }else if(id==='rocco'){
+   // Chispas y guante eléctrico
+   x.fillStyle='#ffe16b';
+   x.fillRect(a-12,b-22,5,3);
+   x.fillRect(a-9,b-25,3,5);
+   x.fillRect(a+10,b-17,4,3);
+   x.fillStyle='#f5c84c';
+   x.fillRect(a+10,b+1,7,7);
+   x.fillStyle='#fff4a3';
+   x.fillRect(a+13,b-1,2,4);
+  }else if(id==='sergio'){
+   // Capucha oscura y cuchilla
+   x.fillStyle='#211f30';
+   x.fillRect(a-10,b-22,20,5);
+   x.fillRect(a-9,b-18,4,7);
+   x.fillRect(a+6,b-18,4,7);
+   x.fillStyle='#aaa4c9';
+   x.fillRect(a+13,b-7,3,16);
+   x.fillRect(a+12,b-9,5,3);
+  }
+  if(attacking){
+   x.globalAlpha=.8;
+   x.strokeStyle=d.light;
+   x.lineWidth=2;
+   x.beginPath();
+   x.moveTo(a+10,b-2);
+   x.lineTo(a+19,b-9);
+   x.stroke();
+   x.globalAlpha=1;
+  }
+ }
+ // Enemigos originales pixel art
+ function enemy(e){
+  const a=e.x/S,b=e.y/S;
+  x.fillStyle='#829eae';x.fillRect(a-17,b+12,34,5);
+  if(e.boss){
+   x.fillStyle='#397cb5';x.fillRect(a-20,b-10,40,23);
+   x.fillStyle='#8bdcf4';x.fillRect(a-15,b-19,30,16);
+   x.fillStyle='#d8f8ff';x.fillRect(a-10,b-24,20,9);
+   x.fillStyle='#4ca5dc';x.fillRect(a-25,b-8,9,17);x.fillRect(a+16,b-8,9,17);
+   x.fillStyle='#a8edff';x.fillRect(a-17,b-28,7,10);x.fillRect(a+10,b-28,7,10);
+   x.fillStyle='#e7fbff';x.fillRect(a-23,b+8,10,8);x.fillRect(a+13,b+8,10,8);
+   x.fillStyle='#e34b59';x.fillRect(a-9,b-13,5,4);x.fillRect(a+5,b-13,5,4);
+   x.fillStyle='#183d65';x.fillRect(a-5,b-3,10,3);
+  }else{
+   x.fillStyle='#586c9a';x.fillRect(a-13,b-10,26,22);
+   x.fillStyle='#8badd2';x.fillRect(a-10,b-17,20,12);
+   x.fillStyle='#35496d';x.fillRect(a-16,b-6,6,16);x.fillRect(a+10,b-6,6,16);
+   x.fillStyle='#e5f5ff';x.fillRect(a-7,b-13,4,4);x.fillRect(a+4,b-13,4,4);
+   x.fillStyle='#293a55';x.fillRect(a-5,b-3,10,3);
+   x.fillStyle='#dcefff';x.fillRect(a-10,b+10,8,5);x.fillRect(a+3,b+10,8,5);
+  }
+  x.fillStyle='#31475a';x.fillRect(a-19,b-27,38,4);
+  x.fillStyle=e.boss?'#c43e5b':'#4cae72';
+  x.fillRect(a-19,b-27,38*Math.max(0,e.hp/e.max),4);
+ }
+ for(const e of p.enemies){if(e.hp>0)enemy(e);}
+ hero(p.x/S,p.y/S);
+
+ // Poderes animados y explosiones
+ for(const sh of p.shots){
+  const a=sh.x/S,b=sh.y/S,e=sh.target;
+  if(!e)continue;
+  const tx=e.x/S,ty=e.y/S,progress=sh.t;
+  const ex=a+(tx-a)*progress,ey=b+(ty-b)*progress;
+  const skillFx=forestSkillFxDefs[sh.skillId];
+  if(skillFx&&(skillFx.type==='sequence'||skillFx.type==='atlas'||skillFx.type==='sheet')){
+    const frame=Math.min(skillFx.frames-1,Math.floor(progress*skillFx.frames));
+    const size=skillFx.size||80;
+    let img=null;
+    if(skillFx.type==='atlas'){
+     img=forestSlashAtlasImages[skillFx.color];
+     const index=skillFx.start+frame;
+     if(img&&img.complete&&img.naturalWidth){
+      x.drawImage(img,(index%8)*80,Math.floor(index/8)*64,80,64,
+       ex-size/2,ey-size*.4,size,size*.8);
+     }
+    }else if(skillFx.type==='sheet'){
+     img=forestFxImages[skillFx.kind];
+     if(img&&img.complete&&img.naturalWidth){
+      x.drawImage(img,frame*64,0,64,64,
+       ex-size/2,ey-size/2,size,size);
+     }
+    }else{
+     const frames=forestSkillFxImages[sh.skillId]||[];
+     img=frames[frame];
+     if(img&&img.complete&&img.naturalWidth){
+      x.drawImage(img,ex-size/2,ey-size/2,size,size);
+     }
+    }
+    if(!img||!img.complete||!img.naturalWidth){
+     x.save();x.fillStyle=sh.color;x.shadowColor=sh.color;x.shadowBlur=18;
+     x.beginPath();x.arc(ex,ey,8,0,Math.PI*2);x.fill();x.restore();
+    }
+   }else if(sh.kind==='blue'){
+   x.save();x.globalAlpha=.45+.45*Math.sin(progress*35);
+   x.shadowColor='#38dfff';x.shadowBlur=22;
+   x.strokeStyle='#65eaff';x.lineWidth=13;
+   x.beginPath();x.moveTo(a,b);x.lineTo(ex,ey);x.stroke();
+   x.strokeStyle='#ffffff';x.lineWidth=4;
+   x.beginPath();x.moveTo(a,b);x.lineTo(ex,ey);x.stroke();
+   x.restore();
+  }else{
+   x.save();x.shadowColor=sh.color;x.shadowBlur=18;
+   const radius=sh.kind==='white'?9:7;
+   x.fillStyle=sh.color;x.beginPath();
+   x.arc(ex,ey,radius+Math.sin(progress*25)*2,0,Math.PI*2);x.fill();
+   x.fillStyle='#fff';x.beginPath();x.arc(ex,ey,3,0,Math.PI*2);x.fill();
+   x.restore();
+  }
+ }
+ // Dibujar animaciones: secuencias PNG, atlas y spritesheets
+ for(const f of (p.fx||[])){
+  const def=forestSkillFxDefs[f.fxId];
+  const frame=Math.min(f.frames-1,Math.floor(f.t*(f.fps||24)));
+  const size=f.size||64;
+  if(def&&def.type==='sequence'){
+   const frames=forestSkillFxImages[f.fxId]||[];
+   const img=frames[frame];
+   if(img&&img.complete&&img.naturalWidth){
+    x.drawImage(img,f.x/S-size/2,f.y/S-size/2,size,size);
+   }
+  }else if(def&&def.type==='atlas'){
+   const img=forestSlashAtlasImages[def.color];
+   const index=def.start+frame;
+   if(img&&img.complete&&img.naturalWidth){
+    x.drawImage(img,(index%8)*80,Math.floor(index/8)*64,80,64,
+     f.x/S-size/2,f.y/S-size*.4,size,size*.8);
+   }
+  }else if(def&&def.type==='sheet'){
+   const img=forestFxImages[def.kind];
+   if(img&&img.complete&&img.naturalWidth){
+    const totalFrames=Math.floor(img.naturalWidth/64);
+    const safeFrame=Math.min(totalFrames-1,frame);
+    x.drawImage(img,safeFrame*64,0,64,64,
+     f.x/S-size/2,f.y/S-size/2,size,size);
+   }
+  }else if(!def){
+   const img=forestFxImages[f.kind];
+   if(img&&img.complete&&img.naturalWidth){
+    const totalFrames=Math.floor(img.naturalWidth/64);
+    const safeFrame=Math.min(totalFrames-1,frame);
+    x.drawImage(img,safeFrame*64,0,64,64,
+     f.x/S-size/2,f.y/S-size/2,size,size);
+   }
+  }
+ }
+ for(const q of (p.particles||[])){
+  x.save();x.globalAlpha=Math.max(0,q.life/q.max);
+  x.fillStyle=q.color;x.shadowColor=q.color;x.shadowBlur=9;
+  x.fillRect(q.x/S-q.size/2,q.y/S-q.size/2,q.size,q.size);
+  x.restore();
+ }
+ for(const r of (p.rings||[])){
+  const progress=1-r.life/r.max;
+  x.save();x.globalAlpha=Math.max(0,r.life/r.max);
+  x.strokeStyle=r.color;x.shadowColor=r.color;x.shadowBlur=16;
+  x.lineWidth=r.big?5:3;x.beginPath();
+  x.arc(r.x/S,r.y/S,progress*(r.big?48:34),0,Math.PI*2);x.stroke();
+  x.restore();
+ }
+ x.setTransform(1,0,0,1,0,0);
+
+ if(p.won||p.over){
+  x.fillStyle='#102c4ddd';x.fillRect(0,h*.36,w,h*.25);
+  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+  x.font='bold '+Math.round(22*S)+'px sans-serif';
+  x.fillText(p.won?'⭐ ¡PRIMERA ESTRELLA!':'MISIÓN FALLIDA',w/2,h*.49);
+ }
+}
+(function forestControls(){
+ function bind(){
+  const stick=document.getElementById('forestStick'),knob=document.getElementById('forestKnob');
+  if(!stick||stick.dataset.ready)return;stick.dataset.ready='1';
+  function move(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.32,len=Math.hypot(dx,dy)||1,m=Math.min(1,max/len);
+   forestMove={x:dx/len*m,y:dy/len*m};knob.style.transform=`translate(${forestMove.x*max}px,${forestMove.y*max}px)`;}
+  stick.addEventListener('pointerdown',e=>{e.preventDefault();forestPointer=e.pointerId;stick.setPointerCapture(e.pointerId);move(e);});
+  stick.addEventListener('pointermove',e=>{if(forestPointer===e.pointerId)move(e);});
+  function stop(e){if(forestPointer!==e.pointerId)return;forestPointer=null;forestMove={x:0,y:0};knob.style.transform='translate(0,0)';}
+  stick.addEventListener('pointerup',stop);stick.addEventListener('pointercancel',stop);
+ }
+ document.addEventListener('DOMContentLoaded',bind);setTimeout(bind,0);
+})();
+
+function showPage(id){if(id==='owner')loadPendingUsers();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='aventura'){forestAudio();forestMusicStart();forestStart()}}
 function renderRooms(){document.getElementById('roomGrid').innerHTML=rooms.map(r=>`<button class="room" onclick="openRoom('${r.id}')"><div class="room-cover">${r.icon}</div><div class="room-body"><b>${r.name}</b><small>${r.desc}</small></div></button>`).join('')}
 function renderChats(){document.getElementById('chatList').innerHTML=rooms.map(r=>`<div class="chat-row" data-search="${(r.name+' '+r.desc).toLowerCase()}" onclick="openRoom('${r.id}')"><div class="avatar">${r.icon}</div><div class="chat-info"><div class="chat-name">${r.name}</div><div class="preview">${r.desc}</div></div><span class="time">Sala</span></div>`).join('')}
 function filterChatList(q){document.querySelectorAll('.chat-row').forEach(x=>x.style.display=x.dataset.search.includes(q.toLowerCase())?'flex':'none')}

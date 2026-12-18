@@ -1,8 +1,8 @@
 {
-  "version": "0.9.3",
-  "versionCode": 12,
+  "version": "0.9.4",
+  "versionCode": 13,
   "archivo": "amigoverso.html",
-  "sha256": "bc4b4ff304aaa3febb45374ccb32dc30247b501bbed95dcf61528449f054b99e",
+  "sha256": "b7e938f717dc693e06fdb75c30e38f863a9ab531964384b38d36f325059c549c",
   "obligatoria": false,
-  "mensaje": "Favoritos y stickers recientes."
+  "mensaje": "Corrección de Aventura y protección de actualizaciones."
 }
