@@ -118,6 +118,11 @@ body.krampus-mode.no-snow .snow{display:none}
 <button type="button" class="secondary" onclick="document.getElementById('stickerInput').click()">🖼️ Importar imágenes</button>
 <button type="button" class="secondary" onclick="document.getElementById('stickerZipInput').click()">📦 Importar paquete ZIP</button>
 </div>
+<div style="display:flex;gap:7px;flex-wrap:wrap;margin:8px 0">
+<button type="button" class="secondary" onclick="setStickerView('all')">🎨 Todos</button>
+<button type="button" class="secondary" onclick="setStickerView('favorites')">⭐ Favoritos</button>
+<button type="button" class="secondary" onclick="setStickerView('recent')">🕘 Recientes</button>
+</div>
 <input id="stickerInput" type="file" accept="image/jpeg,image/png,image/webp" multiple style="display:none" onchange="uploadStickerImage(this)">
 <input id="stickerZipInput" type="file" accept=".zip,application/zip,application/x-zip-compressed" style="display:none" onchange="uploadStickerZip(this)"><div id="stickerCollection" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div></div><div id="replyPreview" style="display:none;padding:9px 12px;background:rgba(120,150,190,.15);border-left:3px solid #8b9ee8;border-radius:8px;margin:6px 10px"></div><div class="compose">
 <input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()">
@@ -801,6 +806,49 @@ async function openStickerPanel(){
   await loadMyStickers();
 }
 
+let stickerView='all';
+let myStickerData=[];
+
+function setStickerView(view){
+  stickerView=view;
+  renderMyStickers();
+}
+
+function renderMyStickers(){
+  const box=document.getElementById('stickerCollection');
+  if(!box)return;
+  box.innerHTML='';
+  let list=myStickerData.slice();
+  if(stickerView==='favorites')list=list.filter(x=>x.is_favorite);
+  if(stickerView==='recent')list=list.filter(x=>x.last_used_at).sort((a,b)=>new Date(b.last_used_at)-new Date(a.last_used_at));
+  if(!list.length){
+    box.textContent=stickerView==='favorites'?'Todavía no tenés favoritos.':stickerView==='recent'?'Todavía no usaste stickers.':'Todavía no tenés stickers guardados.';
+    return;
+  }
+  list.forEach(sticker=>{
+    const item=document.createElement('div');
+    item.style.cssText='display:flex;flex-direction:column;gap:4px;min-width:0';
+    const img=document.createElement('img');
+    img.src=sticker.media_url;
+    img.alt='Sticker personal';
+    img.style.cssText='width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px;background:rgba(120,150,190,.12);cursor:pointer';
+    img.title='Tocar para enviar';
+    img.onclick=()=>sendPersonalSticker(sticker);
+    const fav=document.createElement('button');
+    fav.type='button';
+    fav.className='secondary';
+    fav.textContent=sticker.is_favorite?'⭐ Favorito':'☆ Favorito';
+    fav.onclick=()=>toggleStickerFavorite(sticker);
+    const del=document.createElement('button');
+    del.type='button';
+    del.className='secondary';
+    del.textContent='Eliminar';
+    del.onclick=()=>deletePersonalSticker(sticker.id);
+    item.append(img,fav,del);
+    box.appendChild(item);
+  });
+}
+
 async function loadMyStickers(){
   const box=document.getElementById('stickerCollection');
   if(!box)return;
@@ -811,30 +859,27 @@ async function loadMyStickers(){
     });
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||'No se pudo cargar la colección.');
-    box.innerHTML='';
-    if(!data.stickers||!data.stickers.length){
-      box.textContent='Todavía no tenés stickers guardados.';
-      return;
-    }
-    data.stickers.forEach(sticker=>{
-      const item=document.createElement('div');
-      item.style.cssText='display:flex;flex-direction:column;gap:4px;min-width:0';
-      const img=document.createElement('img');
-      img.src=sticker.media_url;
-      img.alt='Sticker personal';
-      img.style.cssText='width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px;background:rgba(120,150,190,.12);cursor:pointer';
-      img.title='Tocar para enviar';
-      img.onclick=()=>sendPersonalSticker(sticker);
-      const del=document.createElement('button');
-      del.type='button';
-      del.className='secondary';
-      del.textContent='Eliminar';
-      del.onclick=()=>deletePersonalSticker(sticker.id);
-      item.append(img,del);
-      box.appendChild(item);
-    });
+    myStickerData=data.stickers||[];
+    renderMyStickers();
   }catch(error){
     box.textContent=error.message||'Error al cargar stickers.';
+  }
+}
+
+async function toggleStickerFavorite(sticker){
+  try{
+    const favorite=!sticker.is_favorite;
+    const response=await fetch(API_SERVER+'/api/stickers/'+sticker.id+'/favorite',{
+      method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},
+      body:JSON.stringify({favorite})
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'No se pudo actualizar el favorito.');
+    sticker.is_favorite=favorite;
+    renderMyStickers();
+  }catch(error){
+    alert(error.message||'Error al actualizar favorito.');
   }
 }
 
@@ -849,6 +894,11 @@ async function sendPersonalSticker(sticker){
     mediaPath:sticker.media_path,
     mediaKind:'sticker'
   }));
+  fetch(API_SERVER+'/api/stickers/'+sticker.id+'/use',{
+    method:'POST',
+    headers:{Authorization:'Bearer '+authToken}
+  }).catch(()=>{});
+  sticker.last_used_at=new Date().toISOString();
   closeStickerPanel();
 }
 

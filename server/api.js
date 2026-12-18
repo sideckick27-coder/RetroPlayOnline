@@ -477,7 +477,7 @@ async function handleApi(req, res) {
       }
 
       const result = await db.query(
-        "SELECT id, media_path, media_mime, created_at FROM user_stickers WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100",
+        "SELECT id, media_path, media_mime, created_at, is_favorite, last_used_at FROM user_stickers WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100",
         [user.id]
       );
       const baseUrl = process.env.SUPABASE_URL;
@@ -514,6 +514,32 @@ async function handleApi(req, res) {
         }
       }
       return send(res, 200, { stickers });
+    }
+
+    const favoriteMatch = path.match(/^\/api\/stickers\/(\d+)\/favorite$/);
+    if (req.method === "POST" && favoriteMatch) {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      const body = await readBody(req);
+      const favorite = body.favorite === true;
+      const updated = await db.query(
+        "UPDATE user_stickers SET is_favorite = $1 WHERE id = $2 AND user_id = $3 RETURNING id, is_favorite",
+        [favorite, favoriteMatch[1], user.id]
+      );
+      if (!updated.rows.length) return send(res, 404, { error: "No se encontró ese sticker en tu colección." });
+      return send(res, 200, { message: favorite ? "Agregado a favoritos." : "Quitado de favoritos.", is_favorite: updated.rows[0].is_favorite });
+    }
+
+    const recentMatch = path.match(/^\/api\/stickers\/(\d+)\/use$/);
+    if (req.method === "POST" && recentMatch) {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      const updated = await db.query(
+        "UPDATE user_stickers SET last_used_at = NOW() WHERE id = $1 AND user_id = $2 RETURNING id",
+        [recentMatch[1], user.id]
+      );
+      if (!updated.rows.length) return send(res, 404, { error: "No se encontró ese sticker en tu colección." });
+      return send(res, 200, { message: "Uso registrado." });
     }
 
     if (req.method === "DELETE" && /^\/api\/stickers\/\d+$/.test(path)) {

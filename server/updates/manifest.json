@@ -1,8 +1,8 @@
 {
-  "version": "0.9.2",
-  "versionCode": 11,
+  "version": "0.9.3",
+  "versionCode": 12,
   "archivo": "amigoverso.html",
-  "sha256": "4e7804af3291a475543b38ac6416ee5e99cc9d0f1a40d0e00015e8617dc9b8fb",
+  "sha256": "bc4b4ff304aaa3febb45374ccb32dc30247b501bbed95dcf61528449f054b99e",
   "obligatoria": false,
-  "mensaje": "Guardar en tu colección los stickers recibidos de otros usuarios."
+  "mensaje": "Favoritos y stickers recientes."
 }
