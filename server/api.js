@@ -509,7 +509,9 @@ async function handleApi(req, res) {
             id: sticker.id,
             media_path: sticker.media_path,
             media_url: mediaUrl.startsWith("http") ? mediaUrl : `${baseUrl.replace(/\/$/, "")}/storage/v1${mediaUrl}`,
-            created_at: sticker.created_at
+            created_at: sticker.created_at,
+          is_favorite: sticker.is_favorite,
+          last_used_at: sticker.last_used_at
           });
         }
       }
