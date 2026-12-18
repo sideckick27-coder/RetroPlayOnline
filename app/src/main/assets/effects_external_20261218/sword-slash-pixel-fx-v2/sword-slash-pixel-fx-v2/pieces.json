@@ -1,0 +1,371 @@
+[
+  {
+    "piece": "fx-slash2-violet",
+    "colour": "violet",
+    "animations": [
+      {
+        "name": "slash-arc",
+        "frames": 9,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 462,
+        "about": "an overhead arc: a half circle from behind, over the head and down in front (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-diag",
+        "frames": 8,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 411,
+        "about": "a diagonal cut: a long, shallow crescent from high behind to low in front (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-thrust",
+        "frames": 8,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 411,
+        "about": "a thrust: a spearhead stabbed forward, about two thirds of its length on frame 0 and all of it on frame 1, then shrinking to its tip (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-cross",
+        "frames": 10,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 511,
+        "about": "two straight cuts that make an X: the first falls to the right, the second, two frames later, falls to the left (plays once, ends empty)",
+        "fullest": 3
+      },
+      {
+        "name": "slash-uppercut",
+        "frames": 9,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 462,
+        "about": "a rising cut: a scoop from low behind, round the front and up (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-cleave",
+        "frames": 10,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 511,
+        "about": "a heavy chop: a broad crescent from overhead down to the ground, where two frames later a shock arc runs out along the floor on each side and sparks fly up (plays once, ends empty)",
+        "fullest": 3
+      },
+      {
+        "name": "slash-flick",
+        "frames": 7,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 271,
+        "about": "two quick dagger cuts, the second below and in front of the first, one frame later (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-sweep",
+        "frames": 9,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 462,
+        "about": "a low sweep: a flat crescent along the ground, from behind the swordsman across to ahead (plays once, ends empty)",
+        "fullest": 1
+      }
+    ],
+    "no_halo": true,
+    "recipes": [
+      "recipe/fx-slash2-violet.fx.json"
+    ],
+    "recipe_extras": [
+      "recipe/make_slash2.py"
+    ],
+    "pixelbolt": "0.22.0",
+    "frames": "frames/violet/",
+    "previews": [
+      "previews/fx-slash2-violet-slash-arc-4x.gif",
+      "previews/fx-slash2-violet-slash-diag-4x.gif",
+      "previews/fx-slash2-violet-slash-thrust-4x.gif",
+      "previews/fx-slash2-violet-slash-cross-4x.gif",
+      "previews/fx-slash2-violet-slash-uppercut-4x.gif",
+      "previews/fx-slash2-violet-slash-cleave-4x.gif",
+      "previews/fx-slash2-violet-slash-flick-4x.gif",
+      "previews/fx-slash2-violet-slash-sweep-4x.gif"
+    ],
+    "sounds": [],
+    "sound_for": {}
+  },
+  {
+    "piece": "fx-slash2-ember",
+    "colour": "ember",
+    "animations": [
+      {
+        "name": "slash-arc",
+        "frames": 9,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 462,
+        "about": "an overhead arc: a half circle from behind, over the head and down in front (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-diag",
+        "frames": 8,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 411,
+        "about": "a diagonal cut: a long, shallow crescent from high behind to low in front (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-thrust",
+        "frames": 8,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 411,
+        "about": "a thrust: a spearhead stabbed forward, about two thirds of its length on frame 0 and all of it on frame 1, then shrinking to its tip (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-cross",
+        "frames": 10,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 511,
+        "about": "two straight cuts that make an X: the first falls to the right, the second, two frames later, falls to the left (plays once, ends empty)",
+        "fullest": 3
+      },
+      {
+        "name": "slash-uppercut",
+        "frames": 9,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 462,
+        "about": "a rising cut: a scoop from low behind, round the front and up (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-cleave",
+        "frames": 10,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 511,
+        "about": "a heavy chop: a broad crescent from overhead down to the ground, where two frames later a shock arc runs out along the floor on each side and sparks fly up (plays once, ends empty)",
+        "fullest": 3
+      },
+      {
+        "name": "slash-flick",
+        "frames": 7,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 271,
+        "about": "two quick dagger cuts, the second below and in front of the first, one frame later (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-sweep",
+        "frames": 9,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 462,
+        "about": "a low sweep: a flat crescent along the ground, from behind the swordsman across to ahead (plays once, ends empty)",
+        "fullest": 1
+      }
+    ],
+    "no_halo": true,
+    "recipes": [
+      "recipe/fx-slash2-ember.fx.json"
+    ],
+    "recipe_extras": [
+      "recipe/make_slash2.py"
+    ],
+    "pixelbolt": "0.22.0",
+    "frames": "frames/ember/",
+    "previews": [
+      "previews/fx-slash2-ember-slash-arc-4x.gif",
+      "previews/fx-slash2-ember-slash-diag-4x.gif",
+      "previews/fx-slash2-ember-slash-thrust-4x.gif",
+      "previews/fx-slash2-ember-slash-cross-4x.gif",
+      "previews/fx-slash2-ember-slash-uppercut-4x.gif",
+      "previews/fx-slash2-ember-slash-cleave-4x.gif",
+      "previews/fx-slash2-ember-slash-flick-4x.gif",
+      "previews/fx-slash2-ember-slash-sweep-4x.gif"
+    ],
+    "sounds": [],
+    "sound_for": {}
+  },
+  {
+    "piece": "fx-slash2-frost",
+    "colour": "frost",
+    "animations": [
+      {
+        "name": "slash-arc",
+        "frames": 9,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 462,
+        "about": "an overhead arc: a half circle from behind, over the head and down in front (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-diag",
+        "frames": 8,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 411,
+        "about": "a diagonal cut: a long, shallow crescent from high behind to low in front (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-thrust",
+        "frames": 8,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 411,
+        "about": "a thrust: a spearhead stabbed forward, about two thirds of its length on frame 0 and all of it on frame 1, then shrinking to its tip (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-cross",
+        "frames": 10,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 511,
+        "about": "two straight cuts that make an X: the first falls to the right, the second, two frames later, falls to the left (plays once, ends empty)",
+        "fullest": 3
+      },
+      {
+        "name": "slash-uppercut",
+        "frames": 9,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 462,
+        "about": "a rising cut: a scoop from low behind, round the front and up (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-cleave",
+        "frames": 10,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 511,
+        "about": "a heavy chop: a broad crescent from overhead down to the ground, where two frames later a shock arc runs out along the floor on each side and sparks fly up (plays once, ends empty)",
+        "fullest": 3
+      },
+      {
+        "name": "slash-flick",
+        "frames": 7,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 271,
+        "about": "two quick dagger cuts, the second below and in front of the first, one frame later (plays once, ends empty)",
+        "fullest": 1
+      },
+      {
+        "name": "slash-sweep",
+        "frames": 9,
+        "loop": false,
+        "cell": [
+          80,
+          64
+        ],
+        "ms": 462,
+        "about": "a low sweep: a flat crescent along the ground, from behind the swordsman across to ahead (plays once, ends empty)",
+        "fullest": 1
+      }
+    ],
+    "no_halo": true,
+    "recipes": [
+      "recipe/fx-slash2-frost.fx.json"
+    ],
+    "recipe_extras": [
+      "recipe/make_slash2.py"
+    ],
+    "pixelbolt": "0.22.0",
+    "frames": "frames/frost/",
+    "previews": [
+      "previews/fx-slash2-frost-slash-arc-4x.gif",
+      "previews/fx-slash2-frost-slash-diag-4x.gif",
+      "previews/fx-slash2-frost-slash-thrust-4x.gif",
+      "previews/fx-slash2-frost-slash-cross-4x.gif",
+      "previews/fx-slash2-frost-slash-uppercut-4x.gif",
+      "previews/fx-slash2-frost-slash-cleave-4x.gif",
+      "previews/fx-slash2-frost-slash-flick-4x.gif",
+      "previews/fx-slash2-frost-slash-sweep-4x.gif"
+    ],
+    "sounds": [],
+    "sound_for": {}
+  }
+]
