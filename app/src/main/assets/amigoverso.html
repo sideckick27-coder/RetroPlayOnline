@@ -571,6 +571,9 @@ function renderChatMessage(m){
   const canDeleteEveryone=mine||chatRole==='admin';
 
   addOption('↩ Responder',()=>startChatReply(m));
+  if(m.media_kind==='sticker'&&!mine){
+    addOption('🎨 Guardar en mis stickers',()=>saveReceivedSticker(m));
+  }
 
 
   addOption('Eliminar para mí',()=>requestDeleteChatMessage(m.id,'me'));
@@ -847,6 +850,30 @@ async function sendPersonalSticker(sticker){
     mediaKind:'sticker'
   }));
   closeStickerPanel();
+}
+
+async function saveReceivedSticker(message){
+  try{
+    const response=await fetch(API_SERVER+'/api/stickers',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        Authorization:'Bearer '+authToken
+      },
+      body:JSON.stringify({
+        mediaPath:message.media_path,
+        messageId:String(message.id)
+      })
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'No se pudo guardar el sticker.');
+    alert(data.message||'Sticker guardado en tu colección.');
+    if(document.getElementById('stickerPanel').style.display!=='none'){
+      await loadMyStickers();
+    }
+  }catch(error){
+    alert(error.message||'Error al guardar el sticker.');
+  }
 }
 
 async function deletePersonalSticker(id){

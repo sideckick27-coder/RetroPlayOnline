@@ -1,8 +1,8 @@
 {
-  "version": "0.9.1",
-  "versionCode": 10,
+  "version": "0.9.2",
+  "versionCode": 11,
   "archivo": "amigoverso.html",
-  "sha256": "1629175ce63d13f5fa688406bfb33ca4dca9089c63d2ecb8cec0b68d6b9363f7",
+  "sha256": "4e7804af3291a475543b38ac6416ee5e99cc9d0f1a40d0e00015e8617dc9b8fb",
   "obligatoria": false,
-  "mensaje": "Acceso visible a Mis stickers desde el chat."
+  "mensaje": "Guardar en tu colección los stickers recibidos de otros usuarios."
 }
