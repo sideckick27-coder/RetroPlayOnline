@@ -1,8 +1,8 @@
 {
-  "version": "0.9.0",
-  "versionCode": 9,
+  "version": "0.9.1",
+  "versionCode": 10,
   "archivo": "amigoverso.html",
-  "sha256": "611cdfc309c9f8b6c64377031d3c66449e30af723202eda63b255e2b7be4de90",
+  "sha256": "1629175ce63d13f5fa688406bfb33ca4dca9089c63d2ecb8cec0b68d6b9363f7",
   "obligatoria": false,
-  "mensaje": "Nueva importación de stickers desde imágenes y paquetes ZIP, con detección de duplicados."
+  "mensaje": "Acceso visible a Mis stickers desde el chat."
 }

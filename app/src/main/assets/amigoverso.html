@@ -122,6 +122,7 @@ body.krampus-mode.no-snow .snow{display:none}
 <input id="stickerZipInput" type="file" accept=".zip,application/zip,application/x-zip-compressed" style="display:none" onchange="uploadStickerZip(this)"><div id="stickerCollection" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div></div><div id="replyPreview" style="display:none;padding:9px 12px;background:rgba(120,150,190,.15);border-left:3px solid #8b9ee8;border-radius:8px;margin:6px 10px"></div><div class="compose">
 <input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()">
 <button class="send" type="button" title="Adjuntar imagen" onclick="document.getElementById('imageInput').click()">📎</button>
+<button class="send" type="button" title="Mis stickers" onclick="openStickerPanel()">🎨</button>
 <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadChatImage(this)">
 <div id="imageEditor">
  <div class="editor-card">
