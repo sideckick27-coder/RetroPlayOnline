@@ -85,6 +85,12 @@ body.krampus-mode.no-snow .snow{display:none}
 #imageEditor .editor-actions button{flex:1}
 #imageEditor input[type=text]{width:100%;padding:10px;border:1px solid #dfe6df;border-radius:10px;margin:5px 0}
 
+
+/* BOSQUE ENCANTADO - PROTOTIPO 2D */
+#aventura #forestCanvas{max-width:100%;image-rendering:auto}
+#aventura button{touch-action:manipulation}
+#aventura .panel{overflow:hidden}
+
 </style>
 </head>
 <body>
@@ -104,7 +110,8 @@ body.krampus-mode.no-snow .snow{display:none}
 
 <div class="snow" id="snow" aria-hidden="true"></div>
 <header class="top"><div class="topline"><div class="brand">❄ Amigoverso<small>Un universo, miles de gustos y una sola comunidad ❤️</small></div><div class="top-actions"><button class="round" onclick="showPage('novedades')" aria-label="Notificaciones">🔔</button><button class="round" onclick="showPage('perfil')" aria-label="Perfil">👤</button></div></div><div class="lights"></div></header>
-<div class="tabs" id="tabs"><button class="tab active" data-page="chats" onclick="showPage('chats')">Chats</button><button class="tab" data-page="salas" onclick="showPage('salas')">Salas</button><button class="tab" data-page="evento-global" onclick="showPage('evento-global')">🎄 Evento global</button><button class="tab" data-page="novedades" onclick="showPage('novedades')">Novedades</button><button class="tab" data-page="perfil" onclick="showPage('perfil')">Perfil</button></div>
+<div class="tabs" id="tabs"><button class="tab active" data-page="chats" onclick="showPage('chats')">Chats</button><button class="tab" data-page="salas" onclick="showPage('salas')">Salas</button><button class="tab" data-page="evento-global" onclick="showPage('evento-global')">🎄 Evento global</button><button class="tab" data-page="novedades" onclick="showPage('novedades')">Novedades</button><button class="tab" data-page="perfil" onclick="showPage('perfil')">Perfil</button><button class="tab" data-page="aventura" onclick="showPage('aventura')">⚔️ Aventura</button>
+</div>
 <main>
 <section class="page active" id="chats">
 <div id="chatListView">
@@ -161,6 +168,34 @@ body.krampus-mode.no-snow .snow{display:none}
 <div class="hero"><div class="eyebrow">Salas oficiales</div><h1>Un lugar para cada gusto ✨</h1><p>Explorá las comunidades oficiales de Amigoverso. Las salas nuevas solo las podrá crear el propietario.</p></div>
 <div class="section-title"><h2>Explorar las 12 salas</h2><span class="hint">12 comunidades</span></div><div class="room-grid" id="roomGrid"></div>
 <div class="notice" style="margin-top:13px">🔒 La creación y eliminación de salas estará reservada exclusivamente al propietario y se validará en el servidor.</div>
+</section>
+
+
+<section class="page" id="aventura">
+ <div class="hero"><div class="eyebrow">Primera misión · Estrella 1</div><h1>🌲 Bosque encantado</h1><p>Explorá el bosque nevado, enfrentá a sus guardianes y encontrá la primera estrella de Navidad.</p></div>
+ <div class="panel">
+  <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>❤️ Vida: <span id="forestLife">100</span></b><b>⭐ Jefes: <span id="forestBosses">0/3</span></b></div>
+  <div style="height:9px;background:#e8eee8;border-radius:10px;margin-top:8px;overflow:hidden"><div id="forestLifeBar" style="height:100%;width:100%;background:#3c9b63"></div></div>
+ </div>
+ <div class="panel" style="padding:7px">
+  <canvas id="forestCanvas" aria-label="Mapa jugable del bosque encantado" style="display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:12px;background:#dcecf0;touch-action:none"></canvas>
+  <div class="hint" style="padding:7px 3px">Movete con el joystick. Acercate a los enemigos y atacá.</div>
+ </div>
+ <div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🕹️ Controles</b><button class="secondary" onclick="forestReset()">Reiniciar misión</button></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px">
+   <div id="forestStick" style="width:124px;height:124px;border-radius:50%;background:#dce9df;border:3px solid #a9c4ae;position:relative;touch-action:none;flex:none">
+    <div id="forestKnob" style="position:absolute;width:48px;height:48px;left:35px;top:35px;border-radius:50%;background:#276447;border:3px solid #fff;box-shadow:0 2px 7px #0003"></div>
+   </div>
+   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:1">
+    <button class="primary" onclick="forestAttack('red')">🍪 Galleta</button>
+    <button class="primary" onclick="forestAttack('blue')">❄️ Copos</button>
+    <button class="primary" onclick="forestAttack('purple')">🍭 Bastón</button>
+    <button class="primary" onclick="forestAttack('white')">🎄 Esfera</button>
+   </div>
+  </div>
+  <p id="forestMessage" class="notice" style="margin:12px 0 0">La misión comienza. ¡Encontrá a los tres guardianes!</p>
+ </div>
 </section>
 
 <section class="page" id="evento-global">
@@ -235,7 +270,8 @@ body.krampus-mode.no-snow .snow{display:none}
 </div>
 </section>
 </main>
-<nav class="bottom" aria-label="Navegación principal"><button class="active" data-bottom="chats" onclick="showPage('chats')"><strong>💬</strong>Chats</button><button data-bottom="salas" onclick="showPage('salas')"><strong>🎄</strong>Salas</button><button data-bottom="evento-global" onclick="showPage('evento-global')"><strong>👹</strong>Evento</button><button data-bottom="novedades" onclick="showPage('novedades')"><strong>✨</strong>Novedades</button><button data-bottom="perfil" onclick="showPage('perfil')"><strong>👤</strong>Perfil</button></nav>
+<nav class="bottom" aria-label="Navegación principal"><button class="active" data-bottom="chats" onclick="showPage('chats')"><strong>💬</strong>Chats</button><button data-bottom="salas" onclick="showPage('salas')"><strong>🎄</strong>Salas</button><button data-bottom="evento-global" onclick="showPage('evento-global')"><strong>👹</strong>Evento</button><button data-bottom="novedades" onclick="showPage('novedades')"><strong>✨</strong>Novedades</button><button data-bottom="perfil" onclick="showPage('perfil')"><strong>👤</strong>Perfil</button><button data-bottom="aventura" onclick="showPage('aventura')"><strong>⚔️</strong>Aventura</button>
+</nav>
 <script>
 const API_SERVER='https://retroplay-online-server.onrender.com';
 const CHAT_SERVER='wss://retroplay-online-server.onrender.com';
@@ -757,7 +793,103 @@ function toggleKrampusMode(){
  if(status)status.textContent=active?'Krampus apareció: ambiente oscuro y nieve roja activados.':'Efectos desactivados.';
 }
 
-function showPage(id){if(id==='owner')loadPendingUsers();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0)}
+
+/* BOSQUE ENCANTADO - MOTOR LOCAL */
+let forestState=null, forestFrame=0, forestLast=0, forestMove={x:0,y:0}, forestPointer=null;
+const forestKinds={
+ red:{emoji:'🍪',color:'#e85b42',damage:34},
+ blue:{emoji:'❄️',color:'#70c9ed',damage:25},
+ purple:{emoji:'🍭',color:'#bd75d7',damage:30},
+ white:{emoji:'🎄',color:'#f1c75b',damage:42}
+};
+function forestReset(){
+ const canvas=document.getElementById('forestCanvas'); if(!canvas)return;
+ forestState={x:canvas.width/2,y:canvas.height*.72,life:100,score:0,shots:[],won:false,over:false,
+ enemies:[
+  {x:canvas.width*.25,y:canvas.height*.3,hp:70,max:70,boss:false,emoji:'👾',speed:25},
+  {x:canvas.width*.72,y:canvas.height*.32,hp:70,max:70,boss:false,emoji:'🧟',speed:27},
+  {x:canvas.width*.5,y:canvas.height*.16,hp:150,max:150,boss:true,emoji:'🧊',speed:18}
+ ]};
+ forestMove={x:0,y:0}; forestSetMessage('¡Explorá el bosque y derrotá a sus tres guardianes!');
+ forestUpdateHUD(); forestDraw();
+}
+function forestStart(){
+ const c=document.getElementById('forestCanvas'); if(!c)return;
+ if(!forestState){const r=c.getBoundingClientRect();c.width=Math.max(320,Math.round(r.width*devicePixelRatio));c.height=Math.round(c.width*.75);forestReset();}
+ if(!forestFrame){forestLast=0;forestFrame=requestAnimationFrame(forestLoop);}
+}
+function forestSetMessage(t){const e=document.getElementById('forestMessage');if(e)e.textContent=t;}
+function forestUpdateHUD(){
+ if(!forestState)return;
+ const life=document.getElementById('forestLife'),bar=document.getElementById('forestLifeBar'),boss=document.getElementById('forestBosses');
+ if(life)life.textContent=Math.max(0,Math.ceil(forestState.life));
+ if(bar)bar.style.width=Math.max(0,forestState.life)+'%';
+ if(boss)boss.textContent=forestState.score+'/3';
+}
+function forestAttack(kind){
+ if(!forestState||forestState.over||forestState.won)return;
+ const k=forestKinds[kind]; if(!k)return;
+ const p=forestState, alive=p.enemies.filter(e=>e.hp>0);
+ if(!alive.length)return;
+ let target=alive.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+ const d=Math.hypot(target.x-p.x,target.y-p.y);
+ if(d>Math.min(p.canvasWidth||420, p.canvasHeight||315)*.48){forestSetMessage('Acercate un poco más para alcanzar al enemigo.');return;}
+ target.hp-=k.damage;
+ p.shots.push({x:p.x,y:p.y,tx:target.x,ty:target.y,color:k.color,t:0});
+ if(target.hp<=0){p.score++;forestSetMessage(target.boss?'¡Derrotaste al guardián de hielo!':'¡Enemigo derrotado!');}
+ else forestSetMessage('¡Ataque acertado! El enemigo perdió energía.');
+ if(p.score===3){p.won=true;forestSetMessage('⭐ ¡Encontraste la primera estrella de Navidad!');}
+ forestUpdateHUD();
+}
+function forestLoop(t){
+ if(!document.getElementById('aventura')?.classList.contains('active')){forestFrame=0;return;}
+ const p=forestState,c=document.getElementById('forestCanvas');if(!p||!c){forestFrame=0;return;}
+ const dt=Math.min(.04,(t-(forestLast||t))/1000);forestLast=t;
+ if(!p.over&&!p.won){
+  const speed=190;
+  p.x=Math.max(18,Math.min(c.width-18,p.x+forestMove.x*speed*dt*devicePixelRatio));
+  p.y=Math.max(18,Math.min(c.height-18,p.y+forestMove.y*speed*dt*devicePixelRatio));
+  for(const e of p.enemies){if(e.hp<=0)continue;const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
+   if(d< c.width*.48){e.x+=dx/d*e.speed*dt*devicePixelRatio;e.y+=dy/d*e.speed*dt*devicePixelRatio;
+    if(d<22*devicePixelRatio){p.life-=10*dt;}}
+  }
+  if(p.life<=0){p.life=0;p.over=true;forestSetMessage('Te quedaste sin energía. Reiniciá la misión para volver a intentarlo.');}
+  forestUpdateHUD();
+ }
+ forestDraw();forestFrame=requestAnimationFrame(forestLoop);
+}
+function forestDraw(){
+ const c=document.getElementById('forestCanvas'),p=forestState;if(!c||!p)return;
+ const x=c.getContext('2d'),w=c.width,h=c.height,scale=devicePixelRatio;
+ x.clearRect(0,0,w,h);
+ const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#dceef0');g.addColorStop(1,'#b8d4c9');x.fillStyle=g;x.fillRect(0,0,w,h);
+ x.fillStyle='#ffffff55';for(let i=0;i<90;i++){let sx=(i*97%w),sy=(i*53%h);x.beginPath();x.arc(sx,sy,2*scale,0,Math.PI*2);x.fill();}
+ for(let i=0;i<24;i++){let tx=(i*137+25)%w,ty=(i*83+12)%h;if(Math.hypot(tx-p.x,ty-p.y)<30*scale)continue;
+  x.fillStyle='#315f49';x.beginPath();x.arc(tx,ty,13*scale,0,Math.PI*2);x.fill();x.fillStyle='#4c8b65';x.beginPath();x.arc(tx-3*scale,ty-4*scale,9*scale,0,Math.PI*2);x.fill();}
+ x.font=`${24*scale}px sans-serif`;x.textAlign='center';x.textBaseline='middle';
+ for(const e of p.enemies){if(e.hp<=0)continue;x.fillText(e.emoji,e.x,e.y);
+  x.fillStyle='#42534b';x.fillRect(e.x-19*scale,e.y-22*scale,38*scale,5*scale);
+  x.fillStyle=e.boss?'#b33c50':'#58a66d';x.fillRect(e.x-19*scale,e.y-22*scale,38*scale*Math.max(0,e.hp/e.max),5*scale);}
+ x.fillText('🧝',p.x,p.y);
+ for(const sh of p.shots){x.globalAlpha=.8;x.fillStyle=sh.color;x.beginPath();x.arc(sh.tx,sh.ty,10*scale,0,Math.PI*2);x.fill();x.globalAlpha=1;}
+ if(p.won){x.fillStyle='#123b2ddd';x.fillRect(0,h*.36,w,h*.25);x.fillStyle='#ffe49a';x.font=`bold ${22*scale}px sans-serif`;x.fillText('⭐ PRIMERA ESTRELLA',w/2,h*.48);}
+ if(p.over){x.fillStyle='#321b25cc';x.fillRect(0,h*.36,w,h*.25);x.fillStyle='white';x.font=`bold ${22*scale}px sans-serif`;x.fillText('MISIÓN FALLIDA',w/2,h*.48);}
+}
+(function forestControls(){
+ function bind(){
+  const stick=document.getElementById('forestStick'),knob=document.getElementById('forestKnob');
+  if(!stick||stick.dataset.ready)return;stick.dataset.ready='1';
+  function move(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.32,len=Math.hypot(dx,dy)||1,m=Math.min(1,max/len);
+   forestMove={x:dx/len*m,y:dy/len*m};knob.style.transform=`translate(${forestMove.x*max}px,${forestMove.y*max}px)`;}
+  stick.addEventListener('pointerdown',e=>{e.preventDefault();forestPointer=e.pointerId;stick.setPointerCapture(e.pointerId);move(e);});
+  stick.addEventListener('pointermove',e=>{if(forestPointer===e.pointerId)move(e);});
+  function stop(e){if(forestPointer!==e.pointerId)return;forestPointer=null;forestMove={x:0,y:0};knob.style.transform='translate(0,0)';}
+  stick.addEventListener('pointerup',stop);stick.addEventListener('pointercancel',stop);
+ }
+ document.addEventListener('DOMContentLoaded',bind);setTimeout(bind,0);
+})();
+
+function showPage(id){if(id==='owner')loadPendingUsers();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='aventura')forestStart()}
 function renderRooms(){document.getElementById('roomGrid').innerHTML=rooms.map(r=>`<button class="room" onclick="openRoom('${r.id}')"><div class="room-cover">${r.icon}</div><div class="room-body"><b>${r.name}</b><small>${r.desc}</small></div></button>`).join('')}
 function renderChats(){document.getElementById('chatList').innerHTML=rooms.map(r=>`<div class="chat-row" data-search="${(r.name+' '+r.desc).toLowerCase()}" onclick="openRoom('${r.id}')"><div class="avatar">${r.icon}</div><div class="chat-info"><div class="chat-name">${r.name}</div><div class="preview">${r.desc}</div></div><span class="time">Sala</span></div>`).join('')}
 function filterChatList(q){document.querySelectorAll('.chat-row').forEach(x=>x.style.display=x.dataset.search.includes(q.toLowerCase())?'flex':'none')}
