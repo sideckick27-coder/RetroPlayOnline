@@ -185,8 +185,6 @@ body.krampus-mode.no-snow .snow{display:none}
   <button id="forestAdventureMode" class="secondary" style="flex:1" onclick="forestSetMode('adventure')">⭐ Aventura</button>
  </div>
  <p id="forestModeInfo" class="hint">Modo de prueba: las 20 habilidades están disponibles sin gastar puntos.</p>
- <b id="forestSkillTitle">⚡ Habilidades</b>
- <div id="forestSkills" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px"></div>
 </div>
 
  <div class="panel">
@@ -210,9 +208,24 @@ body.krampus-mode.no-snow .snow{display:none}
     <button class="primary" onclick="forestAttack('white')">🎄 Esfera</button>
    </div>
   </div>
-  <p id="forestMessage" class="notice" style="margin:12px 0 0">La misión comienza. ¡Encontrá a los tres guardianes!</p>
+  <b id="forestSkillTitle" style="display:block;margin-top:14px">⚡ Habilidades</b>
+<div id="forestSkills" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:9px"></div>
+<p id="forestMessage" class="notice" style="margin:12px 0 0">La misión comienza. ¡Encontrá a los tres guardianes!</p>
  </div>
+<div class="panel" id="forestSoundSettings">
+  <b>🔊 Sonido de la aventura</b>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px">
+    <label for="forestMusicToggle">🎵 Música de fondo</label>
+    <input id="forestMusicToggle" type="checkbox" checked onchange="forestSetMusic(this.checked)">
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px">
+    <label for="forestEffectsToggle">⚔️ Efectos de sonido</label>
+    <input id="forestEffectsToggle" type="checkbox" checked onchange="forestSetEffects(this.checked)">
+  </div>
+  <p class="hint" style="margin-bottom:0">Tus preferencias se guardarán en tu cuenta.</p>
+</div>
 </section>
+
 
 <section class="page" id="evento-global">
 <div class="krampus-hero">
@@ -367,6 +380,7 @@ async function checkAccountSession(){
  try{
   const data=await r.json();
   chatUsername=data.user.username;
+  await forestLoadPreferences();
   document.getElementById('authGate').style.display='none';
   const identity=document.getElementById('adminIdentity');
   if(identity)identity.textContent=data.user.username+(data.user.role==='admin'?' · Administrador':' · Miembro');
@@ -412,6 +426,7 @@ async function accountAction(action){
   localStorage.setItem('amigoverso_token',authToken);
   if(window.AmigoversoNative)window.AmigoversoNative.saveToken(authToken);
   chatUsername=data.user.username;
+  await forestLoadPreferences();
   document.getElementById('authGate').style.display='none';
   message.textContent='Sesión iniciada correctamente.';
   await updateKrampusPanel();
@@ -987,6 +1002,94 @@ function forestStart(){forestRenderLoadout();
  if(!forestState){const r=c.getBoundingClientRect();c.width=Math.max(320,Math.round(r.width*devicePixelRatio));c.height=Math.round(c.width*.75);forestReset();}
  if(!forestFrame){forestLast=0;forestFrame=requestAnimationFrame(forestLoop);}
 }
+
+let forestAudioContext=null,forestMusicTimer=null,forestMusicStep=0;
+let forestMusicEnabled=true,forestEffectsEnabled=true;
+let forestPreferencesLoaded=false;
+function forestAudio(){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return null;
+  if(!forestAudioContext)forestAudioContext=new AC();
+  if(forestAudioContext.state==='suspended')forestAudioContext.resume().catch(()=>{});
+  return forestAudioContext;
+}
+function forestTone(freq,duration,type='sine',volume=.07,delay=0){
+  if(!forestEffectsEnabled)return;
+  const a=forestAudio();if(!a)return;
+  const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+delay;
+  o.type=type;o.frequency.setValueAtTime(freq,t);
+  g.gain.setValueAtTime(.001,t);
+  g.gain.exponentialRampToValueAtTime(Math.max(.002,volume),t+.015);
+  g.gain.exponentialRampToValueAtTime(.001,t+duration);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+duration+.03);
+}
+function forestPlaySound(kind){
+  if(!forestEffectsEnabled)return;
+  const sounds={
+    red:[[190,.12,'triangle',.09],[110,.2,'sawtooth',.045]],
+    blue:[[520,.16,'sine',.07],[760,.2,'sine',.045]],
+    purple:[[330,.13,'triangle',.07],[490,.22,'sine',.055]],
+    white:[[660,.12,'sine',.07],[880,.25,'triangle',.045]],
+    hit:[[125,.12,'triangle',.09],[75,.16,'sine',.06]],
+    special:[[260,.16,'sawtooth',.07],[390,.18,'triangle',.07],[620,.25,'sine',.05]]
+  };
+  (sounds[kind]||sounds.hit).forEach((v,i)=>forestTone(v[0],v[1],v[2],v[3],i*.07));
+}
+function forestMusicStart(){
+  if(!forestMusicEnabled||forestMusicTimer)return;
+  const notes=[261.63,329.63,392,329.63,293.66,349.23,440,349.23];
+  forestMusicTimer=setInterval(()=>{
+    if(!forestMusicEnabled)return;
+    const a=forestAudio();if(!a)return;
+    const f=notes[forestMusicStep++%notes.length];
+    const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;
+    o.type='sine';o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.018,t+.12);
+    g.gain.linearRampToValueAtTime(.001,t+.65);
+    o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.7);
+  },700);
+}
+function forestMusicStop(){
+  if(forestMusicTimer){clearInterval(forestMusicTimer);forestMusicTimer=null;}
+}
+async function forestSavePreferences(){
+  if(!authToken)return;
+  try{
+    await fetch(API_SERVER+'/api/preferences',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+authToken,'Content-Type':'application/json'},
+      body:JSON.stringify({music_enabled:forestMusicEnabled,effects_enabled:forestEffectsEnabled})
+    });
+  }catch(e){console.warn('No se pudieron guardar las preferencias de sonido.',e);}
+}
+async function forestLoadPreferences(){
+  if(!authToken)return;
+  try{
+    const r=await fetch(API_SERVER+'/api/preferences',{headers:{'Authorization':'Bearer '+authToken}});
+    if(!r.ok)return;
+    const d=await r.json(),v=d.preferences;
+    if(!v)return;
+    forestMusicEnabled=v.music_enabled!==false;
+    forestEffectsEnabled=v.effects_enabled!==false;
+    forestPreferencesLoaded=true;
+    const m=document.getElementById('forestMusicToggle');
+    const e=document.getElementById('forestEffectsToggle');
+    if(m)m.checked=forestMusicEnabled;
+    if(e)e.checked=forestEffectsEnabled;
+    if(forestMusicEnabled)forestMusicStart();else forestMusicStop();
+  }catch(e){console.warn('No se pudieron cargar las preferencias de sonido.',e);}
+}
+function forestSetMusic(enabled){
+  forestMusicEnabled=!!enabled;
+  if(forestMusicEnabled){forestAudio();forestMusicStart();}else forestMusicStop();
+  forestSavePreferences();
+}
+function forestSetEffects(enabled){
+  forestEffectsEnabled=!!enabled;
+  if(forestEffectsEnabled)forestAudio();
+  forestSavePreferences();
+}
+
 function forestSetMessage(t){const e=document.getElementById('forestMessage');if(e)e.textContent=t;}
 function forestUpdateHUD(){
  if(!forestState)return;
@@ -1006,6 +1109,7 @@ function forestAttack(kind,skillOverride){
  if(Math.hypot(target.x-p.x,target.y-p.y)>range){
   forestSetMessage('Acercate un poco más para alcanzar al enemigo.');return;
  }
+ forestPlaySound(kind);
  p.shots.push({
   x:p.x,y:p.y,target,t:0,
   duration:kind==='blue'?.42:kind==='white'?.62:.52,
@@ -1052,6 +1156,7 @@ function forestApplySkillHit(p,sh,target){
   }
  }
 
+ forestPlaySound(area.includes(id)||chain.includes(id)||multi.includes(id)?'special':'hit');
  let defeated=0;
  for(let i=0;i<victims.length;i++){
   const e=victims[i];
@@ -1493,7 +1598,7 @@ function forestDraw(){
  document.addEventListener('DOMContentLoaded',bind);setTimeout(bind,0);
 })();
 
-function showPage(id){if(id==='owner')loadPendingUsers();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='aventura')forestStart()}
+function showPage(id){if(id==='owner')loadPendingUsers();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='aventura'){forestAudio();forestMusicStart();forestStart()}}
 function renderRooms(){document.getElementById('roomGrid').innerHTML=rooms.map(r=>`<button class="room" onclick="openRoom('${r.id}')"><div class="room-cover">${r.icon}</div><div class="room-body"><b>${r.name}</b><small>${r.desc}</small></div></button>`).join('')}
 function renderChats(){document.getElementById('chatList').innerHTML=rooms.map(r=>`<div class="chat-row" data-search="${(r.name+' '+r.desc).toLowerCase()}" onclick="openRoom('${r.id}')"><div class="avatar">${r.icon}</div><div class="chat-info"><div class="chat-name">${r.name}</div><div class="preview">${r.desc}</div></div><span class="time">Sala</span></div>`).join('')}
 function filterChatList(q){document.querySelectorAll('.chat-row').forEach(x=>x.style.display=x.dataset.search.includes(q.toLowerCase())?'flex':'none')}

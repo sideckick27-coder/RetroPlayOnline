@@ -580,6 +580,15 @@ wss.on("connection", ws => {
 
 async function startServer() {
   await auth.initAuth();
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS user_preferences (
+      user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      music_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+      effects_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  console.log("Preferencias de usuario preparadas");
   console.log("Sistema de cuentas preparado");
   await db.query(`
     ALTER TABLE chat_messages

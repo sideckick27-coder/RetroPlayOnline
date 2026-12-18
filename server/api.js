@@ -421,7 +421,40 @@ async function handleApi(req, res) {
       return send(res, 200, { message: "Sesión cerrada." });
     }
 
-    if (req.method === "GET" && path === "/api/me") {
+    if (path === "/api/preferences" && ["GET", "POST"].includes(req.method)) {
+    const user = await auth.authenticate(getToken(req));
+    if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+
+    if (req.method === "GET") {
+      const result = await db.query(
+        `INSERT INTO user_preferences (user_id)
+         VALUES ($1)
+         ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id
+         RETURNING music_enabled, effects_enabled`,
+        [user.id]
+      );
+      return send(res, 200, { preferences: result.rows[0] });
+    }
+
+    const body = await readBody(req);
+    if (typeof body.music_enabled !== "boolean" ||
+        typeof body.effects_enabled !== "boolean") {
+      return send(res, 400, { error: "Preferencias de sonido no válidas." });
+    }
+    const result = await db.query(
+      `INSERT INTO user_preferences (user_id, music_enabled, effects_enabled)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (user_id) DO UPDATE
+       SET music_enabled = EXCLUDED.music_enabled,
+           effects_enabled = EXCLUDED.effects_enabled,
+           updated_at = NOW()
+       RETURNING music_enabled, effects_enabled`,
+      [user.id, body.music_enabled, body.effects_enabled]
+    );
+    return send(res, 200, { preferences: result.rows[0] });
+  }
+
+  if (req.method === "GET" && path === "/api/me") {
       const user = await auth.authenticate(getToken(req));
       if (!user) return send(res, 401, { error: "Sesión inválida." });
       return send(res, 200, { user });
