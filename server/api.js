@@ -2,6 +2,7 @@ const auth = require("./auth");
 const db = require("./db");
 const fs = require("fs");
 const pathModule = require("path");
+const yauzl = require("yauzl");
 
 function send(res, status, data) {
   res.writeHead(status, {
@@ -47,6 +48,131 @@ async function readImageBody(req) {
   }
   if (!size) throw new Error("No se recibió ninguna imagen.");
   return Buffer.concat(chunks);
+}
+
+
+async function readStickerZipBody(req) {
+  const chunks = [];
+  let size = 0;
+  const maxSize = 20 * 1024 * 1024;
+
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > maxSize) {
+      throw new Error("El paquete ZIP supera el límite de 20 MB.");
+    }
+    chunks.push(chunk);
+  }
+
+  if (!size) throw new Error("No se recibió ningún paquete ZIP.");
+  return Buffer.concat(chunks);
+}
+
+
+function extractStickerZip(buffer) {
+  return new Promise((resolve, reject) => {
+    let zip = null;
+    let finished = false;
+    const images = [];
+    let fileCount = 0;
+    let totalSize = 0;
+
+    const fail = error => {
+      if (finished) return;
+      finished = true;
+      try { if (zip) zip.close(); } catch {}
+      reject(error);
+    };
+
+    yauzl.fromBuffer(buffer, {
+      lazyEntries: true,
+      validateEntrySizes: true,
+      strictFileNames: true
+    }, (error, openedZip) => {
+      if (error) return fail(new Error("El archivo ZIP está dañado o no es válido."));
+      zip = openedZip;
+
+      zip.on("error", fail);
+      zip.on("end", () => {
+        if (!finished) {
+          finished = true;
+          resolve(images);
+        }
+      });
+
+      zip.on("entry", entry => {
+        if (finished) return;
+
+        if (entry.fileName.endsWith("/")) {
+          zip.readEntry();
+          return;
+        }
+
+        fileCount++;
+        totalSize += Number(entry.uncompressedSize || 0);
+
+        if (fileCount > 150) {
+          return fail(new Error("El ZIP contiene demasiados archivos."));
+        }
+        if (totalSize > 20 * 1024 * 1024) {
+          return fail(new Error("El contenido descomprimido supera 20 MB."));
+        }
+
+        const ext = pathModule.extname(entry.fileName).toLowerCase();
+        if (![".jpg", ".jpeg", ".png", ".webp"].includes(ext)) {
+          zip.readEntry();
+          return;
+        }
+
+        if (Number(entry.uncompressedSize) > 2 * 1024 * 1024) {
+          return fail(new Error("Una imagen del paquete supera los 2 MB."));
+        }
+
+        zip.openReadStream(entry, (streamError, stream) => {
+          if (streamError) return fail(streamError);
+
+          const chunks = [];
+          let size = 0;
+
+          stream.on("data", chunk => {
+            size += chunk.length;
+            if (size > 2 * 1024 * 1024) {
+              stream.destroy(new Error("Una imagen supera los 2 MB."));
+              return;
+            }
+            chunks.push(chunk);
+          });
+
+          stream.on("error", fail);
+
+          stream.on("end", () => {
+            if (finished) return;
+
+            const image = Buffer.concat(chunks);
+            const detected = detectImageType(image);
+            const expected = {
+              ".jpg": "jpg",
+              ".jpeg": "jpg",
+              ".png": "png",
+              ".webp": "webp"
+            }[ext];
+
+            if (!detected || detected.ext !== expected) {
+              return fail(new Error("El ZIP contiene un archivo de imagen inválido."));
+            }
+            if (images.length >= 100) {
+              return fail(new Error("El paquete supera el máximo de 100 stickers."));
+            }
+            images.push({ buffer: image, mime: detected.mime, ext: detected.ext });
+
+            zip.readEntry();
+          });
+        });
+      });
+
+      zip.readEntry();
+    });
+  });
 }
 
 function detectImageType(buffer) {
@@ -135,6 +261,90 @@ async function handleApi(req, res) {
   if (!path.startsWith("/api/")) return false;
 
   try {
+
+
+    if (req.method === "POST" && path === "/api/stickers/import-zip") {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) {
+        return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      }
+
+      const archive = await readStickerZipBody(req);
+      const images = await extractStickerZip(archive);
+
+      if (!images.length) {
+        return send(res, 400, {
+          error: "El ZIP no contiene imágenes JPG, PNG o WebP compatibles."
+        });
+      }
+
+      const baseUrl = process.env.SUPABASE_URL;
+      const secret = process.env.SUPABASE_SECRET_KEY;
+      if (!baseUrl || !secret) {
+        return send(res, 503, { error: "El almacenamiento no está configurado." });
+      }
+
+      const crypto = require("crypto");
+      let imported = 0;
+      let duplicates = 0;
+      let failed = 0;
+
+      for (const image of images) {
+        const contentHash = crypto.createHash("sha256").update(image.buffer).digest("hex");
+        const objectPath = `${user.id}/${crypto.randomUUID()}.${image.ext}`;
+        const storageUrl = `${baseUrl.replace(/\/$/, "")}/storage/v1/object/Amigoverso-media/${objectPath.split("/").map(encodeURIComponent).join("/")}`;
+
+        try {
+          const existingSticker = await db.query(
+            "SELECT id FROM user_stickers WHERE user_id = $1 AND content_hash = $2",
+            [user.id, contentHash]
+          );
+          if (existingSticker.rows.length) {
+            duplicates++;
+            continue;
+          }
+
+          const response = await fetch(storageUrl, {
+            method: "POST",
+            headers: {
+              apikey: secret,
+              Authorization: `Bearer ${secret}`,
+              "Content-Type": image.mime,
+              "x-upsert": "false"
+            },
+            body: image.buffer
+          });
+
+          if (!response.ok) {
+            failed++;
+            console.error("No se pudo subir un sticker importado:", response.status);
+            continue;
+          }
+
+          const saved = await db.query(
+            `INSERT INTO user_stickers (user_id, media_path, media_mime, content_hash)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (user_id, content_hash)
+             WHERE content_hash IS NOT NULL DO NOTHING
+             RETURNING id`,
+            [user.id, objectPath, image.mime, contentHash]
+          );
+
+          if (saved.rows.length) imported++;
+          else duplicates++;
+        } catch (error) {
+          failed++;
+          console.error("Error importando un sticker:", error.message);
+        }
+      }
+
+      return send(res, 200, {
+        message: "Importación del paquete finalizada.",
+        imported,
+        duplicates,
+        failed
+      });
+    }
 
     if (req.method === "POST" && path === "/api/media/upload") {
       const user = await auth.authenticate(getToken(req));

@@ -626,6 +626,8 @@ async function startServer() {
     )
   `);
   console.log("Colección personal de stickers preparada");
+  await db.query("ALTER TABLE user_stickers ADD COLUMN IF NOT EXISTS content_hash TEXT");
+  await db.query("CREATE UNIQUE INDEX IF NOT EXISTS user_stickers_user_content_hash_idx ON user_stickers (user_id, content_hash) WHERE content_hash IS NOT NULL");
   await db.query("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS media_kind VARCHAR(20) DEFAULT 'image'");
   console.log("Tipo de contenido multimedia preparado");
   console.log("Sistema de reacciones preparado");

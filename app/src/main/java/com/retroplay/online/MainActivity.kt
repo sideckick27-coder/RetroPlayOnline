@@ -64,9 +64,31 @@ class MainActivity : Activity() {
                 filePathCallback?.onReceiveValue(null)
                 filePathCallback = callback
 
+                val requestedTypes = params?.acceptTypes
+                    ?.flatMap { it.split(",") }
+                    ?.mapNotNull { raw ->
+                        when (raw.trim().lowercase()) {
+                            ".zip", "zip" -> "application/zip"
+                            "application/zip" -> "application/zip"
+                            "application/x-zip-compressed" -> "application/x-zip-compressed"
+                            "image/jpeg", "image/png", "image/webp", "image/*" -> raw.trim().lowercase()
+                            else -> null
+                        }
+                    }
+                    ?.distinct()
+                    .orEmpty()
+
+                val mimeTypes = requestedTypes.ifEmpty {
+                    listOf("image/*", "application/zip", "application/x-zip-compressed")
+                }
+
                 val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "image/*"
+                    type = if (mimeTypes.size == 1) mimeTypes.first() else "*/*"
+                    if (mimeTypes.size > 1) {
+                        putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes.toTypedArray())
+                    }
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                 }
 
                 return try {
@@ -425,7 +447,12 @@ MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZfhCuBxAVmbwL7RY4Lh9EXEONwpw
 
         if (requestCode == fileChooserRequestCode) {
             val result = if (resultCode == RESULT_OK) {
-                data?.data?.let { arrayOf(it) }
+                val clip = data?.clipData
+                if (clip != null) {
+                    Array(clip.itemCount) { index -> clip.getItemAt(index).uri }
+                } else {
+                    data?.data?.let { arrayOf(it) }
+                }
             } else {
                 null
             }

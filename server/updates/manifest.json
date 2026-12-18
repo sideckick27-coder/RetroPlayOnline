@@ -1,8 +1,8 @@
 {
-  "version": "0.8.0",
-  "versionCode": 8,
+  "version": "0.9.0",
+  "versionCode": 9,
   "archivo": "amigoverso.html",
-  "sha256": "1541b003e6ce58846ba3e61c59c8f228008f5454b96c0ff47419251129febbd9",
+  "sha256": "611cdfc309c9f8b6c64377031d3c66449e30af723202eda63b255e2b7be4de90",
   "obligatoria": false,
-  "mensaje": "Nuevo editor de imágenes: recortar, girar, dibujar, agregar texto y quitar el fondo."
+  "mensaje": "Nueva importación de stickers desde imágenes y paquetes ZIP, con detección de duplicados."
 }

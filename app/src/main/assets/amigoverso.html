@@ -114,7 +114,12 @@ body.krampus-mode.no-snow .snow{display:none}
 <div class="panel" id="chatList"></div>
 <div class="notice">💬 Las conversaciones de Amigoverso están conectadas. Elegí una sala y conversá con la comunidad.</div>
 </div>
-<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div></div><button class="secondary" onclick="clearChatConversation()">⋮ Borrar</button></div><div class="messages" id="messages"></div><div id="stickerPanel" style="display:none;padding:12px;background:rgba(120,150,190,.12);border-radius:12px;margin:8px 10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🎨 Mis stickers</b><button type="button" class="secondary" onclick="closeStickerPanel()">Cerrar</button></div><button type="button" class="secondary" style="margin:10px 0" onclick="document.getElementById('stickerInput').click()">＋ Crear sticker desde galería</button><input id="stickerInput" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadStickerImage(this)"><div id="stickerCollection" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div></div><div id="replyPreview" style="display:none;padding:9px 12px;background:rgba(120,150,190,.15);border-left:3px solid #8b9ee8;border-radius:8px;margin:6px 10px"></div><div class="compose">
+<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div></div><button class="secondary" onclick="clearChatConversation()">⋮ Borrar</button></div><div class="messages" id="messages"></div><div id="stickerPanel" style="display:none;padding:12px;background:rgba(120,150,190,.12);border-radius:12px;margin:8px 10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🎨 Mis stickers</b><button type="button" class="secondary" onclick="closeStickerPanel()">Cerrar</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+<button type="button" class="secondary" onclick="document.getElementById('stickerInput').click()">🖼️ Importar imágenes</button>
+<button type="button" class="secondary" onclick="document.getElementById('stickerZipInput').click()">📦 Importar paquete ZIP</button>
+</div>
+<input id="stickerInput" type="file" accept="image/jpeg,image/png,image/webp" multiple style="display:none" onchange="uploadStickerImage(this)">
+<input id="stickerZipInput" type="file" accept=".zip,application/zip,application/x-zip-compressed" style="display:none" onchange="uploadStickerZip(this)"><div id="stickerCollection" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div></div><div id="replyPreview" style="display:none;padding:9px 12px;background:rgba(120,150,190,.15);border-left:3px solid #8b9ee8;border-radius:8px;margin:6px 10px"></div><div class="compose">
 <input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()">
 <button class="send" type="button" title="Adjuntar imagen" onclick="document.getElementById('imageInput').click()">📎</button>
 <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadChatImage(this)">
@@ -1155,45 +1160,86 @@ async function uploadChatImage(input){
 }
 
 async function uploadStickerImage(input){
- const file=input.files&&input.files[0];
- if(!file)return;
+ const files=Array.from(input.files||[]);
+ if(!files.length)return;
+ if(!authToken){
+  alert('Iniciá sesión para importar stickers.');
+  input.value='';
+  return;
+ }
+ const validTypes=['image/jpeg','image/png','image/webp'];
+ const invalid=files.find(f=>!validTypes.includes(f.type)||f.size>2*1024*1024);
+ if(invalid){
+  alert('El archivo "'+invalid.name+'" no es JPG, PNG o WebP válido, o supera los 2 MB. No se importó el paquete.');
+  input.value='';
+  return;
+ }
+ let savedCount=0;
+ let errors=[];
  try{
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type))
-   throw new Error('Elegí una imagen JPG, PNG o WebP.');
-  if(file.size>2*1024*1024)
-   throw new Error('La imagen no puede superar los 2 MB.');
-  if(!authToken)throw new Error('Iniciá sesión para crear stickers.');
-
-  const response=await fetch(API_SERVER+'/api/media/upload',{
-   method:'POST',
-   headers:{
-    'Authorization':'Bearer '+authToken,
-    'Content-Type':file.type
-   },
-   body:file
-  });
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||'No se pudo subir la imagen.');
-  if(!data.path)throw new Error('El servidor no devolvió la ruta de la imagen.');
-
-  const saved=await fetch(API_SERVER+'/api/stickers',{
-   method:'POST',
-   headers:{
-    'Authorization':'Bearer '+authToken,
-    'Content-Type':'application/json'
-   },
-   body:JSON.stringify({mediaPath:data.path})
-  });
-  const result=await saved.json();
-  if(!saved.ok)throw new Error(result.error||'No se pudo guardar el sticker.');
-
-  alert('🎨 ¡Sticker guardado en tu colección!');
+  for(const file of files){
+   try{
+    const response=await fetch(API_SERVER+'/api/media/upload',{
+     method:'POST',
+     headers:{
+      'Authorization':'Bearer '+authToken,
+      'Content-Type':file.type
+     },
+     body:file
+    });
+    const data=await response.json();
+    if(!response.ok||!data.path)throw new Error(data.error||'No se pudo subir '+file.name+'.');
+    const saved=await fetch(API_SERVER+'/api/stickers',{
+     method:'POST',
+     headers:{
+      'Authorization':'Bearer '+authToken,
+      'Content-Type':'application/json'
+     },
+     body:JSON.stringify({mediaPath:data.path})
+    });
+    const result=await saved.json();
+    if(!saved.ok)throw new Error(result.error||'No se pudo guardar '+file.name+'.');
+    savedCount++;
+   }catch(error){
+    errors.push(file.name+': '+(error.message||'error desconocido'));
+   }
+  }
   await loadMyStickers();
- }catch(e){
-  alert(e.message||'Error al crear el sticker.');
+  let message='🎨 Se importaron '+savedCount+' de '+files.length+' stickers.';
+  if(errors.length)message+='\n\nNo se pudieron importar:\n'+errors.slice(0,5).join('\n');
+  alert(message);
+ }catch(error){
+  alert(error.message||'No se pudieron importar los stickers.');
  }finally{
   input.value='';
  }
+}
+
+async function uploadStickerZip(input){
+  const file=(input.files||[])[0];
+  if(!file)return;
+  try{
+    if(!authToken)throw new Error('Iniciá sesión para importar stickers.');
+    if(file.size>20*1024*1024)throw new Error('El paquete ZIP no puede superar los 20 MB.');
+    if(!/\.zip$/i.test(file.name))throw new Error('Seleccioná un archivo ZIP.');
+    const response=await fetch(API_SERVER+'/api/stickers/import-zip',{
+      method:'POST',
+      headers:{
+        'Authorization':'Bearer '+authToken,
+        'Content-Type':'application/zip'
+      },
+      body:file
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'No se pudo importar el paquete.');
+    await loadMyStickers();
+    alert('📦 Importación terminada.\\n\\nImportados: '+data.imported+
+      '\\nDuplicados: '+data.duplicates+'\\nErrores: '+data.failed);
+  }catch(error){
+    alert(error.message||'No se pudo importar el paquete ZIP.');
+  }finally{
+    input.value='';
+  }
 }
 
 function sendMessage(){
