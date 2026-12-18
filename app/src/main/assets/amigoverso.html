@@ -804,7 +804,7 @@ const forestKinds={
 };
 function forestReset(){
  const canvas=document.getElementById('forestCanvas'); if(!canvas)return;
- forestState={x:canvas.width/2,y:canvas.height*.72,life:100,score:0,shots:[],won:false,over:false,
+ forestState={x:canvas.width/2,y:canvas.height*.72,life:100,score:0,shots:[],particles:[],rings:[],won:false,over:false,
  enemies:[
   {x:canvas.width*.25,y:canvas.height*.3,hp:70,max:70,boss:false,emoji:'👾',speed:25},
   {x:canvas.width*.72,y:canvas.height*.32,hp:70,max:70,boss:false,emoji:'🧟',speed:27},
@@ -828,35 +828,102 @@ function forestUpdateHUD(){
 }
 function forestAttack(kind){
  if(!forestState||forestState.over||forestState.won)return;
- const k=forestKinds[kind]; if(!k)return;
- const p=forestState, alive=p.enemies.filter(e=>e.hp>0);
+ const k=forestKinds[kind];if(!k)return;
+ const p=forestState,alive=p.enemies.filter(e=>e.hp>0);
  if(!alive.length)return;
- let target=alive.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
- const d=Math.hypot(target.x-p.x,target.y-p.y);
- if(d>Math.min(p.canvasWidth||420, p.canvasHeight||315)*.48){forestSetMessage('Acercate un poco más para alcanzar al enemigo.');return;}
- target.hp-=k.damage;
- p.shots.push({x:p.x,y:p.y,tx:target.x,ty:target.y,color:k.color,t:0});
- if(target.hp<=0){p.score++;forestSetMessage(target.boss?'¡Derrotaste al guardián de hielo!':'¡Enemigo derrotado!');}
- else forestSetMessage('¡Ataque acertado! El enemigo perdió energía.');
- if(p.score===3){p.won=true;forestSetMessage('⭐ ¡Encontraste la primera estrella de Navidad!');}
- forestUpdateHUD();
+ const target=alive.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+ const c=document.getElementById('forestCanvas');
+ const range=Math.min(c.width,c.height)*.48;
+ if(Math.hypot(target.x-p.x,target.y-p.y)>range){
+  forestSetMessage('Acercate un poco más para alcanzar al enemigo.');return;
+ }
+ p.shots.push({
+  x:p.x,y:p.y,target,t:0,
+  duration:kind==='blue'?.42:kind==='white'?.62:.52,
+  color:k.color,kind,damage:k.damage
+ });
+ forestSetMessage(kind==='blue'?'¡RAYO DE ENERGÍA!':kind==='red'?'¡GALLETAS EXPLOSIVAS!':kind==='purple'?'¡BASTÓN MÁGICO!':'¡ESFERA NAVIDEÑA!');
+}
+function forestBurst(p,a,b,color,big){
+ p.particles=p.particles||[];p.rings=p.rings||[];
+ p.rings.push({x:a,y:b,life:.42,max:.42,color,big:!!big});
+ const count=big?42:25;
+ for(let i=0;i<count;i++){
+  const angle=Math.random()*Math.PI*2,speed=(big?65:42)+Math.random()*(big?190:115);
+  p.particles.push({
+   x:a,y:b,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
+   life:.35+Math.random()*.55,max:.9,size:2+Math.random()*5,color
+  });
+ }
+}
+function forestUpdateEffects(p,dt){
+ p.particles=p.particles||[];
+ for(let i=p.shots.length-1;i>=0;i--){
+  const sh=p.shots[i];
+  sh.t=Math.min(1,sh.t+dt/sh.duration);
+  if(sh.t>=1){
+   const e=sh.target;
+   if(e&&e.hp>0){
+    e.hp=Math.max(0,e.hp-sh.damage);
+      const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy)||1;
+      e.kx=(e.kx||0)+(dx/d)*(e.boss?250:210);
+      e.ky=(e.ky||0)+(dy/d)*(e.boss?250:210);
+    forestBurst(p,e.x,e.y,sh.color,e.boss);
+    if(e.hp<=0){
+     p.score++;
+     forestSetMessage(e.boss?'¡Derrotaste al guardián de hielo!':'¡Enemigo derrotado!');
+    }else forestSetMessage('¡Impacto! ¡Explosión de energía!');
+    if(p.score===3){
+     p.won=true;
+     forestSetMessage('⭐ ¡Encontraste la primera estrella de Navidad!');
+    }
+    forestUpdateHUD();
+   }else forestBurst(p,sh.target.x,sh.target.y,sh.color,false);
+   p.shots.splice(i,1);
+  }
+ }
+ p.rings=p.rings||[];
+ for(let i=p.rings.length-1;i>=0;i--){p.rings[i].life-=dt;if(p.rings[i].life<=0)p.rings.splice(i,1);}
+ for(let i=p.particles.length-1;i>=0;i--){
+  const q=p.particles[i];
+  q.x+=q.vx*dt;q.y+=q.vy*dt;
+  q.vx*=Math.max(0,1-dt*2);q.vy*=Math.max(0,1-dt*2);
+  q.life-=dt;
+  if(q.life<=0)p.particles.splice(i,1);
+ }
 }
 function forestLoop(t){
  if(!document.getElementById('aventura')?.classList.contains('active')){forestFrame=0;return;}
- const p=forestState,c=document.getElementById('forestCanvas');if(!p||!c){forestFrame=0;return;}
- const dt=Math.min(.04,(t-(forestLast||t))/1000);forestLast=t;
+ const p=forestState,c=document.getElementById('forestCanvas');
+ if(!p||!c){forestFrame=0;return;}
+ const dt=Math.min(.04,(t-(forestLast||t))/1000);
+ forestLast=t;
  if(!p.over&&!p.won){
   const speed=190;
   p.x=Math.max(18,Math.min(c.width-18,p.x+forestMove.x*speed*dt*devicePixelRatio));
   p.y=Math.max(18,Math.min(c.height-18,p.y+forestMove.y*speed*dt*devicePixelRatio));
-  for(const e of p.enemies){if(e.hp<=0)continue;const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
-   if(d< c.width*.48){e.x+=dx/d*e.speed*dt*devicePixelRatio;e.y+=dy/d*e.speed*dt*devicePixelRatio;
-    if(d<22*devicePixelRatio){p.life-=10*dt;}}
+  for(const e of p.enemies){
+   if(e.hp<=0)continue;
+   const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
+   if(d<c.width*.48){
+    e.x+=dx/d*e.speed*dt*devicePixelRatio;
+    e.y+=dy/d*e.speed*dt*devicePixelRatio;
+   }
+   e.x+=(e.kx||0)*dt*devicePixelRatio;
+   e.y+=(e.ky||0)*dt*devicePixelRatio;
+   e.kx=(e.kx||0)*Math.max(0,1-dt*5);
+   e.ky=(e.ky||0)*Math.max(0,1-dt*5);
+   if(d<22*devicePixelRatio)p.life-=10*dt;
   }
-  if(p.life<=0){p.life=0;p.over=true;forestSetMessage('Te quedaste sin energía. Reiniciá la misión para volver a intentarlo.');}
+  forestUpdateEffects(p,dt);
+  if(p.life<=0){
+   p.life=0;p.over=true;
+   forestSetMessage('Te quedaste sin energía. Reiniciá la misión para volver a intentarlo.');
+  }
   forestUpdateHUD();
  }
- forestDraw();forestFrame=requestAnimationFrame(forestLoop);
+ forestDraw();
+ forestFrame=requestAnimationFrame(forestLoop);
 }
 function forestDraw(){
  const c=document.getElementById('forestCanvas'),p=forestState;
@@ -978,10 +1045,42 @@ function forestDraw(){
  for(const e of p.enemies){if(e.hp>0)enemy(e);}
  hero(p.x/S,p.y/S);
 
- // Efectos de ataque
+ // Poderes animados y explosiones
  for(const sh of p.shots){
-  x.globalAlpha=.8;x.fillStyle=sh.color;
-  x.fillRect(sh.tx/S-5,sh.ty/S-5,10,10);x.globalAlpha=1;
+  const a=sh.x/S,b=sh.y/S,e=sh.target;
+  if(!e)continue;
+  const tx=e.x/S,ty=e.y/S,progress=sh.t;
+  const ex=a+(tx-a)*progress,ey=b+(ty-b)*progress;
+  if(sh.kind==='blue'){
+   x.save();x.globalAlpha=.45+.45*Math.sin(progress*35);
+   x.shadowColor='#38dfff';x.shadowBlur=22;
+   x.strokeStyle='#65eaff';x.lineWidth=13;
+   x.beginPath();x.moveTo(a,b);x.lineTo(ex,ey);x.stroke();
+   x.strokeStyle='#ffffff';x.lineWidth=4;
+   x.beginPath();x.moveTo(a,b);x.lineTo(ex,ey);x.stroke();
+   x.restore();
+  }else{
+   x.save();x.shadowColor=sh.color;x.shadowBlur=18;
+   const radius=sh.kind==='white'?9:7;
+   x.fillStyle=sh.color;x.beginPath();
+   x.arc(ex,ey,radius+Math.sin(progress*25)*2,0,Math.PI*2);x.fill();
+   x.fillStyle='#fff';x.beginPath();x.arc(ex,ey,3,0,Math.PI*2);x.fill();
+   x.restore();
+  }
+ }
+ for(const q of (p.particles||[])){
+  x.save();x.globalAlpha=Math.max(0,q.life/q.max);
+  x.fillStyle=q.color;x.shadowColor=q.color;x.shadowBlur=9;
+  x.fillRect(q.x/S-q.size/2,q.y/S-q.size/2,q.size,q.size);
+  x.restore();
+ }
+ for(const r of (p.rings||[])){
+  const progress=1-r.life/r.max;
+  x.save();x.globalAlpha=Math.max(0,r.life/r.max);
+  x.strokeStyle=r.color;x.shadowColor=r.color;x.shadowBlur=16;
+  x.lineWidth=r.big?5:3;x.beginPath();
+  x.arc(r.x/S,r.y/S,progress*(r.big?48:34),0,Math.PI*2);x.stroke();
+  x.restore();
  }
  x.setTransform(1,0,0,1,0,0);
 
