@@ -859,21 +859,138 @@ function forestLoop(t){
  forestDraw();forestFrame=requestAnimationFrame(forestLoop);
 }
 function forestDraw(){
- const c=document.getElementById('forestCanvas'),p=forestState;if(!c||!p)return;
- const x=c.getContext('2d'),w=c.width,h=c.height,scale=devicePixelRatio;
- x.clearRect(0,0,w,h);
- const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#dceef0');g.addColorStop(1,'#b8d4c9');x.fillStyle=g;x.fillRect(0,0,w,h);
- x.fillStyle='#ffffff55';for(let i=0;i<90;i++){let sx=(i*97%w),sy=(i*53%h);x.beginPath();x.arc(sx,sy,2*scale,0,Math.PI*2);x.fill();}
- for(let i=0;i<24;i++){let tx=(i*137+25)%w,ty=(i*83+12)%h;if(Math.hypot(tx-p.x,ty-p.y)<30*scale)continue;
-  x.fillStyle='#315f49';x.beginPath();x.arc(tx,ty,13*scale,0,Math.PI*2);x.fill();x.fillStyle='#4c8b65';x.beginPath();x.arc(tx-3*scale,ty-4*scale,9*scale,0,Math.PI*2);x.fill();}
- x.font=`${24*scale}px sans-serif`;x.textAlign='center';x.textBaseline='middle';
- for(const e of p.enemies){if(e.hp<=0)continue;x.fillText(e.emoji,e.x,e.y);
-  x.fillStyle='#42534b';x.fillRect(e.x-19*scale,e.y-22*scale,38*scale,5*scale);
-  x.fillStyle=e.boss?'#b33c50':'#58a66d';x.fillRect(e.x-19*scale,e.y-22*scale,38*scale*Math.max(0,e.hp/e.max),5*scale);}
- x.fillText('🧝',p.x,p.y);
- for(const sh of p.shots){x.globalAlpha=.8;x.fillStyle=sh.color;x.beginPath();x.arc(sh.tx,sh.ty,10*scale,0,Math.PI*2);x.fill();x.globalAlpha=1;}
- if(p.won){x.fillStyle='#123b2ddd';x.fillRect(0,h*.36,w,h*.25);x.fillStyle='#ffe49a';x.font=`bold ${22*scale}px sans-serif`;x.fillText('⭐ PRIMERA ESTRELLA',w/2,h*.48);}
- if(p.over){x.fillStyle='#321b25cc';x.fillRect(0,h*.36,w,h*.25);x.fillStyle='white';x.font=`bold ${22*scale}px sans-serif`;x.fillText('MISIÓN FALLIDA',w/2,h*.48);}
+ const c=document.getElementById('forestCanvas'),p=forestState;
+ if(!c||!p)return;
+ const x=c.getContext('2d'),w=c.width,h=c.height,S=w/420;
+ x.setTransform(S,0,0,S,0,0);
+ x.imageSmoothingEnabled=false;
+ x.clearRect(0,0,420,315);
+
+ // Nieve y cielo invernal
+ const bg=x.createLinearGradient(0,0,420,315);
+ bg.addColorStop(0,'#b9e4f3');bg.addColorStop(1,'#e8f5fa');
+ x.fillStyle=bg;x.fillRect(0,0,420,315);
+
+ // Río congelado
+ x.fillStyle='#65bce4';
+ x.beginPath();x.moveTo(420,65);x.lineTo(420,245);
+ x.lineTo(390,252);x.lineTo(365,230);x.lineTo(380,195);
+ x.lineTo(355,165);x.lineTo(380,125);x.lineTo(365,95);x.closePath();x.fill();
+ x.strokeStyle='#d9f8ff';x.lineWidth=5;x.stroke();
+
+ // Sendero
+ x.fillStyle='#d4e7ef';
+ x.beginPath();x.moveTo(0,185);x.lineTo(95,160);x.lineTo(180,185);
+ x.lineTo(275,150);x.lineTo(360,170);x.lineTo(420,155);
+ x.lineTo(420,205);x.lineTo(330,215);x.lineTo(250,195);
+ x.lineTo(155,230);x.lineTo(70,210);x.lineTo(0,230);x.closePath();x.fill();
+
+ // Cabaña
+ x.fillStyle='#79503b';x.fillRect(35,55,105,68);
+ x.fillStyle='#a96d48';x.fillRect(42,65,91,56);
+ x.fillStyle='#4a2d2c';
+ x.beginPath();x.moveTo(25,68);x.lineTo(85,18);x.lineTo(150,68);x.lineTo(140,77);x.lineTo(85,36);x.lineTo(35,78);x.closePath();x.fill();
+ x.fillStyle='#fff';x.beginPath();x.moveTo(25,68);x.lineTo(85,18);x.lineTo(150,68);x.lineTo(138,65);x.lineTo(85,30);x.lineTo(38,72);x.closePath();x.fill();
+ x.fillStyle='#ffd36e';x.fillRect(49,82,18,19);x.fillRect(105,82,18,19);
+ x.fillStyle='#58382f';x.fillRect(79,88,22,35);
+ x.fillStyle='#d8f5ff';x.fillRect(83,92,14,13);
+
+ // Árboles pixelados
+ function tree(a,b,z){
+  x.fillStyle='#704c36';x.fillRect(a-3*z,b+12*z,7*z,16*z);
+  for(let k=0;k<3;k++){
+   let yy=b-k*11*z;
+   x.fillStyle='#164b48';
+   x.beginPath();x.moveTo(a,yy-17*z);x.lineTo(a-17*z,yy+9*z);x.lineTo(a+17*z,yy+9*z);x.closePath();x.fill();
+   x.fillStyle='#24746a';
+   x.beginPath();x.moveTo(a,yy-13*z);x.lineTo(a-11*z,yy+6*z);x.lineTo(a+11*z,yy+6*z);x.closePath();x.fill();
+   x.fillStyle='#f4fcff';
+   x.beginPath();x.moveTo(a,yy-17*z);x.lineTo(a-12*z,yy+1*z);x.lineTo(a-5*z,yy-1*z);x.lineTo(a+3*z,yy+2*z);x.closePath();x.fill();
+  }
+ }
+ [[15,35,1],[180,35,.9],[230,25,1.1],[315,35,1.1],[405,45,1],[20,270,.9],[370,275,1],[285,285,.8],[145,280,.8]].forEach(v=>tree(...v));
+
+ // Rocas, flores y cristales
+ for(const [a,b] of [[170,145],[300,245],[55,245],[250,100]]){
+  x.fillStyle='#91aebb';x.fillRect(a,b,15,8);x.fillStyle='#eafaff';x.fillRect(a+3,b-3,9,5);
+ }
+ function crystal(a,b){
+  x.fillStyle='#35bde9';x.beginPath();x.moveTo(a,b+18);x.lineTo(a+4,b);x.lineTo(a+12,b-7);x.lineTo(a+19,b+18);x.closePath();x.fill();
+  x.fillStyle='#baf5ff';x.fillRect(a+6,b+1,3,12);
+ }
+ crystal(20,220);crystal(340,75);
+
+ // Flores
+ for(const [a,b] of [[155,135],[180,145],[320,115],[80,250]]){
+  x.fillStyle='#348c57';x.fillRect(a+4,b+5,3,12);
+  x.fillStyle='#f5a6d5';x.fillRect(a,b,5,5);x.fillRect(a+8,b,5,5);
+  x.fillStyle='#ffe58a';x.fillRect(a+4,b+3,5,5);
+ }
+
+ // Personaje: aventurero original pixel art
+ function hero(a,b){
+  x.fillStyle='#91a7b6';x.fillRect(a-10,b+13,21,5);
+  // mochila
+  x.fillStyle='#68432e';x.fillRect(a-11,b-5,8,15);
+  x.fillStyle='#bd7942';x.fillRect(a-10,b-4,6,10);
+  // piernas y botas
+  x.fillStyle='#263b59';x.fillRect(a-7,b+7,6,10);x.fillRect(a+2,b+7,6,10);
+  x.fillStyle='#382b35';x.fillRect(a-9,b+15,9,4);x.fillRect(a+1,b+15,9,4);
+  // chaqueta roja
+  x.fillStyle='#b92f36';x.fillRect(a-9,b-5,19,15);
+  x.fillStyle='#ed5548';x.fillRect(a-6,b-5,12,11);
+  x.fillStyle='#f6d7a5';x.fillRect(a-1,b-3,3,8);
+  // brazos
+  x.fillStyle='#e9a36f';x.fillRect(a-13,b-3,5,10);x.fillRect(a+9,b-3,5,10);
+  // cara
+  x.fillStyle='#f0b783';x.fillRect(a-7,b-17,15,13);
+  x.fillStyle='#4a2b24';x.fillRect(a-8,b-20,16,6);
+  x.fillRect(a-9,b-16,4,7);x.fillRect(a+5,b-16,4,5);
+  x.fillStyle='#352b2b';x.fillRect(a-4,b-12,2,3);x.fillRect(a+3,b-12,2,3);
+  x.fillStyle='#fff';x.fillRect(a-4,b-12,1,1);x.fillRect(a+3,b-12,1,1);
+ }
+
+ // Enemigos originales pixel art
+ function enemy(e){
+  const a=e.x/S,b=e.y/S;
+  x.fillStyle='#829eae';x.fillRect(a-17,b+12,34,5);
+  if(e.boss){
+   x.fillStyle='#397cb5';x.fillRect(a-20,b-10,40,23);
+   x.fillStyle='#8bdcf4';x.fillRect(a-15,b-19,30,16);
+   x.fillStyle='#d8f8ff';x.fillRect(a-10,b-24,20,9);
+   x.fillStyle='#4ca5dc';x.fillRect(a-25,b-8,9,17);x.fillRect(a+16,b-8,9,17);
+   x.fillStyle='#a8edff';x.fillRect(a-17,b-28,7,10);x.fillRect(a+10,b-28,7,10);
+   x.fillStyle='#e7fbff';x.fillRect(a-23,b+8,10,8);x.fillRect(a+13,b+8,10,8);
+   x.fillStyle='#e34b59';x.fillRect(a-9,b-13,5,4);x.fillRect(a+5,b-13,5,4);
+   x.fillStyle='#183d65';x.fillRect(a-5,b-3,10,3);
+  }else{
+   x.fillStyle='#586c9a';x.fillRect(a-13,b-10,26,22);
+   x.fillStyle='#8badd2';x.fillRect(a-10,b-17,20,12);
+   x.fillStyle='#35496d';x.fillRect(a-16,b-6,6,16);x.fillRect(a+10,b-6,6,16);
+   x.fillStyle='#e5f5ff';x.fillRect(a-7,b-13,4,4);x.fillRect(a+4,b-13,4,4);
+   x.fillStyle='#293a55';x.fillRect(a-5,b-3,10,3);
+   x.fillStyle='#dcefff';x.fillRect(a-10,b+10,8,5);x.fillRect(a+3,b+10,8,5);
+  }
+  x.fillStyle='#31475a';x.fillRect(a-19,b-27,38,4);
+  x.fillStyle=e.boss?'#c43e5b':'#4cae72';
+  x.fillRect(a-19,b-27,38*Math.max(0,e.hp/e.max),4);
+ }
+ for(const e of p.enemies){if(e.hp>0)enemy(e);}
+ hero(p.x/S,p.y/S);
+
+ // Efectos de ataque
+ for(const sh of p.shots){
+  x.globalAlpha=.8;x.fillStyle=sh.color;
+  x.fillRect(sh.tx/S-5,sh.ty/S-5,10,10);x.globalAlpha=1;
+ }
+ x.setTransform(1,0,0,1,0,0);
+
+ if(p.won||p.over){
+  x.fillStyle='#102c4ddd';x.fillRect(0,h*.36,w,h*.25);
+  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+  x.font='bold '+Math.round(22*S)+'px sans-serif';
+  x.fillText(p.won?'⭐ ¡PRIMERA ESTRELLA!':'MISIÓN FALLIDA',w/2,h*.49);
+ }
 }
 (function forestControls(){
  function bind(){
