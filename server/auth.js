@@ -38,7 +38,7 @@ async function initAuth() {
     UPDATE users
     SET role = 'owner'
     WHERE username_normalized = 'nahuel'
-      AND role = 'admin'
+      AND role <> 'owner'
       AND NOT EXISTS (SELECT 1 FROM users WHERE role = 'owner');
 
     CREATE UNIQUE INDEX IF NOT EXISTS idx_users_single_owner
