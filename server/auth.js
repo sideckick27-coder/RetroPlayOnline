@@ -36,10 +36,13 @@ async function initAuth() {
     ADD COLUMN IF NOT EXISTS admin_permissions JSONB NOT NULL DEFAULT '{}'::jsonb;
 
     UPDATE users
+    SET role = 'admin'
+    WHERE role = 'owner'
+      AND username_normalized <> 'nahuel';
+
+    UPDATE users
     SET role = 'owner'
-    WHERE username_normalized = 'nahuel'
-      AND role <> 'owner'
-      AND NOT EXISTS (SELECT 1 FROM users WHERE role = 'owner');
+    WHERE username_normalized = 'nahuel';
 
     CREATE UNIQUE INDEX IF NOT EXISTS idx_users_single_owner
     ON users (role) WHERE role = 'owner';
