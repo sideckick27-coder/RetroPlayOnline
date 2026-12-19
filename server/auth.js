@@ -30,7 +30,21 @@ async function initAuth() {
     CREATE INDEX IF NOT EXISTS idx_sessions_user
     ON user_sessions(user_id);
   `);
-  console.log("Tablas de cuentas preparadas");
+
+  await db.query(`
+    ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS admin_permissions JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+    UPDATE users
+    SET role = 'owner'
+    WHERE username_normalized = 'nahuel'
+      AND role = 'admin'
+      AND NOT EXISTS (SELECT 1 FROM users WHERE role = 'owner');
+
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_single_owner
+    ON users (role) WHERE role = 'owner';
+  `);
+  console.log("Cuentas y permisos administrativos preparados");
 }
 
 function hashToken(token) {
@@ -76,7 +90,7 @@ async function login(username, password) {
   const normalized = normalizeUsername(username);
 
   const result = await db.query(
-    `SELECT id, username, password_hash, role, status
+    `SELECT id, username, password_hash, role, status, admin_permissions
      FROM users WHERE username_normalized = $1`,
     [normalized]
   );
@@ -109,7 +123,8 @@ async function login(username, password) {
     user: {
       id: user.id,
       username: user.username,
-      role: user.role
+      role: user.role,
+      permissions: user.admin_permissions || {}
     }
   };
 }
@@ -118,7 +133,7 @@ async function authenticate(token) {
   if (!token || typeof token !== "string") return null;
 
   const result = await db.query(
-    `SELECT u.id, u.username, u.role, u.status
+    `SELECT u.id, u.username, u.role, u.status, u.admin_permissions
      FROM user_sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = $1
@@ -129,7 +144,7 @@ async function authenticate(token) {
   const user = result.rows[0];
 
   if (!user || user.status !== "approved") return null;
-  return user;
+  return { ...user, permissions: user.admin_permissions || {} };
 }
 
 async function logout(token) {
@@ -166,7 +181,7 @@ async function unbanUser(id) {
          banned_at = NULL,
          ban_reason = NULL,
          approved_at = COALESCE(approved_at, NOW())
-     WHERE id = $1 AND role <> 'admin' AND status = 'banned'
+     WHERE id = $1 AND role NOT IN ('admin', 'owner') AND status = 'banned'
      RETURNING id, username, status`,
     [id]
   );
@@ -189,7 +204,7 @@ async function changeStatus(id, status, reason = null) {
          approved_at = CASE WHEN $2::text = 'approved' THEN NOW() ELSE approved_at END,
          banned_at = CASE WHEN $2::text = 'banned' THEN NOW() ELSE NULL END,
          ban_reason = CASE WHEN $2::text = 'banned' THEN $3::text ELSE NULL END
-     WHERE id = $1 AND role <> 'admin'
+     WHERE id = $1 AND role NOT IN ('admin', 'owner')
      RETURNING id, username, status`,
     [id, status, reason]
   );
@@ -219,7 +234,7 @@ async function bootstrapAdmin(username, password, secret) {
   }
 
   const existing = await db.query(
-    "SELECT id FROM users WHERE role = 'admin' LIMIT 1"
+    "SELECT id FROM users WHERE role IN ('owner', 'admin') LIMIT 1"
   );
 
   if (existing.rows.length) {
@@ -239,11 +254,161 @@ async function bootstrapAdmin(username, password, secret) {
   await db.query(
     `INSERT INTO users
      (username, username_normalized, password_hash, role, status, approved_at)
-     VALUES ('Nahuel', 'nahuel', $1, 'admin', 'approved', NOW())`,
+     VALUES ('Nahuel', 'nahuel', $1, 'owner', 'approved', NOW())`,
     [hash]
   );
 
   return { message: "Administrador Nahuel creado correctamente." };
+}
+
+
+const ADMIN_PERMISSIONS = Object.freeze([
+  "manage_members",
+  "moderate_messages",
+  "manage_reports",
+  "manage_events",
+  "manage_announcements",
+  "access_admin_room"
+]);
+
+function canAdmin(user, permission) {
+  if (!user) return false;
+  if (user.role === "owner") return true;
+  if (user.role !== "admin") return false;
+  return user.permissions?.[permission] === true;
+}
+
+async function listAdmins() {
+  const result = await db.query(`
+    SELECT id, username, role, status, admin_permissions, created_at
+    FROM users
+    WHERE role IN ('owner', 'admin')
+    ORDER BY CASE WHEN role = 'owner' THEN 0 ELSE 1 END, username
+  `);
+  return result.rows.map(user => ({
+    ...user,
+    permissions: user.admin_permissions || {}
+  }));
+}
+
+async function promoteAdmin(actor, id) {
+  if (!actor || actor.role !== "owner") {
+    throw new Error("Solo el administrador principal puede nombrar administradores.");
+  }
+
+  const result = await db.query(`
+    UPDATE users
+    SET role = 'admin', admin_permissions = '{}'::jsonb
+    WHERE id = $1 AND role = 'member' AND status = 'approved'
+    RETURNING id, username, role, status, admin_permissions
+  `, [id]);
+
+  if (!result.rows.length) {
+    throw new Error("No se encontró un miembro aprobado que pueda ser administrador.");
+  }
+
+  await db.query("DELETE FROM user_sessions WHERE user_id = $1", [id]);
+
+  return {
+    ...result.rows[0],
+    permissions: result.rows[0].admin_permissions || {}
+  };
+}
+
+async function removeAdmin(actor, id) {
+  if (!actor || actor.role !== 'owner') {
+    throw new Error("Solo el administrador principal puede quitar cargos administrativos.");
+  }
+
+  const result = await db.query(`
+    UPDATE users
+    SET role = 'member', admin_permissions = '{}'::jsonb
+    WHERE id = $1 AND role = 'admin'
+    RETURNING id, username, role, status
+  `, [id]);
+
+  if (!result.rows.length) {
+    throw new Error("No se encontró un administrador secundario modificable.");
+  }
+
+  await db.query("DELETE FROM user_sessions WHERE user_id = $1", [id]);
+
+  return result.rows[0];
+}
+
+async function setAdminPermissions(actor, id, permissions) {
+  if (!actor || actor.role !== 'owner') {
+    throw new Error("Solo el administrador principal puede modificar permisos.");
+  }
+  if (!permissions || typeof permissions !== 'object' || Array.isArray(permissions)) {
+    throw new Error("La lista de permisos no es válida.");
+  }
+
+  const unknown = Object.keys(permissions).filter(
+    key => !ADMIN_PERMISSIONS.includes(key)
+  );
+  if (unknown.length) {
+    throw new Error("Se intentó asignar un permiso no autorizado.");
+  }
+
+  const clean = {};
+  for (const permission of ADMIN_PERMISSIONS) {
+    if (permissions[permission] !== undefined &&
+        typeof permissions[permission] !== 'boolean') {
+      throw new Error("Los permisos deben ser valores verdadero o falso.");
+    }
+    clean[permission] = permissions[permission] === true;
+  }
+
+  const result = await db.query(`
+    UPDATE users
+    SET admin_permissions = $2::jsonb
+    WHERE id = $1 AND role = 'admin'
+    RETURNING id, username, role, admin_permissions
+  `, [id, JSON.stringify(clean)]);
+
+  if (!result.rows.length) {
+    throw new Error("No se encontró un administrador secundario.");
+  }
+
+  await db.query("DELETE FROM user_sessions WHERE user_id = $1", [id]);
+
+  return {
+    ...result.rows[0],
+    permissions: result.rows[0].admin_permissions || {}
+  };
+}
+
+
+async function setSecondaryAdminStatus(actor, id, status, reason = null) {
+  if (!actor || actor.role !== "owner") {
+    throw new Error("Solo el administrador principal puede bloquear o desbloquear administradores.");
+  }
+
+  if (!["approved", "banned"].includes(status)) {
+    throw new Error("Estado no válido para un administrador secundario.");
+  }
+
+  const result = await db.query(`
+    UPDATE users
+    SET status = $2,
+        banned_at = CASE WHEN $2 = 'banned' THEN NOW() ELSE NULL END,
+        ban_reason = CASE WHEN $2 = 'banned' THEN $3 ELSE NULL END,
+        approved_at = CASE WHEN $2 = 'approved' THEN COALESCE(approved_at, NOW()) ELSE approved_at END
+    WHERE id = $1 AND role = 'admin'
+    RETURNING id, username, role, status, admin_permissions
+  `, [id, status, reason]);
+
+  if (!result.rows.length) {
+    throw new Error("No se encontró un administrador secundario.");
+  }
+
+  await db.query("DELETE FROM user_sessions WHERE user_id = $1", [id]);
+
+  return {
+    ...result.rows[0],
+    permissions: result.rows[0].admin_permissions || {}
+  };
 }
 
 module.exports = {
@@ -256,5 +421,12 @@ module.exports = {
   listUsers,
   unbanUser,
   changeStatus,
-  bootstrapAdmin
+  bootstrapAdmin,
+  ADMIN_PERMISSIONS,
+  canAdmin,
+  listAdmins,
+  promoteAdmin,
+  removeAdmin,
+  setAdminPermissions,
+  setSecondaryAdminStatus
 };

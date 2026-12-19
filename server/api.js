@@ -8,7 +8,7 @@ function send(res, status, data) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-File-Name",
     "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS"
   });
   res.end(JSON.stringify(data));
@@ -50,6 +50,50 @@ async function readImageBody(req) {
   return Buffer.concat(chunks);
 }
 
+
+async function readChatFileBody(req, maxSize) {
+  const chunks = [];
+  let size = 0;
+
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > maxSize) {
+      throw new Error("El archivo supera el límite permitido.");
+    }
+    chunks.push(chunk);
+  }
+
+  if (!size) throw new Error("No se recibió ningún archivo.");
+  return Buffer.concat(chunks);
+}
+
+function detectChatFileType(buffer, requestedMime) {
+  if (requestedMime === "video/mp4" &&
+      buffer.length >= 12 &&
+      buffer.toString("ascii", 4, 8) === "ftyp") {
+    return { mime: "video/mp4", ext: "mp4", kind: "video" };
+  }
+
+  if (requestedMime === "video/webm" &&
+      buffer.length >= 4 &&
+      buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) {
+    return { mime: "video/webm", ext: "webm", kind: "video" };
+  }
+
+  if (requestedMime === "application/pdf" &&
+      buffer.length >= 5 &&
+      buffer.toString("ascii", 0, 5) === "%PDF-") {
+    return { mime: "application/pdf", ext: "pdf", kind: "document" };
+  }
+
+  if (requestedMime === "text/plain" &&
+      buffer.length > 0 &&
+      !buffer.includes(0)) {
+    return { mime: "text/plain", ext: "txt", kind: "document" };
+  }
+
+  return null;
+}
 
 async function readStickerZipBody(req) {
   const chunks = [];
@@ -199,8 +243,24 @@ function getToken(req) {
 
 async function requireAdmin(req) {
   const user = await auth.authenticate(getToken(req));
-  if (!user || user.role !== "admin") {
+  if (!user || !["owner", "admin"].includes(user.role)) {
     throw new Error("Se requiere una cuenta administradora.");
+  }
+  return user;
+}
+
+async function requireOwner(req) {
+  const user = await auth.authenticate(getToken(req));
+  if (!user || user.role !== "owner") {
+    throw new Error("Solo el administrador principal puede realizar esta acción.");
+  }
+  return user;
+}
+
+async function requirePermission(req, permission) {
+  const user = await requireAdmin(req);
+  if (!auth.canAdmin(user, permission)) {
+    throw new Error("No tenés permiso para realizar esta acción.");
   }
   return user;
 }
@@ -249,7 +309,7 @@ async function handleApi(req, res) {
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-File-Name",
       "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS"
     });
     return res.end();
@@ -391,6 +451,81 @@ async function handleApi(req, res) {
         message: "Imagen subida correctamente.",
         path: objectPath,
         mime: detected.mime
+      });
+    }
+
+    if (req.method === "POST" && path === "/api/media/upload-file") {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) {
+        return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      }
+
+      const requestedMime = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+      const limits = {
+        "video/mp4": 25 * 1024 * 1024,
+        "video/webm": 25 * 1024 * 1024,
+        "application/pdf": 10 * 1024 * 1024,
+        "text/plain": 10 * 1024 * 1024
+      };
+
+      if (!limits[requestedMime]) {
+        return send(res, 415, { error: "Formato no permitido. Usá MP4, WebM, PDF o TXT." });
+      }
+
+      const fileBuffer = await readChatFileBody(req, limits[requestedMime]);
+      const detected = detectChatFileType(fileBuffer, requestedMime);
+      if (!detected) {
+        return send(res, 415, { error: "El contenido no coincide con el formato declarado." });
+      }
+
+      let originalName = "archivo." + detected.ext;
+      try {
+        const suppliedName = decodeURIComponent(String(req.headers["x-file-name"] || ""));
+        const safeName = pathModule.basename(suppliedName)
+          .replace(/[^\p{L}\p{N}._ ()-]/gu, "_")
+          .replace(/^\.+/, "")
+          .trim()
+          .slice(0, 120);
+        if (safeName) originalName = safeName;
+      } catch {
+        return send(res, 400, { error: "El nombre del archivo no es válido." });
+      }
+
+      const baseUrl = process.env.SUPABASE_URL;
+      const secret = process.env.SUPABASE_SECRET_KEY;
+      if (!baseUrl || !secret) {
+        return send(res, 503, { error: "El almacenamiento no está configurado." });
+      }
+
+      const crypto = require("crypto");
+      const objectPath = `${user.id}/${crypto.randomUUID()}.${detected.ext}`;
+      const bucket = "Amigoverso-media";
+      const storageUrl = `${baseUrl.replace(/\/$/, "")}/storage/v1/object/${encodeURIComponent(bucket)}/${objectPath.split("/").map(encodeURIComponent).join("/")}`;
+
+      const response = await fetch(storageUrl, {
+        method: "POST",
+        headers: {
+          apikey: secret,
+          Authorization: `Bearer ${secret}`,
+          "Content-Type": detected.mime,
+          "x-upsert": "false"
+        },
+        body: fileBuffer
+      });
+
+      if (!response.ok) {
+        const detail = await response.text();
+        console.error("Error subiendo archivo a Supabase:", response.status, detail.slice(0, 300));
+        return send(res, 502, { error: "Supabase no pudo guardar el archivo." });
+      }
+
+      console.log("Archivo de chat guardado para usuario:", user.id, detected.kind);
+      return send(res, 201, {
+        message: "Archivo subido correctamente.",
+        path: objectPath,
+        mime: detected.mime,
+        kind: detected.kind,
+        name: originalName
       });
     }
 
@@ -640,19 +775,60 @@ async function handleApi(req, res) {
     }
 
     if (req.method === "GET" && path === "/api/admin/pending") {
-      await requireAdmin(req);
+      await requirePermission(req, "manage_members");
       return send(res, 200, { users: await auth.listPending() });
     }
 
     if (req.method === "GET" && path === "/api/admin/users") {
-      await requireAdmin(req);
+      await requirePermission(req, "manage_members");
       return send(res, 200, { users: await auth.listUsers() });
+    }
+
+    if (req.method === "GET" && path === "/api/admin/admins") {
+      await requireOwner(req);
+      return send(res, 200, { admins: await auth.listAdmins() });
+    }
+
+    const promote = path.match(/^\/api\/admin\/users\/(\d+)\/promote$/);
+    if (req.method === "POST" && promote) {
+      const actor = await requireOwner(req);
+      const user = await auth.promoteAdmin(actor, promote[1]);
+      return send(res, 200, { user });
+    }
+
+    const removeAdmin = path.match(/^\/api\/admin\/admins\/(\d+)\/remove$/);
+    if (req.method === "POST" && removeAdmin) {
+      const actor = await requireOwner(req);
+      const user = await auth.removeAdmin(actor, removeAdmin[1]);
+      return send(res, 200, { user });
+    }
+
+    const permissions = path.match(/^\/api\/admin\/admins\/(\d+)\/permissions$/);
+    if (req.method === "POST" && permissions) {
+      const actor = await requireOwner(req);
+      const body = await readBody(req);
+      const user = await auth.setAdminPermissions(actor, permissions[1], body.permissions);
+      return send(res, 200, { user });
+    }
+
+    const secondaryAdminStatus = path.match(/^\/api\/admin\/admins\/(\d+)\/(ban|unban)$/);
+    if (req.method === "POST" && secondaryAdminStatus) {
+      const actor = await requireOwner(req);
+      const body = await readBody(req);
+      const status = secondaryAdminStatus[2] === "ban" ? "banned" : "approved";
+      const user = await auth.setSecondaryAdminStatus(
+        actor,
+        secondaryAdminStatus[1],
+        status,
+        body.reason || null
+      );
+      return send(res, 200, { user });
     }
 
     const unban = path.match(/^\/api\/admin\/users\/(\d+)\/unban$/);
 
     if (req.method === "POST" && unban) {
-      await requireAdmin(req);
+      await requirePermission(req, "manage_members");
       const result = await auth.unbanUser(unban[1]);
       return send(res, 200, { user: result });
     }
@@ -660,7 +836,7 @@ async function handleApi(req, res) {
     const action = path.match(/^\/api\/admin\/users\/(\d+)\/(approve|reject|ban)$/);
 
     if (req.method === "POST" && action) {
-      await requireAdmin(req);
+      await requirePermission(req, "manage_members");
       const body = await readBody(req);
 
       const status = {
@@ -721,6 +897,8 @@ async function handleApi(req, res) {
       message.includes("espera aprobación") ||
       message.includes("acceso") ||
       message.includes("administradora") ||
+      message.includes("No tenés permiso") ||
+      message.includes("Solo el administrador principal") ||
       message.includes("Clave") ||
       message.includes("administrador inicial") ? 403 : 400;
 

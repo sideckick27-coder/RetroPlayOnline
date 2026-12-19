@@ -96,16 +96,80 @@ async function createSignedMediaUrl(objectPath) {
   }
 }
 
+async function refreshChatSession(ws) {
+  const user = await auth.authenticate(ws.authToken);
+  if (!user) {
+    ws.authUser = null;
+    ws.authToken = null;
+    ws.chatRoomId = null;
+    ws.chatUsername = null;
+    send(ws, { type: "error", message: "Tu sesión venció o fue revocada. Volvé a iniciar sesión." });
+    return null;
+  }
+  ws.authUser = user;
+  return user;
+}
+
+
+function canAccessChatRoom(user, roomId) {
+  if (chatRooms.has(roomId)) return true;
+  if (roomId === "admin") {
+    return user?.role === "owner" || auth.canAdmin(user, "access_admin_room");
+  }
+  return false;
+}
+
+async function broadcastChatRoom(roomId, data) {
+  const clients = [...wss.clients].filter(
+    client => client.readyState === 1 && client.chatRoomId === roomId
+  );
+
+  for (const client of clients) {
+    if (roomId === "admin") {
+      try {
+        const recipient = await auth.authenticate(client.authToken);
+        if (!recipient || !canAccessChatRoom(recipient, roomId)) {
+          client.authUser = null;
+          client.authToken = null;
+          client.chatRoomId = null;
+          client.chatUsername = null;
+          send(client, {
+            type: "error",
+            message: "Tu permiso para acceder a esta sala fue revocado."
+          });
+          continue;
+        }
+        client.authUser = recipient;
+      } catch (err) {
+        client.chatRoomId = null;
+        client.chatUsername = null;
+        send(client, {
+          type: "error",
+          message: "No se pudo verificar tu permiso para la sala privada."
+        });
+        continue;
+      }
+    }
+
+    send(client, data);
+  }
+}
+
 async function joinChat(ws, msg) {
+  const user = await refreshChatSession(ws);
+  if (!user) return;
+
   const roomId = String(msg.roomId || "");
-  const username = ws.authUser?.username;
+  const username = user.username;
 
   if (!ws.authUser) {
     return send(ws, { type: "error", message: "Iniciá sesión para entrar al chat." });
   }
 
-  if (!chatRooms.has(roomId)) {
-    return send(ws, { type: "error", message: "Sala no válida." });
+  if (!canAccessChatRoom(user, roomId)) {
+    ws.chatRoomId = null;
+    ws.chatUsername = null;
+    return send(ws, { type: "error", message: "No tenés permiso para acceder a esta sala." });
   }
   if (!username) {
     return send(ws, { type: "error", message: "Escribí un nombre." });
@@ -118,7 +182,7 @@ async function joinChat(ws, msg) {
     const result = await db.query(
       `SELECT m.id, m.room_id, m.username, m.message, m.created_at,
               m.user_id, m.deleted_at, m.reply_to_id,
-              m.media_path, m.media_mime, m.media_kind,
+              m.media_path, m.media_mime, m.media_kind, m.media_name,
               r.username AS reply_username,
               CASE WHEN r.deleted_at IS NOT NULL
                    THEN 'Este mensaje fue eliminado'
@@ -159,6 +223,14 @@ async function joinChat(ws, msg) {
       [roomId, ws.authUser.id]
     );
 
+    const currentUser = await refreshChatSession(ws);
+    if (!currentUser) return;
+    if (ws.chatRoomId !== roomId || !canAccessChatRoom(currentUser, roomId)) {
+      ws.chatRoomId = null;
+      ws.chatUsername = null;
+      return send(ws, { type: "error", message: "Tu permiso para acceder a esta sala fue revocado." });
+    }
+
     send(ws, {
       type: "chat-history",
       roomId,
@@ -177,43 +249,80 @@ async function joinChat(ws, msg) {
 }
 
 async function sendChat(ws, msg) {
+  const clientMessageId =
+    typeof msg.clientMessageId === "string" &&
+    /^[a-zA-Z0-9_-]{1,80}$/.test(msg.clientMessageId)
+      ? msg.clientMessageId
+      : null;
+  const fail = message => send(ws, {
+    type: "error",
+    message,
+    clientMessageId
+  });
+
+  const user = await refreshChatSession(ws);
+  if (!user) return;
+
   const roomId = ws.chatRoomId;
-  if (!roomId || !chatRooms.has(roomId)) return;
+  if (!roomId || !canAccessChatRoom(user, roomId)) {
+    ws.chatRoomId = null;
+    ws.chatUsername = null;
+    return fail("No tenés permiso para enviar mensajes en esta sala.");
+  }
 
   const message = String(msg.message || "").trim();
   const mediaPath = String(msg.mediaPath || "").trim();
 
   if ((!message && !mediaPath) || message.length > 1000) {
-    return send(ws, {
-      type: "error",
-      message: "Escribí un mensaje o adjuntá una imagen."
-    });
+    return fail("Escribí un mensaje o adjuntá una imagen.");
   }
 
-  const mediaKind = mediaPath ? (msg.mediaKind === "sticker" ? "sticker" : "image") : null;
+  let mediaKind = null;
+  let mediaMime = null;
+  let mediaName = null;
 
   if (mediaPath) {
-    const match = mediaPath.match(/^([0-9]+)\/([0-9a-f-]+\.(?:jpg|png|webp))$/i);
+    const match = mediaPath.match(/^([0-9]+)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp|mp4|webm|pdf|txt)$/i);
     if (!match) {
-      return send(ws, { type: "error", message: "La imagen adjunta no es válida." });
+      return fail("El archivo adjunto no es válido.");
     }
 
-    if (mediaKind === "sticker") {
+    const extension = match[3].toLowerCase();
+    const types = {
+      jpg: ["image", "image/jpeg"],
+      png: ["image", "image/png"],
+      webp: ["image", "image/webp"],
+      mp4: ["video", "video/mp4"],
+      webm: ["video", "video/webm"],
+      pdf: ["document", "application/pdf"],
+      txt: ["document", "text/plain"]
+    };
+
+    if (msg.mediaKind === "sticker") {
+      if (!["jpg", "png", "webp"].includes(extension)) {
+        return fail("El formato del sticker no es válido.");
+      }
+
       const owned = await db.query(
         "SELECT id FROM user_stickers WHERE user_id = $1 AND media_path = $2",
         [ws.authUser.id, mediaPath]
       );
       if (!owned.rows.length) {
-        return send(ws, { type: "error", message: "Ese sticker no está en tu colección." });
+        return fail("Ese sticker no está en tu colección.");
       }
-    } else if (match[1] !== String(ws.authUser.id)) {
-      return send(ws, { type: "error", message: "La imagen adjunta no te pertenece." });
+      mediaKind = "sticker";
+    } else {
+      if (match[1] !== String(ws.authUser.id)) {
+        return fail("El archivo adjunto no te pertenece.");
+      }
+      [mediaKind, mediaMime] = types[extension];
+    }
+
+    const suppliedName = String(msg.mediaName || "").replace(/[\u0000-\u001f\u007f]/g, "").trim();
+    if (mediaKind === "video" || mediaKind === "document") {
+      mediaName = suppliedName.slice(0, 120) || ("archivo." + extension);
     }
   }
-
-  const mediaMime = mediaPath
-    ? ({ jpg: "image/jpeg", png: "image/png", webp: "image/webp" }[mediaPath.split(".").pop().toLowerCase()])
-    : null;
 
   try {
     let reply = null;
@@ -221,7 +330,7 @@ async function sendChat(ws, msg) {
 
     if (replyToId !== undefined && replyToId !== null) {
       if (!/^\d+$/.test(String(replyToId)) || Number(replyToId) <= 0) {
-        return send(ws, { type: "error", message: "Mensaje citado no válido." });
+        return fail("Mensaje citado no válido.");
       }
 
       const parent = await db.query(
@@ -232,7 +341,7 @@ async function sendChat(ws, msg) {
       );
 
       if (!parent.rows.length) {
-        return send(ws, { type: "error", message: "El mensaje citado ya no existe en esta sala." });
+        return fail("El mensaje citado ya no existe en esta sala.");
       }
 
       reply = parent.rows[0];
@@ -240,12 +349,12 @@ async function sendChat(ws, msg) {
 
     const result = await db.query(
       `INSERT INTO chat_messages
-       (room_id, username, message, user_id, reply_to_id, media_path, media_mime, media_kind)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       (room_id, username, message, user_id, reply_to_id, media_path, media_mime, media_kind, media_name)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING id, room_id, username, message, created_at,
-                 user_id, deleted_at, reply_to_id, media_path, media_mime, media_kind`,
+                 user_id, deleted_at, reply_to_id, media_path, media_mime, media_kind, media_name`,
       [roomId, ws.chatUsername, message, ws.authUser.id,
-       reply ? reply.id : null, mediaPath || null, mediaMime, mediaKind]
+       reply ? reply.id : null, mediaPath || null, mediaMime, mediaKind, mediaName]
     );
 
     const savedMessage = result.rows[0];
@@ -259,32 +368,34 @@ async function sendChat(ws, msg) {
 
     const data = {
       type: "chat-message",
-      message: savedMessage
+      message: savedMessage,
+      clientMessageId
     };
 
-    for (const client of wss.clients) {
-      if (client.readyState === 1 && client.chatRoomId === roomId) {
-        send(client, data);
-      }
-    }
+    await broadcastChatRoom(roomId, data);
   } catch (err) {
     console.error("Error guardando mensaje:", err.message);
-    send(ws, {
-      type: "error",
-      message: "No se pudo enviar el mensaje."
-    });
+    fail("No se pudo enviar el mensaje.");
   }
 }
 
 async function reactToChatMessage(ws, msg) {
+  const user = await refreshChatSession(ws);
+  if (!user) return;
+
   const roomId = ws.chatRoomId;
-  const user = ws.authUser;
   const messageId = String(msg.messageId || "");
   const emoji = String(msg.emoji || "");
 
   const allowed = ["❤️", "😂", "😮", "😢", "👍", "🔥"];
 
-  if (!user || !roomId || !/^\d+$/.test(messageId) || !allowed.includes(emoji)) {
+  if (!user || !roomId || !canAccessChatRoom(user, roomId)) {
+    ws.chatRoomId = null;
+    ws.chatUsername = null;
+    return send(ws, { type: "error", message: "No tenés permiso para acceder a esta sala." });
+  }
+
+  if (!/^\d+$/.test(messageId) || !allowed.includes(emoji)) {
     return send(ws, { type: "error", message: "Reacción no válida." });
   }
 
@@ -335,11 +446,7 @@ async function reactToChatMessage(ws, msg) {
       reactions: result.rows
     };
 
-    for (const client of wss.clients) {
-      if (client.readyState === 1 && client.chatRoomId === roomId) {
-        send(client, data);
-      }
-    }
+    await broadcastChatRoom(roomId, data);
   } catch (err) {
     console.error("Error guardando reacción:", err.message);
     send(ws, { type: "error", message: "No se pudo guardar la reacción." });
@@ -347,10 +454,17 @@ async function reactToChatMessage(ws, msg) {
 }
 
 async function clearChatConversation(ws, msg) {
-  const user = ws.authUser;
+  const user = await refreshChatSession(ws);
+  if (!user) return;
   const roomId = ws.chatRoomId;
 
-  if (!user || !roomId || msg.roomId !== roomId) {
+  if (!user || !roomId || !canAccessChatRoom(user, roomId)) {
+    ws.chatRoomId = null;
+    ws.chatUsername = null;
+    return send(ws, { type: "error", message: "No tenés permiso para limpiar esta sala." });
+  }
+
+  if (msg.roomId !== roomId) {
     return send(ws, { type: "error", message: "Solicitud de limpieza inválida." });
   }
 
@@ -375,7 +489,7 @@ async function clearChatConversation(ws, msg) {
 }
 
 async function deleteChatMessage(ws, msg) {
-  const user = ws.authUser;
+  let user = ws.authUser;
   const roomId = ws.chatRoomId;
   const messageId = String(msg.messageId || "").trim();
   const mode = msg.mode;
@@ -385,6 +499,20 @@ async function deleteChatMessage(ws, msg) {
   }
 
   try {
+    user = await auth.authenticate(ws.authToken);
+    if (!user) {
+      ws.authUser = null;
+      ws.authToken = null;
+      return send(ws, { type: "error", message: "Tu sesión venció. Volvé a iniciar sesión." });
+    }
+    ws.authUser = user;
+
+    if (!canAccessChatRoom(user, roomId)) {
+      ws.chatRoomId = null;
+      ws.chatUsername = null;
+      return send(ws, { type: "error", message: "No tenés permiso para eliminar mensajes en esta sala." });
+    }
+
     if (mode === "me") {
       await db.query(
         `INSERT INTO chat_message_hidden (message_id, user_id)
@@ -410,10 +538,10 @@ async function deleteChatMessage(ws, msg) {
       return send(ws, { type: "error", message: "El mensaje ya no existe." });
     }
 
-    const isAdmin = user.role === "admin";
+    const canModerate = auth.canAdmin(user, "moderate_messages");
     const isAuthor = String(found.rows[0].user_id) === String(user.id);
 
-    if (!isAdmin && !isAuthor) {
+    if (!canModerate && !isAuthor) {
       return send(ws, { type: "error", message: "Solo el autor o un administrador pueden eliminarlo para todos." });
     }
 
@@ -427,11 +555,7 @@ async function deleteChatMessage(ws, msg) {
     );
 
     const data = { type: "chat-message-updated", message: result.rows[0] };
-    for (const client of wss.clients) {
-      if (client.readyState === 1 && client.chatRoomId === roomId) {
-        send(client, data);
-      }
-    }
+    await broadcastChatRoom(roomId, data);
   } catch (err) {
     console.error("Error eliminando mensaje:", err.message);
     send(ws, { type: "error", message: "No se pudo eliminar el mensaje." });
@@ -454,41 +578,71 @@ wss.on("connection", ws => {
 
     // AUTENTICACIÓN DEL CHAT
     if (msg.type === "chat-auth") {
-      auth.authenticate(msg.token)
+      // Limpiar cualquier autenticación o sala anterior antes de validar el nuevo token.
+      ws.authUser = null;
+      ws.authToken = null;
+      ws.chatRoomId = null;
+      ws.chatUsername = null;
+
+      const token = typeof msg.token === "string" ? msg.token : "";
+
+      auth.authenticate(token)
         .then(user => {
           if (!user) {
             ws.authUser = null;
+            ws.authToken = null;
+            ws.chatRoomId = null;
+            ws.chatUsername = null;
             return send(ws, { type: "error", message: "Sesión inválida. Volvé a iniciar sesión." });
           }
+
           ws.authUser = user;
-          send(ws, { type: "chat-auth-ok", id: user.id, username: user.username, role: user.role });
+          ws.authToken = token;
+          send(ws, { type: "chat-auth-ok", id: user.id, username: user.username, role: user.role, permissions: user.permissions || {} });
         })
-        .catch(() => send(ws, { type: "error", message: "No se pudo validar la sesión." }));
+        .catch(() => {
+          ws.authUser = null;
+          ws.authToken = null;
+          ws.chatRoomId = null;
+          ws.chatUsername = null;
+          send(ws, { type: "error", message: "No se pudo validar la sesión." });
+        });
+
       return;
     }
 
     // CHAT ONLINE
     if (msg.type === "chat-join") {
-      joinChat(ws, msg);
+      refreshChatSession(ws).then(user => {
+        if (user) joinChat(ws, msg);
+      }).catch(() => send(ws, { type: "error", message: "No se pudo validar la sesión." }));
       return;
     }
 
     if (msg.type === "chat-send") {
-      sendChat(ws, msg);
+      refreshChatSession(ws).then(user => {
+        if (user) sendChat(ws, msg);
+      }).catch(() => send(ws, { type: "error", message: "No se pudo validar la sesión." }));
       return;
     }
     if (msg.type === "chat-delete") {
-      deleteChatMessage(ws, msg);
+      refreshChatSession(ws).then(user => {
+        if (user) deleteChatMessage(ws, msg);
+      }).catch(() => send(ws, { type: "error", message: "No se pudo validar la sesión." }));
       return;
     }
 
     if (msg.type === "chat-clear") {
-      clearChatConversation(ws, msg);
+      refreshChatSession(ws).then(user => {
+        if (user) clearChatConversation(ws, msg);
+      }).catch(() => send(ws, { type: "error", message: "No se pudo validar la sesión." }));
       return;
     }
 
     if (msg.type === "chat-react") {
-      reactToChatMessage(ws, msg);
+      refreshChatSession(ws).then(user => {
+        if (user) reactToChatMessage(ws, msg);
+      }).catch(() => send(ws, { type: "error", message: "No se pudo validar la sesión." }));
       return;
     }
 
@@ -641,6 +795,7 @@ async function startServer() {
   await db.query("ALTER TABLE user_stickers ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ");
 
   await db.query("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS media_kind VARCHAR(20) DEFAULT 'image'");
+  await db.query("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS media_name TEXT");
   console.log("Tipo de contenido multimedia preparado");
   console.log("Sistema de reacciones preparado");
   console.log("Sistema de eliminación de mensajes preparado");

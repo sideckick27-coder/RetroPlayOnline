@@ -308,6 +308,14 @@ class MainActivity : Activity() {
                 return
             }
 
+            val pendingHtml = pendingFile.readText(Charsets.UTF_8)
+            if (!pendingHtml.contains("id=\"aventura\"") ||
+                !pendingHtml.contains("data-bottom=\"aventura\"")) {
+                pendingFile.delete()
+                prefs.edit().remove("pendingVersionCode").remove("pendingSha256").apply()
+                return
+            }
+
             if (backupFile.exists()) backupFile.delete()
 
             if (currentFile.exists() && !currentFile.renameTo(backupFile)) {
@@ -411,6 +419,12 @@ MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZfhCuBxAVmbwL7RY4Lh9EXEONwpw
 
                 if (actualHash != expectedHash) {
                     throw Exception("La comprobación de integridad falló.")
+                }
+
+                val downloadedHtml = String(htmlBytes, Charsets.UTF_8)
+                if (!downloadedHtml.contains("id=\"aventura\"") ||
+                    !downloadedHtml.contains("data-bottom=\"aventura\"")) {
+                    throw Exception("Actualización rechazada: falta Aventura.")
                 }
 
                 val tempFile = File(filesDir, "amigoverso.download")
