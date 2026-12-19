@@ -7,6 +7,7 @@ on:
       - integrar-ppsspp
     paths:
       - 'app/**'
+      - 'server/auth.js'
       - '.github/workflows/amigoverso.yml'
       - 'build.gradle'
       - 'settings.gradle'
