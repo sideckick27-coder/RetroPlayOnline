@@ -295,6 +295,12 @@ body.krampus-mode.no-snow .snow{display:none}
 <div class="panel">
 <h3>👥 Todos los miembros</h3>
 <input class="field" id="userSearch" placeholder="Buscar por nombre..." oninput="filterAdminUsers()">
+<div class="panel">
+<h3>🛡️ Administradores secundarios</h3>
+<p class="hint">Solo el propietario puede nombrar administradores y modificar sus permisos.</p>
+<button class="secondary" onclick="loadAdmins()">🔄 Actualizar administradores</button>
+<div id="adminList">Cargando administradores...</div>
+</div>
 <div id="allUsers">Cargando miembros...</div>
 </div>
 <div class="panel">
@@ -768,6 +774,10 @@ async function loadAllUsers(){
      actions=`<button class="primary" onclick="manageUser(${u.id},'approve')">Aprobar</button> <button class="secondary" onclick="manageUser(${u.id},'reject')">Rechazar</button>`;
     }
    }
+     if(chatRole==='owner'&&u.role!=='admin'&&u.role!=='owner'&&u.status==='approved'){
+      actions+=` <button class="goldbtn" onclick="promoteAdmin(${u.id})">Nombrar administrador</button>`;
+     }
+
    return `<div class="panel admin-user" data-username="${escapeHtml(u.username.toLowerCase())}"><b>${escapeHtml(u.username)}</b><p class="hint">Estado: ${status}${u.role==='admin'?' · Administrador':''}</p>${actions}</div>`;
   }).join('');
   filterAdminUsers();
@@ -794,6 +804,84 @@ async function manageUser(id,action){
   const data=await r.json();
   if(!r.ok)throw new Error(data.error||'No se pudo realizar la acción.');
   await loadPendingUsers();
+ }catch(e){alert(e.message);}
+}
+
+
+
+async function promoteAdmin(id){
+ if(chatRole!=='owner')return alert('Solo el propietario puede nombrar administradores.');
+ if(!confirm('¿Nombrar administrador secundario a este miembro?'))return;
+ try{
+  const r=await fetch(API_SERVER+'/api/admin/users/'+id+'/promote',{
+   method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},
+   body:JSON.stringify({})
+  });
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||'No se pudo nombrar al administrador.');
+  await loadAdmins();await loadAllUsers();
+  alert('Administrador nombrado. Sus permisos comienzan desactivados.');
+ }catch(e){alert(e.message);}
+}
+
+const ADMIN_PERMISSION_LABELS={
+ manage_members:'Gestionar miembros',
+ moderate_messages:'Moderar mensajes',
+ manage_reports:'Gestionar reportes',
+ manage_events:'Gestionar eventos',
+ manage_announcements:'Gestionar anuncios',
+ access_admin_room:'Acceder a la sala administrativa'
+};
+async function loadAdmins(){
+ const box=document.getElementById('adminList');
+ if(!box||chatRole!=='owner')return;
+ box.textContent='Consultando administradores...';
+ try{
+  const r=await fetch(API_SERVER+'/api/admin/admins',{headers:{Authorization:'Bearer '+authToken}});
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||'No se pudo cargar la lista.');
+  const admins=data.admins||[];
+  if(!admins.length){box.textContent='No hay administradores registrados.';return;}
+  box.innerHTML=admins.map(u=>{
+   if(u.role==='owner')return `<div class="panel"><b>${escapeHtml(u.username)}</b><p class="hint">👑 Propietario principal · Todos los permisos</p></div>`;
+   const checks=Object.entries(ADMIN_PERMISSION_LABELS).map(([key,label])=>
+    `<label class="setting"><span>${label}</span><input type="checkbox" data-admin-permission="${key}" ${u.permissions&&u.permissions[key]===true?'checked':''}></label>`
+   ).join('');
+   const banned=u.status==='banned';
+   return `<div class="panel"><b>${escapeHtml(u.username)}</b><p class="hint">Administrador secundario · Estado: ${banned?'Bloqueado':'Activo'}</p>${checks}
+   <button class="primary" onclick="saveAdminPermissions(${u.id},this)">Guardar permisos</button>
+   <button class="secondary" onclick="setAdminStatus(${u.id},'${banned?'unban':'ban'}')">${banned?'Desbloquear':'Bloquear'}</button>
+   <button class="secondary" onclick="removeAdmin(${u.id})">Quitar cargo de administrador</button></div>`;
+  }).join('');
+ }catch(e){box.textContent=e.message;}
+}
+async function saveAdminPermissions(id,button){
+ if(chatRole!=='owner')return alert('Solo el propietario puede modificar permisos.');
+ const permissions={};
+ button.closest('.panel').querySelectorAll('[data-admin-permission]').forEach(input=>{permissions[input.dataset.adminPermission]=input.checked;});
+ try{
+  const r=await fetch(API_SERVER+'/api/admin/admins/'+id+'/permissions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},body:JSON.stringify({permissions})});
+  const data=await r.json();if(!r.ok)throw new Error(data.error||'No se pudieron guardar los permisos.');
+  alert('Permisos actualizados.');await loadAdmins();
+ }catch(e){alert(e.message);}
+}
+async function setAdminStatus(id,action){
+ if(chatRole!=='owner')return alert('Solo el propietario puede cambiar el estado.');
+ const label=action==='ban'?'bloquear':'desbloquear';
+ if(!confirm('¿Seguro que querés '+label+' a este administrador?'))return;
+ try{
+  const r=await fetch(API_SERVER+'/api/admin/admins/'+id+'/'+action,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},body:JSON.stringify({})});
+  const data=await r.json();if(!r.ok)throw new Error(data.error||'No se pudo cambiar el estado.');
+  await loadAdmins();alert('Estado actualizado.');
+ }catch(e){alert(e.message);}
+}
+async function removeAdmin(id){
+ if(chatRole!=='owner')return alert('Solo el propietario puede quitar administradores.');
+ if(!confirm('¿Quitar el cargo de administrador secundario?'))return;
+ try{
+  const r=await fetch(API_SERVER+'/api/admin/admins/'+id+'/remove',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},body:JSON.stringify({})});
+  const data=await r.json();if(!r.ok)throw new Error(data.error||'No se pudo quitar el cargo.');
+  await loadAdmins();await loadAllUsers();alert('Cargo de administrador quitado.');
  }catch(e){alert(e.message);}
 }
 
@@ -1654,7 +1742,7 @@ function forestDraw(){
  document.addEventListener('DOMContentLoaded',bind);setTimeout(bind,0);
 })();
 
-function showPage(id){if(id==='owner')loadPendingUsers();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='aventura'){forestAudio();forestMusicStart();forestStart()}}
+function showPage(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='aventura'){forestAudio();forestMusicStart();forestStart()}}
 function renderRooms(){
  const visibleRooms=[...rooms];
  const canSeeAdminRoom=chatRole==='owner'||(chatRole==='admin'&&chatPermissions.access_admin_room===true);
