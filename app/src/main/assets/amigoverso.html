@@ -239,66 +239,15 @@ body.krampus-mode.no-snow .snow{display:none}
  </div>
  <div id="level2Content" style="display:none">
   <div class="panel">
-   <div class="section-title">
-    <h2>❄️ Reino de Hielo</h2>
-    <span class="hint">Nivel 2 · Cuatro escenarios</span>
+   <div class="section-title"><h2>❄️ Reino de Hielo</h2><span class="hint">Nivel 2 · Cuatro escenarios</span></div>
+   <p class="hint">Elegí un escenario. Vas a jugar con el mismo personaje, mapa, joystick y ataques del Nivel 1.</p>
+   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px">
+    <button type="button" class="primary" id="iceScenario0" onclick="forestSelectIceScenario(0)">🏘️ Aldea Nevada</button>
+    <button type="button" class="secondary" id="iceScenario1" onclick="forestSelectIceScenario(1)">🌲 Bosque de Pinos</button>
+    <button type="button" class="secondary" id="iceScenario2" onclick="forestSelectIceScenario(2)">🧊 Sendero Helado</button>
+    <button type="button" class="secondary" id="iceScenario3" onclick="forestSelectIceScenario(3)">💎 Santuario Cristal</button>
    </div>
-   <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0">
-    <b id="iceHeroName">🧙 Héroe</b>
-    <b id="iceLevelLabel">Escenario 1/4</b>
-   </div>
-   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;text-align:center">
-    <div class="panel"><small>❤️ VIDA</small><b id="iceHealth">100/100</b></div>
-    <div class="panel"><small>⭐ EXPERIENCIA</small><b id="iceXP">0 XP</b></div>
-    <div class="panel"><small>⚔️ NIVEL</small><b id="iceHeroLevel">1</b></div>
-   </div>
-   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0">
-    <button type="button" class="primary" id="iceScenario0" onclick="iceSelectScenario(0)">🏘️ Aldea Nevada</button>
-    <button type="button" class="secondary" id="iceScenario1" onclick="iceSelectScenario(1)">🌲 Bosque de Pinos</button>
-    <button type="button" class="secondary" id="iceScenario2" onclick="iceSelectScenario(2)">🧊 Sendero Helado</button>
-    <button type="button" class="secondary" id="iceScenario3" onclick="iceSelectScenario(3)">💎 Santuario Cristal</button>
-   </div>
-   <canvas id="iceCanvas" aria-label="Mapa del Reino de Hielo" style="display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:12px;background:#cce9f5;touch-action:none"></canvas>
-   <div id="iceGameOver" class="panel" style="display:none;text-align:center;margin-top:12px">
-    <h2>💔 ¡Has caído en el Reino de Hielo!</h2>
-    <p>Los guardianes te derrotaron, pero tu aventura todavía no terminó.</p>
-    <p class="hint">Conservás tus XP y los escenarios que ya desbloqueaste.</p>
-    <button type="button" class="primary" onclick="iceRetry()">🔄 Reintentar escenario</button>
-   </div>
-   <div id="iceVictory" class="panel" style="display:none;text-align:center;margin-top:12px">
-    <h2>🏆 ¡Victoria en el Reino de Hielo!</h2>
-    <p id="iceVictoryMessage">Derrotaste a todos los guardianes.</p>
-    <p class="hint">Tus XP se conservan. Resolvé el acertijo para avanzar.</p>
-    <button type="button" class="primary" onclick="iceRetry()">⚔️ Volver a combatir</button>
-   </div>
-   <p class="hint" style="margin:8px 0">Explorá el escenario, encontrá pistas y enfrentá a sus guardianes.</p>
-   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0">
-    <div id="iceStick" style="width:124px;height:124px;border-radius:50%;background:#dceefa;border:3px solid #8abbd4;position:relative;touch-action:none;flex:none">
-     <div id="iceKnob" style="position:absolute;width:48px;height:48px;left:35px;top:35px;border-radius:50%;background:#287da4;border:3px solid #fff;box-shadow:0 2px 7px #0003"></div>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;flex:1">
-     <button type="button" class="primary" onclick="iceAttack('ice')">❄️ Ráfaga</button>
-     <button type="button" class="primary" onclick="iceAttack('crystal')">💎 Cristal</button>
-     <button type="button" class="primary" onclick="iceAttack('storm')">🌨️ Tormenta</button>
-     <button type="button" class="primary" onclick="iceAttack('light')">✨ Luz</button>
-    </div>
-   </div>
-   <div class="panel" id="icePuzzlePanel">
-    <b>📜 Pistas y acertijos</b>
-    <p id="iceDialogue">El viento helado susurra un secreto. Explorá para descubrir la primera pista.</p>
-    <p class="hint" id="iceClue">Todavía no encontraste pistas.</p>
-    <div id="icePuzzleChoices" style="display:grid;gap:7px"></div>
-   </div>
-   <div class="panel" id="iceEventCodePanel">
-    <b>🎟️ Código del evento</b>
-    <p class="hint">Si se publica una clave en el canal del evento, ingresala para abrir el siguiente escenario.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-     <input id="iceEventCode" type="text" maxlength="100" placeholder="Código del evento" style="flex:1;min-width:150px">
-     <button type="button" class="primary" id="iceEventCodeButton" onclick="iceRedeemEventCode()">Desbloquear</button>
-    </div>
-   </div>
-   <p id="iceMessage" class="notice" style="margin-top:12px">❄️ Tu aventura en el Reino de Hielo está por comenzar.</p>
-   <button type="button" class="secondary" onclick="selectAdventureLevel(1)">← Volver al Nivel 1</button>
+   <p id="iceMessage" class="notice" style="margin-top:12px">❄️ Elegí tu primer escenario para comenzar.</p>
   </div>
  </div>
 </section>
@@ -352,6 +301,7 @@ body.krampus-mode.no-snow .snow{display:none}
 <div class="panel"><h3>🎨 Apariencia navideña</h3><div class="setting"><span>❄️ Nieve animada</span><input type="checkbox" id="snowToggle" checked onchange="toggleSnow()"></div><div class="setting"><span>✨ Reducir animaciones</span><input type="checkbox" id="motionToggle" onchange="toggleMotion()"></div><label class="hint">Fondo de las salas</label><select class="field" id="wallpaper" onchange="changeWallpaper()"><option value="village">Pueblo navideño</option><option value="sky">Cielo mágico</option><option value="ice">Burbujas de hielo</option></select><div class="hint">Los ajustes visuales se aplican en esta demostración.</div></div>
 <div class="panel"><h3>🔒 Privacidad y seguridad</h3><div class="setting"><span>Mostrar estado en línea</span><input type="checkbox" checked></div><div class="setting"><span>Mostrar última conexión</span><input type="checkbox"></div><div class="setting"><span>Confirmaciones de lectura</span><input type="checkbox" checked></div><div class="setting"><span>Mensajes privados</span><input type="checkbox" checked></div><p class="hint">La privacidad real requiere cuentas y controles del servidor.</p></div>
 <div class="panel"><h3>🛟 Ayuda y soporte</h3><textarea class="field" rows="3" placeholder="Contanos qué problema encontraste..."></textarea><button class="secondary" onclick="alert('El envío de reportes se conectará al servidor.')">Enviar reporte</button></div>
+<div class="panel"><h3>🔐 Cuenta</h3><p class="hint">Podés cerrar tu sesión sin perder la experiencia ni los escenarios desbloqueados.</p><button class="secondary" type="button" onclick="logoutAccount()">🚪 Cerrar sesión</button></div>
 <div class="panel"><h3>⚙️ Acceso del propietario</h3><p class="hint">El panel real será exclusivo de la cuenta propietaria. Esta vista no concede permisos.</p><button class="goldbtn" onclick="showPage('owner')">Abrir panel de administración</button></div>
 </section>
 <section class="page" id="owner">
@@ -469,6 +419,8 @@ async function checkAccountSession(){
   chatRole=data.user.role||'member';
   chatPermissions=data.user.permissions||{};
   await forestLoadPreferences();
+  iceProgressLoaded=false;
+  await iceLoadProgress();
   document.getElementById('authGate').style.display='none';
   const identity=document.getElementById('adminIdentity');
   if(identity)identity.textContent=data.user.username+(data.user.role==='owner'?' · Administrador principal':data.user.role==='admin'?' · Administrador secundario':' · Miembro');
@@ -518,10 +470,40 @@ async function accountAction(action){
   chatRole=data.user.role||'member';
   chatPermissions=data.user.permissions||{};
   await forestLoadPreferences();
+  iceProgressLoaded=false;
+  await iceLoadProgress();
   document.getElementById('authGate').style.display='none';
   message.textContent='Sesión iniciada correctamente.';
   await updateKrampusPanel();
  }catch(e){message.textContent=e.message||'Error de conexión.';}
+}
+function logoutAccount(){
+ if(chatSocket){
+  try{chatSocket.close();}catch(e){}
+  chatSocket=null;
+ }
+ authToken='';
+ localStorage.removeItem('amigoverso_token');
+ if(window.AmigoversoNative&&typeof window.AmigoversoNative.clearToken==='function'){
+  try{window.AmigoversoNative.clearToken();}catch(e){}
+ }
+ chatUsername='';
+ chatUserId=null;
+ chatRole='member';
+ chatPermissions={};
+ iceProgressLoaded=false;
+ iceSavedXP=0;
+ iceCompletedScenes=[];
+ iceUnlockedScene=0;
+ forestState=null;
+ forestSelectedCharacter='max';
+ const xp=document.getElementById('iceXP');
+ if(xp)xp.textContent='0 XP';
+ const identity=document.getElementById('adminIdentity');
+ if(identity)identity.textContent='Sin sesión iniciada';
+ document.getElementById('authGate').style.display='flex';
+ document.getElementById('authMessage').textContent='Cerraste sesión correctamente. Tus avances siguen guardados en tu cuenta.';
+ showPage('chats');
 }
 function ensureChatConnection(){
  if(!authToken){document.getElementById('authGate').style.display='flex';return false;}
@@ -1157,8 +1139,9 @@ function forestRenderLoadout(){
  const chars=document.getElementById('forestCharacters');
  const skills=document.getElementById('forestSkills');
  if(!chars||!skills)return;
+ const locked=window.forestCampaignLevel===2;
  chars.innerHTML=Object.entries(forestCharacters).map(([id,ch])=>
-  `<button class="${id===forestSelectedCharacter?'primary':'secondary'}" onclick="forestSelectCharacter('${id}')" style="padding:9px 3px;font-size:12px">${ch.emoji} ${ch.name}</button>`
+  `<button ${locked?'disabled':''} class="${id===forestSelectedCharacter?'primary':'secondary'}" onclick="forestSelectCharacter('${id}')" style="padding:9px 3px;font-size:12px;opacity:${locked&&id!==forestSelectedCharacter?'.4':'1'}">${ch.emoji} ${ch.name}${locked&&id===forestSelectedCharacter?' 🔒':''}</button>`
  ).join('');
  const ch=forestCharacters[forestSelectedCharacter];
  const title=document.getElementById('forestSkillTitle');
@@ -1168,23 +1151,48 @@ function forestRenderLoadout(){
   return `<button ${available?'':'disabled'} class="${available?'primary':'secondary'}" onclick="forestAttackSkill('${sk.id}')" style="padding:10px 5px;font-size:11px;opacity:${available?1:.48}">${available?'⚡':'🔒'} ${sk.name}<small style="display:block">${available?'Daño '+sk.damage:'Bloqueado'}</small></button>`;
  }).join('');
  const info=document.getElementById('forestModeInfo');
- if(info)info.textContent=forestMode==='test'
-  ?'🧪 Modo de prueba: las 20 habilidades están disponibles sin gastar puntos.'
-  :'⭐ Modo aventura: por ahora solo está disponible la habilidad inicial. El sistema de puntos y desbloqueos se desarrollará después.';
+ if(info)info.textContent=locked
+  ?'🔒 Héroe bloqueado: conservarás este personaje durante todo el Reino de Hielo.'
+  :forestMode==='test'
+   ?'🧪 Modo de prueba: las 20 habilidades están disponibles sin gastar puntos.'
+   :'⭐ Modo aventura: por ahora solo está disponible la habilidad inicial. El sistema de puntos y desbloqueos se desarrollará después.';
  const test=document.getElementById('forestTestMode');
  const adv=document.getElementById('forestAdventureMode');
- if(test)test.style.opacity=forestMode==='test'?'1':'.65';
- if(adv)adv.style.opacity=forestMode==='adventure'?'1':'.65';
+ if(test){test.disabled=locked;test.style.opacity=locked?'.4':forestMode==='test'?'1':'.65';}
+ if(adv){adv.disabled=locked;adv.style.opacity=locked?'.4':forestMode==='adventure'?'1':'.65';}
+}
+
+async function forestSaveSelectedHero(id){
+ if(!authToken)return;
+ try{
+  const response=await fetch(API_SERVER+'/api/game/hero',{
+   method:'POST',
+   headers:{'Authorization':'Bearer '+authToken,'Content-Type':'application/json'},
+   body:JSON.stringify({hero:id})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'No se pudo guardar el héroe.');
+  forestSetMessage('✅ Personaje guardado en tu cuenta.');
+ }catch(error){
+  console.warn('No se pudo guardar el héroe.',error);
+  forestSetMessage('⚠️ No se pudo guardar el personaje en el servidor.');
+ }
 }
 
 function forestSelectCharacter(id){
+ if(window.forestCampaignLevel===2){
+  forestSetMessage('🔒 Tu héroe quedó elegido para todo el Reino de Hielo.');
+  return;
+ }
  if(!forestCharacters[id])return;
  forestSelectedCharacter=id;
  forestRenderLoadout();
  forestSetMessage('Elegiste a '+forestCharacters[id].name+'. ¡Preparado para combatir!');
+ forestSaveSelectedHero(id);
 }
 
 function forestSetMode(mode){
+ if(window.forestCampaignLevel===2)return;
  if(mode!=='test'&&mode!=='adventure')return;
  forestMode=mode;
  forestRenderLoadout();
@@ -1224,6 +1232,63 @@ function forestReset(){
  forestSetMessage('¡Explorá las tres regiones! Derrotá a sus 10 guardianes menores para despertar a los jefes.');
  forestUpdateHUD(); forestDraw();
 }
+
+let forestIceScene=0;
+let forestLevel1SavedState=null;
+const forestIceScenes=[
+ {name:'Aldea Nevada',region:'ice-village',boss:'Guardián de nieve',type:'snowguardian',emoji:'❄️',minions:2,hp:280,spawn:[210,230],places:[[180,140],[250,200]]},
+ {name:'Bosque de Pinos',region:'ice-pines',boss:'Bestia ancestral del bosque',type:'ancientbeast',emoji:'🌲',minions:3,hp:340,spawn:[630,545],places:[[430,330],[510,410],[610,350]]},
+ {name:'Sendero Helado',region:'ice-trail',boss:'Coloso de hielo',type:'icecolossus',emoji:'🧊',minions:4,hp:400,spawn:[1050,545],places:[[900,380],[1010,430],[1130,360],[960,520]]},
+ {name:'Santuario Cristal',region:'ice-sanctuary',boss:'Dragón guardián de cristal',type:'dragon',emoji:'🐉',minions:5,hp:480,spawn:[1050,860],places:[[900,720],[1010,800],[1130,740],[960,850],[1100,870]]}
+];
+function forestSelectIceScenario(n){
+ n=Number(n);
+ if(!Number.isInteger(n)||n<0||n>3)return;
+ if(n>iceUnlockedScene){
+  forestSetMessage('🔒 Primero completá el escenario anterior.');
+  return;
+ }
+ const c=document.getElementById('forestCanvas');
+ if(!c)return;
+ if(!c.width){
+  const r=c.getBoundingClientRect();
+  c.width=Math.max(320,Math.round(r.width*devicePixelRatio));
+  c.height=Math.round(c.width*.75);
+ }
+ const S=c.width/420,scene=forestIceScenes[n],enemies=[];
+ scene.places.forEach(([x,y],i)=>enemies.push({
+  id:'ice-scene-'+n+'-minion-'+i,region:scene.region,x:x*S,y:y*S,
+  hp:85+n*5,max:85+n*5,boss:false,active:true,emoji:scene.emoji,speed:20
+ }));
+ enemies.push({
+  id:'ice-scene-'+n+'-boss',region:scene.region,
+  x:Math.min(1190,scene.places[scene.places.length-1][0]+75)*S,
+  y:Math.min(890,scene.places[scene.places.length-1][1]+75)*S,
+  hp:0,max:scene.hp,boss:true,active:false,bossType:scene.type,
+  emoji:scene.emoji,speed:12
+ });
+ forestIceScene=n;
+ forestState={
+  x:scene.spawn[0]*S,y:scene.spawn[1]*S,worldWidth:1260*S,worldHeight:945*S,
+  life:100,score:0,xp:Number(forestState?.xp)||Number(iceSavedXP)||0,bossCount:0,minionsDefeated:0,sceneDefeated:0,
+  shots:[],particles:[],rings:[],fx:[],won:false,over:false,enemies
+ };
+ forestMove={x:0,y:0};
+ const xp=document.getElementById('iceXP');
+ if(xp)xp.textContent=(forestState.xp||0)+' XP';
+ for(let i=0;i<4;i++){
+  const b=document.getElementById('iceScenario'+i);
+  if(b)b.disabled=i>iceUnlockedScene;
+ }
+ forestSetMessage('❄️ '+scene.name+': derrotá a los '+scene.minions+' guardianes para despertar al '+scene.boss+'.');
+ forestUpdateHUD();
+ forestDraw();
+ if(!forestFrame){
+  forestLast=0;
+  forestFrame=requestAnimationFrame(forestLoop);
+ }
+}
+
 function forestStart(){forestRenderLoadout();
  const c=document.getElementById('forestCanvas'); if(!c)return;
  if(!forestState){const r=c.getBoundingClientRect();c.width=Math.max(320,Math.round(r.width*devicePixelRatio));c.height=Math.round(c.width*.75);forestReset();}
@@ -1317,13 +1382,13 @@ function forestSetEffects(enabled){
   forestSavePreferences();
 }
 
-function forestSetMessage(t){const e=document.getElementById('forestMessage');if(e)e.textContent=t;}
+function forestSetMessage(t){const e=document.getElementById('forestMessage'),i=document.getElementById('iceMessage');if(e)e.textContent=t;if(i&&window.forestCampaignLevel===2)i.textContent=t;}
 function forestUpdateHUD(){
  if(!forestState)return;
  const life=document.getElementById('forestLife'),bar=document.getElementById('forestLifeBar'),boss=document.getElementById('forestBosses');
  if(life)life.textContent=Math.max(0,Math.ceil(forestState.life));
  if(bar)bar.style.width=Math.max(0,forestState.life)+'%';
- if(boss)boss.textContent=(forestState.bossCount||0)+'/3';
+ if(boss)boss.textContent=(forestState.bossCount||0)+'/'+(window.forestCampaignLevel===2?'1':'3');
 }
 function forestAttack(kind,skillOverride){
  if(!forestState||forestState.over||forestState.won)return;
@@ -1406,9 +1471,17 @@ function forestApplySkillHit(p,sh,target){
   }
   if(e.hp<=0){
    defeated++;
+   if(window.forestCampaignLevel===2)p.sceneDefeated=(p.sceneDefeated||0)+1;
    if(e.boss){
     p.bossCount=(p.bossCount||0)+1;
-    forestSetMessage('¡Jefe de '+e.region+' derrotado! Jefes: '+p.bossCount+'/3.');
+    if(window.forestCampaignLevel===2){
+     p.won=true;
+     forestSetMessage('🏆 ¡Derrotaste al jefe del escenario '+(forestIceScene+1)+'!');
+     const victoryId=typeof crypto.randomUUID==='function'?crypto.randomUUID():'ice-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+     iceSaveCombatVictory(forestIceScene,p.sceneDefeated||0,victoryId);
+    }else{
+     forestSetMessage('¡Jefe de '+e.region+' derrotado! Jefes: '+p.bossCount+'/3.');
+    }
    }else{
     p.minionsDefeated=(p.minionsDefeated||0)+1;
     const remaining=p.enemies.filter(m=>!m.boss&&m.region===e.region&&m.hp>0).length;
@@ -1432,7 +1505,7 @@ function forestApplySkillHit(p,sh,target){
  else forestSetMessage('¡'+name+'! Impacto directo.');
 
  if(defeated)forestSetMessage('¡'+name+'! Derrotaste '+defeated+' enemigo(s).');
- if((p.bossCount||0)>=3){
+ if(window.forestCampaignLevel!==2&&(p.bossCount||0)>=3){
   p.won=true;
   forestSetMessage('⭐ ¡Encontraste la primera estrella de Navidad!');
  }
@@ -1474,9 +1547,12 @@ function forestLoop(t){
  const dt=Math.min(.04,(t-(forestLast||t))/1000);
  forestLast=t;
  if(!p.over&&!p.won){
-  const speed=190;
-  p.x=Math.max(18,Math.min(p.worldWidth-18,p.x+forestMove.x*speed*dt*devicePixelRatio));
-  p.y=Math.max(18,Math.min(p.worldHeight-18,p.y+forestMove.y*speed*dt*devicePixelRatio));
+  const speed=190*(p.slowTime>0?.48:1);
+  p.slowTime=Math.max(0,(p.slowTime||0)-dt);
+  p.x=Math.max(18,Math.min(p.worldWidth-18,p.x+forestMove.x*speed*dt*devicePixelRatio+(p.knockbackX||0)*dt));
+  p.y=Math.max(18,Math.min(p.worldHeight-18,p.y+forestMove.y*speed*dt*devicePixelRatio+(p.knockbackY||0)*dt));
+  p.knockbackX=(p.knockbackX||0)*Math.max(0,1-dt*4);
+  p.knockbackY=(p.knockbackY||0)*Math.max(0,1-dt*4);
   for(const e of p.enemies){
    if(e.hp<=0||!e.active)continue;
    const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
@@ -1509,13 +1585,32 @@ function forestLoop(t){
      const attacks={
       guardian:{damage:17,radius:125,color:'#80d65b',message:'🌳 ¡El Guardián desata raíces!'},
       ice:{damage:20,radius:145,color:'#62e6ff',message:'🧊 ¡El Coloso libera una onda helada!'},
-      crystal:{damage:23,radius:165,color:'#d58aff',message:'💎 ¡El Guardián lanza una explosión cristalina!'}
+      crystal:{damage:23,radius:165,color:'#d58aff',message:'💎 ¡El Guardián lanza una explosión cristalina!'},
+      snowguardian:{damage:15,radius:155,color:'#a9eaff',message:'❄️ ¡El Guardián de nieve desata una tormenta congelante!'},
+      ancientbeast:{damage:22,radius:115,color:'#8bdb8d',message:'🐾 ¡La Bestia ancestral embiste con furia!'},
+      icecolossus:{damage:25,radius:175,color:'#73cfff',message:'🧊 ¡El Coloso golpea el suelo y desata una onda expansiva!'},
+      dragon:{damage:28,radius:185,color:'#d58aff',message:'🐉 ¡El Dragón libera una explosión de cristales!'}
      };
      const attack=attacks[e.bossType]||attacks.guardian;
      p.life=Math.max(0,p.life-attack.damage);
      forestBurst(p,p.x,p.y,attack.color,true);
      forestBurst(p,e.x,e.y,attack.color,true);
      forestSetMessage(attack.message);
+     if(e.bossType==='snowguardian'){
+      p.slowTime=2.8;
+      forestBurst(p,p.x,p.y,'#b9f1ff',true);
+     }else if(e.bossType==='ancientbeast'){
+      p.knockbackX+=(dx/d)*520;
+      p.knockbackY+=(dy/d)*520;
+      forestBurst(p,e.x,e.y,'#8bdb8d',true);
+     }else if(e.bossType==='icecolossus'){
+      forestBurst(p,p.x+dx/d*70*D,p.y+dy/d*70*D,'#73cfff',true);
+      forestBurst(p,p.x-dy/d*55*D,p.y+dx/d*55*D,'#73cfff',true);
+     }else if(e.bossType==='dragon'){
+      forestBurst(p,p.x+dx/d*90*D,p.y+dy/d*90*D,'#d58aff',true);
+      forestBurst(p,p.x-dy/d*75*D,p.y+dx/d*75*D,'#d58aff',true);
+      forestBurst(p,p.x+dy/d*75*D,p.y-dx/d*75*D,'#d58aff',true);
+     }
      e.specialCooldown=4.5;
     }
    }else if(d<22*D){
@@ -1964,6 +2059,49 @@ function forestDraw(){
     x.fillRect(a+6,b-18,6,5);
     x.fillStyle='#8ceaff';x.fillRect(a-18,b+15,13,8);
     x.fillRect(a+5,b+15,13,8);
+   }else if(e.bossType==='snowguardian'){
+    x.save();x.shadowColor='#9cecff';x.shadowBlur=18;
+    x.fillStyle='#a9eaff';x.beginPath();x.arc(a,b-8,25,0,Math.PI*2);x.fill();
+    x.fillStyle='#e9fbff';x.beginPath();x.arc(a,b-27,17,0,Math.PI*2);x.fill();
+    x.fillStyle='#397da9';x.fillRect(a-15,b-13,30,9);
+    x.fillStyle='#ffffff';x.fillRect(a-10,b-32,6,6);x.fillRect(a+5,b-32,6,6);
+    x.fillStyle='#397da9';x.beginPath();x.moveTo(a-17,b-42);x.lineTo(a-12,b-59);x.lineTo(a-5,b-42);x.lineTo(a+3,b-42);x.lineTo(a+12,b-59);x.lineTo(a+17,b-42);x.fill();
+    x.strokeStyle='#d9f8ff';x.lineWidth=5;x.beginPath();x.moveTo(a-22,b-2);x.lineTo(a-39,b+17);x.moveTo(a+22,b-2);x.lineTo(a+39,b+17);x.stroke();x.restore();
+   }else if(e.bossType==='ancientbeast'){
+    x.save();x.shadowColor='#8bdb8d';x.shadowBlur=16;
+    x.fillStyle='#594a35';x.beginPath();x.ellipse(a,b,31,25,0,0,Math.PI*2);x.fill();
+    x.fillStyle='#527b43';x.beginPath();x.arc(a,b-23,23,0,Math.PI*2);x.fill();
+    x.fillStyle='#b2a16c';x.beginPath();x.moveTo(a-16,b-37);x.lineTo(a-37,b-61);x.lineTo(a-29,b-26);x.fill();
+    x.beginPath();x.moveTo(a+16,b-37);x.lineTo(a+37,b-61);x.lineTo(a+29,b-26);x.fill();
+    x.fillStyle='#ffdb65';x.fillRect(a-13,b-27,7,7);x.fillRect(a+6,b-27,7,7);
+    x.fillStyle='#302b24';x.beginPath();x.moveTo(a-8,b-7);x.lineTo(a,b+2);x.lineTo(a+8,b-7);x.fill();
+    x.fillStyle='#786044';x.fillRect(a-24,b+13,13,15);x.fillRect(a+11,b+13,13,15);x.restore();
+   }else if(e.bossType==='icecolossus'){
+    x.save();x.shadowColor='#73cfff';x.shadowBlur=20;
+    x.fillStyle='#397cae';x.beginPath();x.moveTo(a-29,b-20);x.lineTo(a-22,b-43);x.lineTo(a,b-51);x.lineTo(a+22,b-43);x.lineTo(a+29,b-20);x.lineTo(a+25,b+23);x.lineTo(a-25,b+23);x.fill();
+    x.fillStyle='#a9eaff';x.fillRect(a-17,b-35,34,27);
+    x.fillStyle='#e9ffff';x.beginPath();x.moveTo(a-17,b-35);x.lineTo(a-9,b-57);x.lineTo(a,b-43);x.lineTo(a+9,b-57);x.lineTo(a+17,b-35);x.fill();
+    x.fillStyle='#16496e';x.fillRect(a-12,b-25,7,7);x.fillRect(a+5,b-25,7,7);
+    x.fillStyle='#5db6df';x.fillRect(a-37,b-12,12,32);x.fillRect(a+25,b-12,12,32);
+    x.fillStyle='#d8f8ff';x.fillRect(a-24,b+23,15,10);x.fillRect(a+9,b+23,15,10);x.restore();
+   }else if(e.bossType==='dragon'){
+    // Dragon guardián de cristal: alas, cuernos y cuerpo facetado
+    x.save();
+    x.shadowColor='#8cf5ff';x.shadowBlur=13;
+    x.fillStyle='#65d9e8';
+    x.beginPath();x.moveTo(a-15,b-8);x.lineTo(a-48,b-37);x.lineTo(a-39,b+4);x.lineTo(a-18,b+13);x.fill();
+    x.beginPath();x.moveTo(a+15,b-8);x.lineTo(a+48,b-37);x.lineTo(a+39,b+4);x.lineTo(a+18,b+13);x.fill();
+    x.fillStyle='#318da9';x.fillRect(a-19,b-13,38,31);
+    x.fillStyle='#9bf5f4';x.beginPath();x.moveTo(a-17,b-14);x.lineTo(a-10,b-31);x.lineTo(a,b-23);x.lineTo(a+10,b-31);x.lineTo(a+17,b-14);x.fill();
+    x.fillStyle='#d9ffff';
+    x.beginPath();x.moveTo(a-12,b-25);x.lineTo(a-20,b-43);x.lineTo(a-5,b-31);x.fill();
+    x.beginPath();x.moveTo(a+12,b-25);x.lineTo(a+20,b-43);x.lineTo(a+5,b-31);x.fill();
+    x.fillStyle='#ffffff';x.fillRect(a-11,b-19,5,5);x.fillRect(a+6,b-19,5,5);
+    x.fillStyle='#b5ffff';x.beginPath();x.moveTo(a-8,b+5);x.lineTo(a,b+18);x.lineTo(a+8,b+5);x.fill();
+    x.strokeStyle='#e8ffff';x.lineWidth=2;
+    x.beginPath();x.moveTo(a-39,b+1);x.lineTo(a-27,b-9);x.lineTo(a-20,b+9);x.stroke();
+    x.beginPath();x.moveTo(a+39,b+1);x.lineTo(a+27,b-9);x.lineTo(a+20,b+9);x.stroke();
+    x.restore();
    }else{
     x.fillStyle='#512d83';x.fillRect(a-24,b-13,48,30);
     x.fillStyle='#8955c7';x.fillRect(a-19,b-25,38,17);
@@ -1977,6 +2115,33 @@ function forestDraw(){
     x.fillStyle='#b77be8';x.fillRect(a-19,b+15,13,8);
     x.fillRect(a+6,b+15,13,8);
    }
+  }else if(e.region==='ice-village'){
+   x.save();x.shadowColor='#b8f3ff';x.shadowBlur=9;
+   x.fillStyle='#8ed9ef';x.beginPath();x.arc(a,b-3,14,0,Math.PI*2);x.fill();
+   x.fillStyle='#f1fdff';x.beginPath();x.arc(a,b-17,10,0,Math.PI*2);x.fill();
+   x.fillStyle='#397da9';x.fillRect(a-6,b-20,3,3);x.fillRect(a+4,b-20,3,3);
+   x.fillStyle='#d5f8ff';x.fillRect(a-17,b-4,5,13);x.fillRect(a+12,b-4,5,13);
+   x.fillStyle='#78c9e4';x.fillRect(a-9,b+9,7,5);x.fillRect(a+3,b+9,7,5);x.restore();
+  }else if(e.region==='ice-pines'){
+   x.save();x.shadowColor='#8bd78b';x.shadowBlur=8;
+   x.fillStyle='#496a43';x.beginPath();x.ellipse(a,b-2,16,12,0,0,Math.PI*2);x.fill();
+   x.fillStyle='#789b54';x.beginPath();x.arc(a,b-15,11,0,Math.PI*2);x.fill();
+   x.fillStyle='#b7a16b';x.beginPath();x.moveTo(a-7,b-23);x.lineTo(a-17,b-35);x.lineTo(a-13,b-17);x.fill();
+   x.beginPath();x.moveTo(a+7,b-23);x.lineTo(a+17,b-35);x.lineTo(a+13,b-17);x.fill();
+   x.fillStyle='#ffdf72';x.fillRect(a-6,b-17,3,4);x.fillRect(a+4,b-17,3,4);
+   x.fillStyle='#614b36';x.fillRect(a-12,b+7,7,8);x.fillRect(a+5,b+7,7,8);x.restore();
+  }else if(e.region==='ice-trail'){
+   x.save();x.shadowColor='#75dfff';x.shadowBlur=10;
+   x.fillStyle='#347da9';x.beginPath();x.moveTo(a-15,b+10);x.lineTo(a-13,b-10);x.lineTo(a-6,b-19);x.lineTo(a,b-12);x.lineTo(a+8,b-23);x.lineTo(a+15,b-8);x.lineTo(a+14,b+10);x.closePath();x.fill();
+   x.fillStyle='#c8f5ff';x.beginPath();x.moveTo(a-9,b-9);x.lineTo(a-5,b-17);x.lineTo(a,b-9);x.lineTo(a+7,b-18);x.lineTo(a+10,b-5);x.closePath();x.fill();
+   x.fillStyle='#174d72';x.fillRect(a-7,b-5,4,4);x.fillRect(a+4,b-5,4,4);
+   x.fillStyle='#8ceaff';x.fillRect(a-12,b+9,8,5);x.fillRect(a+4,b+9,8,5);x.restore();
+  }else if(e.region==='ice-sanctuary'){
+   x.save();x.shadowColor='#d58aff';x.shadowBlur=12;
+   x.fillStyle='#603a9c';x.beginPath();x.moveTo(a-14,b-7);x.lineTo(a-9,b-18);x.lineTo(a,b-12);x.lineTo(a+9,b-18);x.lineTo(a+15,b-5);x.lineTo(a+11,b+10);x.lineTo(a-11,b+10);x.closePath();x.fill();
+   x.fillStyle='#bd8bea';x.beginPath();x.moveTo(a-8,b-16);x.lineTo(a-5,b-29);x.lineTo(a+2,b-17);x.lineTo(a+10,b-27);x.lineTo(a+9,b-12);x.fill();
+   x.fillStyle='#f2d8ff';x.fillRect(a-7,b-7,4,4);x.fillRect(a+4,b-7,4,4);
+   x.fillStyle='#a76cda';x.fillRect(a-12,b+9,8,6);x.fillRect(a+4,b+9,8,6);x.restore();
   }else{
    x.fillStyle='#586c9a';x.fillRect(a-13,b-10,26,22);
    x.fillStyle='#8badd2';x.fillRect(a-10,b-17,20,12);
@@ -2130,7 +2295,7 @@ function forestDraw(){
   x.fillStyle='#102c4ddd';x.fillRect(0,h*.36,w,h*.25);
   x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
   x.font='bold '+Math.round(22*S)+'px sans-serif';
-  x.fillText(p.won?'⭐ ¡PRIMERA ESTRELLA!':'MISIÓN FALLIDA',w/2,h*.49);
+  x.fillText(p.won?(window.forestCampaignLevel===2?'❄️ ¡ESCENARIO COMPLETADO!':'⭐ ¡PRIMERA ESTRELLA!'):'MISIÓN FALLIDA',w/2,h*.49);
  }
 }
 (function forestControls(){
@@ -2367,17 +2532,13 @@ function iceBindControls(){
 
 async function iceSaveCombatVictory(scene,defeated,victoryId){
  if(iceCombatSaving)return;
+ const message=window.forestCampaignLevel===2?(document.getElementById('iceMessage')||document.getElementById('forestMessage')):(document.getElementById('forestMessage')||document.getElementById('iceMessage'));
  if(!authToken){
-  const message=document.getElementById('iceMessage');
   if(message)message.textContent='🔐 Iniciá sesión para guardar la XP de combate.';
   return;
  }
  if(!icePendingCombatVictory||icePendingCombatVictory.victoryId!==victoryId){
-  const id=victoryId||(
-   typeof crypto.randomUUID==='function'
-    ?crypto.randomUUID()
-    :'ice-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)
-  );
+  const id=victoryId||(typeof crypto.randomUUID==='function'?crypto.randomUUID():'ice-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
   icePendingCombatVictory={scene,defeated,victoryId:id};
  }
  iceCombatSaving=true;
@@ -2391,36 +2552,27 @@ async function iceSaveCombatVictory(scene,defeated,victoryId){
   const data=await response.json();
   if(!response.ok){
    if(response.status===400&&/esperá unos segundos/i.test(data.error||'')){
-    const message=document.getElementById('iceMessage');
     if(message)message.textContent='⏳ Victoria conservada. Reintentando guardar la recompensa...';
-    setTimeout(()=>{
-     if(icePendingCombatVictory&&!iceCombatSaving){
-      iceSaveCombatVictory(icePendingCombatVictory.scene,icePendingCombatVictory.defeated,icePendingCombatVictory.victoryId);
-     }
-    },16000);
+    setTimeout(()=>{if(icePendingCombatVictory&&!iceCombatSaving)iceSaveCombatVictory(icePendingCombatVictory.scene,icePendingCombatVictory.defeated,icePendingCombatVictory.victoryId);},16000);
     return;
    }
    throw new Error(data.error||'No se pudo guardar la victoria.');
   }
   icePendingCombatVictory=null;
-  if(iceState)iceState.xp=Number(data.progress?.xp)||iceState.xp;
+  iceSavedXP=Number(data.progress?.xp)||iceSavedXP||0;
+  if(forestState)forestState.xp=iceSavedXP;
+  if(iceState)iceState.xp=iceSavedXP;
   iceUnlockedScene=Number(data.iceUnlockedScene??iceUnlockedScene);
   const xp=document.getElementById('iceXP');
-  if(xp&&iceState)xp.textContent=iceState.xp+' XP';
+  if(xp)xp.textContent=(forestState?.xp??iceState?.xp??0)+' XP';
   for(let i=0;i<4;i++){
    const b=document.getElementById('iceScenario'+i);
    if(b)b.disabled=i>iceUnlockedScene;
   }
-  const message=document.getElementById('iceMessage');
   if(message)message.textContent='🏆 ¡Victoria guardada! +'+data.reward+' XP'+(iceUnlockedScene>scene?' · ¡Nuevo escenario desbloqueado!':'');
  }catch(error){
-  const message=document.getElementById('iceMessage');
   if(message)message.textContent='⚠️ '+error.message+' La victoria sigue pendiente. Reintentando en 10 segundos...';
-  setTimeout(()=>{
-   if(icePendingCombatVictory&&!iceCombatSaving){
-    iceSaveCombatVictory(icePendingCombatVictory.scene,icePendingCombatVictory.defeated,icePendingCombatVictory.victoryId);
-   }
-  },10000);
+  setTimeout(()=>{if(icePendingCombatVictory&&!iceCombatSaving)iceSaveCombatVictory(icePendingCombatVictory.scene,icePendingCombatVictory.defeated,icePendingCombatVictory.victoryId);},10000);
  }finally{
   iceCombatSaving=false;
  }
@@ -2501,6 +2653,7 @@ async function iceRedeemEventCode(){
  }
 }
 
+let iceSavedXP=0;
 let iceProgressLoaded=false;
 let iceProgressLoading=false;
 async function iceLoadProgress(){
@@ -2513,30 +2666,28 @@ async function iceLoadProgress(){
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||'No se pudo recuperar el progreso.');
   const progress=data.progress||{};
-  const completed=Array.isArray(progress.completed_scenarios)?progress.completed_scenarios:[];
-  iceCompletedScenes=completed
-   .filter(item=>typeof item==='string'&&/^ice:[0-3]$/.test(item))
-   .map(item=>Number(item.split(':')[1]));
-  let puzzleUnlock=0;
-  while(puzzleUnlock<3&&iceCompletedScenes.includes(puzzleUnlock))puzzleUnlock++;
-  const thresholds=[0,45,100,165];
-  const xpValue=Number(progress.xp)||0;
-  let xpUnlock=0;
-  for(let i=1;i<thresholds.length;i++)if(xpValue>=thresholds[i])xpUnlock=i;
-  const stats=progress.stats&&typeof progress.stats==='object'?progress.stats:{};
-  const eventUnlock=Number.isInteger(stats.iceEventUnlocked)?Math.max(0,Math.min(3,stats.iceEventUnlocked)):0;
-  iceUnlockedScene=Math.max(puzzleUnlock,xpUnlock,eventUnlock);
-  if(iceState){
-   iceState.xp=Number(progress.xp)||0;
-   const xp=document.getElementById('iceXP');
-   if(xp)xp.textContent=iceState.xp+' XP';
+  if(progress.selected_hero&&forestCharacters[progress.selected_hero]){
+   forestSelectedCharacter=progress.selected_hero;
+   forestRenderLoadout();
   }
+  const stats=progress.stats&&typeof progress.stats==='object'?progress.stats:{};
+  iceCompletedScenes=Array.isArray(stats.iceCombatCompletedScenes)
+   ?stats.iceCombatCompletedScenes.filter(n=>Number.isInteger(n)&&n>=0&&n<=3):[];
+  iceUnlockedScene=0;
+  while(iceUnlockedScene<3&&iceCompletedScenes.includes(iceUnlockedScene))iceUnlockedScene++;
+  const savedXP=Number(progress.xp)||0;
+  iceSavedXP=savedXP;
+  if(iceState)iceState.xp=savedXP;
+  if(forestState)forestState.xp=savedXP;
+  const xp=document.getElementById('iceXP');
+  if(xp)xp.textContent=savedXP+' XP';
   iceProgressLoaded=true;
   for(let i=0;i<4;i++){
    const b=document.getElementById('iceScenario'+i);
    if(b)b.disabled=i>iceUnlockedScene;
   }
-  iceShowPuzzle();
+  const message=document.getElementById('iceMessage');
+  if(message)message.textContent='❄️ Progreso recuperado: '+iceCompletedScenes.length+'/4 escenarios completados.';
  }catch(error){
   const message=document.getElementById('iceMessage');
   if(message)message.textContent='⚠️ '+error.message;
@@ -2577,21 +2728,33 @@ function iceStart(){
 function selectAdventureLevel(level){
  const n=Number(level);
  if(n!==1&&n!==2)return;
+ const previous=Number(window.forestCampaignLevel)||1;
  const level1=document.getElementById('level1Content');
  const level2=document.getElementById('level2Content');
  const button1=document.getElementById('adventureLevel1Button');
  const button2=document.getElementById('adventureLevel2Button');
- if(level1)level1.style.display=n===1?'':'none';
+ if(level1)level1.style.display='';
  if(level2)level2.style.display=n===2?'':'none';
  if(button1)button1.className=n===1?'primary':'secondary';
  if(button2)button2.className=n===2?'primary':'secondary';
+ if(n===2&&previous!==2)forestLevel1SavedState=forestState;
+ if(n===1&&previous===2&&forestLevel1SavedState)forestState=forestLevel1SavedState;
+ window.forestCampaignLevel=n;
+ forestRenderLoadout();
  if(document.getElementById('aventura')?.classList.contains('active')){
-  if(n===1)forestStart();
-  else iceStart();
+  if(n===2){
+   iceLoadProgress().then(()=>{
+    if(window.forestCampaignLevel===2)forestSelectIceScenario(Math.min(iceUnlockedScene,3));
+   });
+  }else{
+   forestStart();
+   forestUpdateHUD();
+   forestDraw();
+  }
  }
 }
 
-function showPage(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='aventura'){forestAudio();forestMusicStart();if(document.getElementById('level1Content')?.style.display!=='none')forestStart();if(document.getElementById('level2Content')?.style.display!=='none')iceStart()}}
+function showPage(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2){iceLoadProgress().then(()=>{if(window.forestCampaignLevel===2)forestSelectIceScenario(Math.min(iceUnlockedScene,3));});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
 function renderRooms(){
  const visibleRooms=[...rooms];
  const canSeeAdminRoom=chatRole==='owner'||(chatRole==='admin'&&chatPermissions.access_admin_room===true);

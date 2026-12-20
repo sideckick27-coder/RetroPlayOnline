@@ -37,17 +37,14 @@ async function getProgress(userId) {
 
 
 function getIceUnlockedScene(progress) {
-  const thresholds = [0, 45, 100, 165];
-  const stats = progress && progress.stats && typeof progress.stats === "object" ? progress.stats : {};
-  const completed = Array.isArray(progress && progress.completed_scenarios) ? progress.completed_scenarios : [];
-  const solved = completed.filter(value => typeof value === "string" && /^ice:[0-3]$/.test(value)).map(value => Number(value.slice(4)));
-  let puzzleUnlock = 0;
-  while (solved.includes(puzzleUnlock) && puzzleUnlock < 3) puzzleUnlock++;
-  const xp = Number(progress && progress.xp) || 0;
-  let xpUnlock = 0;
-  for (let i = 1; i < thresholds.length; i++) if (xp >= thresholds[i]) xpUnlock = i;
-  const eventUnlock = Number.isInteger(stats.iceEventUnlocked) ? Math.max(0, Math.min(3, stats.iceEventUnlocked)) : 0;
-  return Math.max(puzzleUnlock, xpUnlock, eventUnlock);
+  const stats = progress && progress.stats && typeof progress.stats === "object"
+    ? progress.stats : {};
+  const completed = Array.isArray(stats.iceCombatCompletedScenes)
+    ? stats.iceCombatCompletedScenes : [];
+
+  let unlocked = 0;
+  while (completed.includes(unlocked) && unlocked < 3) unlocked++;
+  return unlocked;
 }
 
 async function saveIceProgress(userId, scene, answerIndex) {
@@ -130,6 +127,7 @@ async function awardIceCombatXp(userId, scene, defeated, victoryId) {
   if (!Number.isInteger(scene) || scene < 0 || scene > 3 || defeated !== 3 + scene) {
     throw new Error("Resultado del combate no válido.");
   }
+
   const client = await db.connect();
   try {
     await client.query("BEGIN");
@@ -137,31 +135,61 @@ async function awardIceCombatXp(userId, scene, defeated, victoryId) {
       INSERT INTO player_game_progress (user_id)
       VALUES ($1) ON CONFLICT (user_id) DO NOTHING
     `, [userId]);
+
     const locked = await client.query(`
       SELECT * FROM player_game_progress WHERE user_id = $1 FOR UPDATE
     `, [userId]);
+
     const progress = locked.rows[0];
     if (scene > getIceUnlockedScene(progress)) {
       throw new Error("Primero tenés que desbloquear este escenario.");
     }
-    const stats = progress.stats && typeof progress.stats === "object" ? progress.stats : {};
-    const victories = Array.isArray(stats.iceCombatVictoryIds) ? stats.iceCombatVictoryIds : [];
+
+    const stats = progress.stats && typeof progress.stats === "object"
+      ? progress.stats : {};
+    const victories = Array.isArray(stats.iceCombatVictoryIds)
+      ? stats.iceCombatVictoryIds : [];
+
     if (victories.includes(victoryId)) {
       await client.query("COMMIT");
-      return { progress, reward: 0, duplicate: true, iceUnlockedScene: getIceUnlockedScene(progress) };
+      return {
+        progress,
+        reward: 0,
+        duplicate: true,
+        iceUnlockedScene: getIceUnlockedScene(progress)
+      };
     }
+
     const now = Date.now();
     const last = Number(stats.iceLastCombatAt) || 0;
-    if (now - last < 15000) throw new Error("Esperá unos segundos antes de reclamar otra victoria.");
+    if (now - last < 15000) {
+      throw new Error("Esperá unos segundos antes de reclamar otra victoria.");
+    }
+
     const reward = defeated * 10 + 15;
-    const updatedStats = { ...stats, iceLastCombatAt: now, iceCombatVictoryIds: [...victories.slice(-199), victoryId] };
+    const completed = Array.isArray(stats.iceCombatCompletedScenes)
+      ? stats.iceCombatCompletedScenes : [];
+    const updatedStats = {
+      ...stats,
+      iceLastCombatAt: now,
+      iceCombatVictoryIds: [...victories.slice(-199), victoryId],
+      iceCombatCompletedScenes: [...new Set([...completed, scene])]
+    };
+
     const result = await client.query(`
       UPDATE player_game_progress
-      SET xp = LEAST(1000000, xp + $2), stats = $3::jsonb, updated_at = NOW()
+      SET xp = LEAST(1000000, xp + $2),
+          stats = $3::jsonb,
+          updated_at = NOW()
       WHERE user_id = $1 RETURNING *
     `, [userId, reward, JSON.stringify(updatedStats)]);
+
     await client.query("COMMIT");
-    return { progress: result.rows[0], reward, iceUnlockedScene: getIceUnlockedScene(result.rows[0]) };
+    return {
+      progress: result.rows[0],
+      reward,
+      iceUnlockedScene: getIceUnlockedScene(result.rows[0])
+    };
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
