@@ -1132,13 +1132,19 @@ function forestAttackSkill(id){
 
 function forestReset(){
  const canvas=document.getElementById('forestCanvas'); if(!canvas)return;
- forestState={x:canvas.width/2,y:canvas.height*.72,life:100,score:0,shots:[],particles:[],rings:[],fx:[],won:false,over:false,
- enemies:[
-  {x:canvas.width*.25,y:canvas.height*.3,hp:70,max:70,boss:false,emoji:'👾',speed:25},
-  {x:canvas.width*.72,y:canvas.height*.32,hp:70,max:70,boss:false,emoji:'🧟',speed:27},
-  {x:canvas.width*.5,y:canvas.height*.16,hp:150,max:150,boss:true,emoji:'🧊',speed:18}
- ]};
- forestMove={x:0,y:0}; forestSetMessage('¡Explorá el bosque y derrotá a sus tres guardianes!');
+ const S=canvas.width/420;
+ const worldWidth=1260*S,worldHeight=945*S;
+ forestState={
+  x:210*S,y:230*S,worldWidth,worldHeight,
+  life:100,score:0,shots:[],particles:[],rings:[],fx:[],won:false,over:false,
+  enemies:[
+   {x:330*S,y:230*S,hp:70,max:70,boss:false,emoji:'👾',speed:25},
+   {x:760*S,y:480*S,hp:70,max:70,boss:false,emoji:'🧟',speed:27},
+   {x:1080*S,y:790*S,hp:150,max:150,boss:true,emoji:'🧊',speed:18}
+  ]
+ };
+ forestMove={x:0,y:0};
+ forestSetMessage('¡Explorá el bosque y derrotá a sus tres guardianes!');
  forestUpdateHUD(); forestDraw();
 }
 function forestStart(){forestRenderLoadout();
@@ -1376,8 +1382,8 @@ function forestLoop(t){
  forestLast=t;
  if(!p.over&&!p.won){
   const speed=190;
-  p.x=Math.max(18,Math.min(c.width-18,p.x+forestMove.x*speed*dt*devicePixelRatio));
-  p.y=Math.max(18,Math.min(c.height-18,p.y+forestMove.y*speed*dt*devicePixelRatio));
+  p.x=Math.max(18,Math.min(p.worldWidth-18,p.x+forestMove.x*speed*dt*devicePixelRatio));
+  p.y=Math.max(18,Math.min(p.worldHeight-18,p.y+forestMove.y*speed*dt*devicePixelRatio));
   for(const e of p.enemies){
    if(e.hp<=0)continue;
    const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
@@ -1387,8 +1393,8 @@ function forestLoop(t){
    e.y+=(e.ky||0)*dt*devicePixelRatio;
    e.kx=(e.kx||0)*Math.max(0,1-dt*5);
    e.ky=(e.ky||0)*Math.max(0,1-dt*5);
-            e.x=Math.max(18,Math.min(c.width-18,e.x));
-            e.y=Math.max(18,Math.min(c.height-18,e.y));
+            e.x=Math.max(18,Math.min(p.worldWidth-18,e.x));
+            e.y=Math.max(18,Math.min(p.worldHeight-18,e.y));
    if(d<22*devicePixelRatio)p.life-=10*dt;
   }
   forestUpdateEffects(p,dt);
@@ -1405,13 +1411,26 @@ function forestDraw(){
  const c=document.getElementById('forestCanvas'),p=forestState;
  if(!c||!p)return;
  const x=c.getContext('2d'),w=c.width,h=c.height,S=w/420;
- x.setTransform(S,0,0,S,0,0);
+ const cameraX=Math.max(0,Math.min(p.worldWidth-w,p.x-w/2));
+ const cameraY=Math.max(0,Math.min(p.worldHeight-h,p.y-h/2));
+ x.setTransform(1,0,0,1,0,0);
+ x.clearRect(0,0,w,h);
+ x.setTransform(S,0,0,S,-cameraX,-cameraY);
  x.imageSmoothingEnabled=false;
- x.clearRect(0,0,420,315);
 
- // Nieve y cielo invernal
+ for(let tileY=0;tileY<3;tileY++){
+  for(let tileX=0;tileX<3;tileX++){
+   x.save();
+   x.translate(tileX*420,tileY*315);
+ // Ambiente diferente para cada sector del bosque
+ const sectorColors =
+  tileX===0&&tileY===0 ? ['#b9e4f3','#e8f5fa'] :
+  tileX===2&&tileY===2 ? ['#91c9dc','#d5edf2'] :
+  tileX===1&&tileY===1 ? ['#91b9c9','#d2e6ed'] :
+  tileX===1||tileY===1 ? ['#a5d0e0','#dcecf2'] :
+  ['#b0d9e9','#e3f1f5'];
  const bg=x.createLinearGradient(0,0,420,315);
- bg.addColorStop(0,'#b9e4f3');bg.addColorStop(1,'#e8f5fa');
+ bg.addColorStop(0,sectorColors[0]);bg.addColorStop(1,sectorColors[1]);
  x.fillStyle=bg;x.fillRect(0,0,420,315);
 
  // Río congelado
@@ -1428,7 +1447,8 @@ function forestDraw(){
  x.lineTo(420,205);x.lineTo(330,215);x.lineTo(250,195);
  x.lineTo(155,230);x.lineTo(70,210);x.lineTo(0,230);x.closePath();x.fill();
 
- // Cabaña
+ // Cabaña del sector inicial
+ if(tileX===0&&tileY===0){
  x.fillStyle='#79503b';x.fillRect(35,55,105,68);
  x.fillStyle='#a96d48';x.fillRect(42,65,91,56);
  x.fillStyle='#4a2d2c';
@@ -1437,6 +1457,7 @@ function forestDraw(){
  x.fillStyle='#ffd36e';x.fillRect(49,82,18,19);x.fillRect(105,82,18,19);
  x.fillStyle='#58382f';x.fillRect(79,88,22,35);
  x.fillStyle='#d8f5ff';x.fillRect(83,92,14,13);
+ }
 
  // Árboles pixelados
  function tree(a,b,z){
@@ -1451,23 +1472,122 @@ function forestDraw(){
    x.beginPath();x.moveTo(a,yy-17*z);x.lineTo(a-12*z,yy+1*z);x.lineTo(a-5*z,yy-1*z);x.lineTo(a+3*z,yy+2*z);x.closePath();x.fill();
   }
  }
- [[15,35,1],[180,35,.9],[230,25,1.1],[315,35,1.1],[405,45,1],[20,270,.9],[370,275,1],[285,285,.8],[145,280,.8]].forEach(v=>tree(...v));
+ const regionalTrees =
+  tileX===0&&tileY===0 ? [[15,35,1],[180,35,.9],[230,25,1.1],[315,35,1.1],[405,45,1],[20,270,.9],[370,275,1]] :
+  tileX===1&&tileY===1 ? [[25,40,1.1],[85,25,1],[145,45,1.2],[225,25,1.1],[300,40,1.2],[385,25,1],[20,270,1],[95,285,.9],[180,270,1.1],[275,285,1],[390,270,1]] :
+  tileX===2&&tileY===1 ? [[25,35,.8],[390,35,.8],[35,280,.8],[390,280,.8]] :
+  tileX===2&&tileY===2 ? [[35,35,.8],[390,40,.8],[35,280,.8]] :
+  [[25,35,.9],[390,35,.9],[25,280,.9],[390,280,.9]];
+ regionalTrees.forEach(v=>tree(...v));
 
- // Rocas, flores y cristales
- for(const [a,b] of [[170,145],[300,245],[55,245],[250,100]]){
-  x.fillStyle='#91aebb';x.fillRect(a,b,15,8);x.fillStyle='#eafaff';x.fillRect(a+3,b-3,9,5);
+ // Rocas propias de cada región
+ const regionalRocks =
+  tileX===0&&tileY===0 ? [[170,145],[300,245],[250,100]] :
+  tileX===1&&tileY===1 ? [[45,145],[120,230],[260,100],[350,220],[200,270]] :
+  tileX===2&&tileY===1 ? [[75,130],[180,245],[320,115],[370,265]] :
+  tileX===2&&tileY===2 ? [[70,100],[300,230],[180,270]] :
+  [[170,145],[300,245]];
+ for(const [a,b] of regionalRocks){
+  x.fillStyle=tileX===2?'#75b9d0':'#91aebb';
+  x.fillRect(a,b,15,8);
+  x.fillStyle='#eafaff';
+  x.fillRect(a+3,b-3,9,5);
  }
- function crystal(a,b){
-  x.fillStyle='#35bde9';x.beginPath();x.moveTo(a,b+18);x.lineTo(a+4,b);x.lineTo(a+12,b-7);x.lineTo(a+19,b+18);x.closePath();x.fill();
-  x.fillStyle='#baf5ff';x.fillRect(a+6,b+1,3,12);
+ function crystal(a,b,size=1){
+  x.save();
+  x.shadowColor='#55dcff';
+  x.shadowBlur=13;
+  x.fillStyle='#249ed5';
+  x.beginPath();
+  x.moveTo(a,b+18*size);
+  x.lineTo(a+4*size,b);
+  x.lineTo(a+12*size,b-7*size);
+  x.lineTo(a+19*size,b+18*size);
+  x.closePath();
+  x.fill();
+  x.shadowBlur=0;
+  x.fillStyle='#baf5ff';
+  x.fillRect(a+6*size,b+1*size,3*size,12*size);
+  x.restore();
  }
- crystal(20,220);crystal(340,75);
+ if(tileX===2&&tileY===2){
+  crystal(20,220,1.5);
+  crystal(340,75,1.7);
+  crystal(180,145,1.1);
+  crystal(285,265,.8);
+ }
 
- // Flores
- for(const [a,b] of [[155,135],[180,145],[320,115],[80,250]]){
-  x.fillStyle='#348c57';x.fillRect(a+4,b+5,3,12);
-  x.fillStyle='#f5a6d5';x.fillRect(a,b,5,5);x.fillRect(a+8,b,5,5);
-  x.fillStyle='#ffe58a';x.fillRect(a+4,b+3,5,5);
+ // Flores según la región
+ const regionalFlowers =
+  tileX===0&&tileY===0 ? [[155,135],[180,145],[320,115],[80,250]] :
+  tileX===1&&tileY===1 ? [[45,120],[110,180],[190,120],[270,155],[340,120],[90,260],[300,265]] :
+  tileX===2&&tileY===1 ? [[120,110]] :
+  [];
+ for(const [a,b] of regionalFlowers){
+  x.fillStyle='#348c57';
+  x.fillRect(a+4,b+5,3,12);
+  x.fillStyle='#f5a6d5';
+  x.fillRect(a,b,5,5);
+  x.fillRect(a+8,b,5,5);
+  x.fillStyle='#ffe58a';
+  x.fillRect(a+4,b+3,5,5);
+ }
+
+   x.restore();
+  }
+ }
+
+
+
+ // Sendero principal que conecta las zonas del mundo
+ x.save();
+ x.beginPath();
+ x.moveTo(145,205);
+ x.lineTo(230,245);
+ x.lineTo(330,255);
+ x.lineTo(430,320);
+ x.lineTo(535,365);
+ x.lineTo(640,440);
+ x.lineTo(750,465);
+ x.lineTo(850,565);
+ x.lineTo(970,625);
+ x.lineTo(1080,735);
+ x.lineTo(1160,825);
+ x.lineCap='round';
+ x.lineJoin='round';
+ x.strokeStyle='#bfd8e3';
+ x.lineWidth=31;
+ x.stroke();
+ x.strokeStyle='#edf8fb';
+ x.lineWidth=23;
+ x.stroke();
+ x.restore();
+
+ forestDrawSigns();
+
+ // Carteles de madera de las regiones
+ function forestSign(a,b,label){
+  x.fillStyle='#60402d';
+  x.fillRect(a-2,b-2,4,28);
+  x.fillStyle='#805333';
+  x.fillRect(a-50,b-22,100,22);
+  x.fillStyle='#b77c49';
+  x.fillRect(a-47,b-19,94,16);
+  x.strokeStyle='#553923';
+  x.lineWidth=2;
+  x.strokeRect(a-50,b-22,100,22);
+  x.fillStyle='#fff3d2';
+  x.font='bold 8px sans-serif';
+  x.textAlign='center';
+  x.textBaseline='middle';
+  x.fillText(label,a,b-11,90);
+ }
+
+ function forestDrawSigns(){
+  forestSign(85,145,'Aldea Nevada');
+  forestSign(520,390,'Bosque de Pinos');
+  forestSign(850,575,'Sendero Helado');
+  forestSign(1100,760,'Santuario Cristal');
  }
 
  // Cinco héroes pixel art con diseños propios
