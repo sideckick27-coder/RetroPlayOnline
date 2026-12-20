@@ -180,7 +180,15 @@ body.krampus-mode.no-snow .snow{display:none}
 
 
 <section class="page" id="aventura">
- <div class="hero"><div class="eyebrow">Primera misión · Estrella 1</div><h1>🌲 Bosque encantado</h1><p>Explorá el bosque nevado, enfrentá a sus guardianes y encontrá la primera estrella de Navidad.</p></div>
+ <div class="hero"><div class="eyebrow">Aventura · Amigoverso</div><h1>⚔️ Elegí tu nivel</h1><p>Explorá nuevos mundos, superá desafíos y avanzá con tu héroe.</p></div>
+ <div class="panel" id="adventureLevelSelector">
+  <b>🗺️ Mundos disponibles</b>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px">
+   <button type="button" id="adventureLevel1Button" class="primary" onclick="selectAdventureLevel(1)">🌲 Nivel 1<br><small>Bosque Encantado</small></button>
+   <button type="button" id="adventureLevel2Button" class="secondary" onclick="selectAdventureLevel(2)">❄️ Nivel 2<br><small>Reino de Hielo</small></button>
+  </div>
+ </div>
+ <div id="level1Content">
 <div class="panel" id="forestCharacterPanel">
  <b>🧑‍🚀 Elegí tu personaje</b>
  <div id="forestCharacters" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px"></div>
@@ -228,6 +236,71 @@ body.krampus-mode.no-snow .snow{display:none}
   </div>
   <p class="hint" style="margin-bottom:0">Tus preferencias se guardarán en tu cuenta.</p>
 </div>
+ </div>
+ <div id="level2Content" style="display:none">
+  <div class="panel">
+   <div class="section-title">
+    <h2>❄️ Reino de Hielo</h2>
+    <span class="hint">Nivel 2 · Cuatro escenarios</span>
+   </div>
+   <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0">
+    <b id="iceHeroName">🧙 Héroe</b>
+    <b id="iceLevelLabel">Escenario 1/4</b>
+   </div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;text-align:center">
+    <div class="panel"><small>❤️ VIDA</small><b id="iceHealth">100/100</b></div>
+    <div class="panel"><small>⭐ EXPERIENCIA</small><b id="iceXP">0 XP</b></div>
+    <div class="panel"><small>⚔️ NIVEL</small><b id="iceHeroLevel">1</b></div>
+   </div>
+   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0">
+    <button type="button" class="primary" id="iceScenario0" onclick="iceSelectScenario(0)">🏘️ Aldea Nevada</button>
+    <button type="button" class="secondary" id="iceScenario1" onclick="iceSelectScenario(1)">🌲 Bosque de Pinos</button>
+    <button type="button" class="secondary" id="iceScenario2" onclick="iceSelectScenario(2)">🧊 Sendero Helado</button>
+    <button type="button" class="secondary" id="iceScenario3" onclick="iceSelectScenario(3)">💎 Santuario Cristal</button>
+   </div>
+   <canvas id="iceCanvas" aria-label="Mapa del Reino de Hielo" style="display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:12px;background:#cce9f5;touch-action:none"></canvas>
+   <div id="iceGameOver" class="panel" style="display:none;text-align:center;margin-top:12px">
+    <h2>💔 ¡Has caído en el Reino de Hielo!</h2>
+    <p>Los guardianes te derrotaron, pero tu aventura todavía no terminó.</p>
+    <p class="hint">Conservás tus XP y los escenarios que ya desbloqueaste.</p>
+    <button type="button" class="primary" onclick="iceRetry()">🔄 Reintentar escenario</button>
+   </div>
+   <div id="iceVictory" class="panel" style="display:none;text-align:center;margin-top:12px">
+    <h2>🏆 ¡Victoria en el Reino de Hielo!</h2>
+    <p id="iceVictoryMessage">Derrotaste a todos los guardianes.</p>
+    <p class="hint">Tus XP se conservan. Resolvé el acertijo para avanzar.</p>
+    <button type="button" class="primary" onclick="iceRetry()">⚔️ Volver a combatir</button>
+   </div>
+   <p class="hint" style="margin:8px 0">Explorá el escenario, encontrá pistas y enfrentá a sus guardianes.</p>
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0">
+    <div id="iceStick" style="width:124px;height:124px;border-radius:50%;background:#dceefa;border:3px solid #8abbd4;position:relative;touch-action:none;flex:none">
+     <div id="iceKnob" style="position:absolute;width:48px;height:48px;left:35px;top:35px;border-radius:50%;background:#287da4;border:3px solid #fff;box-shadow:0 2px 7px #0003"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;flex:1">
+     <button type="button" class="primary" onclick="iceAttack('ice')">❄️ Ráfaga</button>
+     <button type="button" class="primary" onclick="iceAttack('crystal')">💎 Cristal</button>
+     <button type="button" class="primary" onclick="iceAttack('storm')">🌨️ Tormenta</button>
+     <button type="button" class="primary" onclick="iceAttack('light')">✨ Luz</button>
+    </div>
+   </div>
+   <div class="panel" id="icePuzzlePanel">
+    <b>📜 Pistas y acertijos</b>
+    <p id="iceDialogue">El viento helado susurra un secreto. Explorá para descubrir la primera pista.</p>
+    <p class="hint" id="iceClue">Todavía no encontraste pistas.</p>
+    <div id="icePuzzleChoices" style="display:grid;gap:7px"></div>
+   </div>
+   <div class="panel" id="iceEventCodePanel">
+    <b>🎟️ Código del evento</b>
+    <p class="hint">Si se publica una clave en el canal del evento, ingresala para abrir el siguiente escenario.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+     <input id="iceEventCode" type="text" maxlength="100" placeholder="Código del evento" style="flex:1;min-width:150px">
+     <button type="button" class="primary" id="iceEventCodeButton" onclick="iceRedeemEventCode()">Desbloquear</button>
+    </div>
+   </div>
+   <p id="iceMessage" class="notice" style="margin-top:12px">❄️ Tu aventura en el Reino de Hielo está por comenzar.</p>
+   <button type="button" class="secondary" onclick="selectAdventureLevel(1)">← Volver al Nivel 1</button>
+  </div>
+ </div>
 </section>
 
 
@@ -1395,7 +1468,7 @@ function forestUpdateEffects(p,dt){
  }
 }
 function forestLoop(t){
- if(!document.getElementById('aventura')?.classList.contains('active')){forestFrame=0;return;}
+ if(!document.getElementById('aventura')?.classList.contains('active')||document.getElementById('level1Content')?.style.display==='none'){forestFrame=0;return;}
  const p=forestState,c=document.getElementById('forestCanvas');
  if(!p||!c){forestFrame=0;return;}
  const dt=Math.min(.04,(t-(forestLast||t))/1000);
@@ -2074,7 +2147,451 @@ function forestDraw(){
  document.addEventListener('DOMContentLoaded',bind);setTimeout(bind,0);
 })();
 
-function showPage(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='aventura'){forestAudio();forestMusicStart();forestStart()}}
+let iceState=null;
+let iceMove={x:0,y:0};
+let icePointer=null;
+let iceFrame=0;
+let iceLast=0;
+
+const iceScenes=[
+ {name:'🏘️ Aldea Nevada',ground:'#d9edf3',accent:'#b6d9e8',dialogue:'Una aldeana busca aquello que siempre avanza, pero nunca camina. ¿Qué es?',clue:'Pista: puede ser lento o rápido, pero jamás se detiene.',choices:['El viento','El tiempo','La nieve'],answer:1,reward:25},
+ {name:'🌲 Bosque de Pinos',ground:'#b9d7d0',accent:'#477d72',dialogue:'Un guardián pregunta: cuanto más quitás, más grande se vuelve. ¿Qué es?',clue:'Pista: no es un objeto; aparece cuando falta algo.',choices:['Un agujero','Un árbol','Una sombra'],answer:0,reward:35},
+ {name:'🧊 Sendero Helado',ground:'#b8e3f3',accent:'#6abbd8',dialogue:'El sendero pregunta: tengo ciudades, pero no casas; montañas, pero no árboles. ¿Qué soy?',clue:'Pista: podés consultarlo para encontrar caminos.',choices:['Un espejo','Un mapa','Una nube'],answer:1,reward:45},
+ {name:'💎 Santuario Cristal',ground:'#d9d1ef',accent:'#a88bd8',dialogue:'La última puerta pregunta: cuanto más compartís, más crece. ¿Qué es?',clue:'Pista: no se puede guardar en un cofre; se transmite a otros.',choices:['El oro','El silencio','El conocimiento'],answer:2,reward:60}
+];
+let iceUnlockedScene=0;
+let iceCompletedScenes=[];
+let iceWonScenes=[];
+let iceBattleDefeated=0;
+let iceCombatSaving=false;
+let icePendingCombatVictory=null;
+
+function iceShowPuzzle(){
+ const scene=iceScenes[iceState.scene];
+ const dialogue=document.getElementById('iceDialogue');
+ const clue=document.getElementById('iceClue');
+ const choices=document.getElementById('icePuzzleChoices');
+ if(!scene||!dialogue||!clue||!choices)return;
+ dialogue.textContent=scene.dialogue;
+ clue.textContent=iceCompletedScenes.includes(iceState.scene)?'✅ Misterio resuelto. '+scene.clue:scene.clue;
+ choices.replaceChildren();
+ if(iceCompletedScenes.includes(iceState.scene)){
+  const done=document.createElement('p');
+  done.textContent='⭐ Escenario completado · +'+scene.reward+' XP';
+  choices.appendChild(done);
+  return;
+ }
+ scene.choices.forEach((answer,index)=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='secondary';
+  button.textContent=answer;
+  button.addEventListener('click',()=>iceAnswer(index));
+  choices.appendChild(button);
+ });
+}
+let iceSaving=false;
+async function iceAnswer(index){
+ if(!iceState||iceState.health<=0||iceSaving)return;
+ const scene=iceScenes[iceState.scene];
+ if(!scene||iceCompletedScenes.includes(iceState.scene))return;
+ if(!authToken){
+  document.getElementById('iceMessage').textContent='🔐 Iniciá sesión para guardar tu progreso.';
+  return;
+ }
+ iceSaving=true;
+ const choices=document.getElementById('icePuzzleChoices');
+ if(choices)choices.querySelectorAll('button').forEach(b=>b.disabled=true);
+ try{
+  const response=await fetch(API_SERVER+'/api/game/ice/progress',{
+   method:'POST',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},
+   body:JSON.stringify({scene:iceState.scene,answerIndex:index})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'No se pudo validar la respuesta.');
+  iceCompletedScenes=Array.isArray(data.completedScenes)?data.completedScenes:[];
+  iceUnlockedScene=data.iceUnlockedScene??iceUnlockedScene;
+  iceState.xp=data.progress?.xp??(iceState.xp+data.reward);
+  document.getElementById('iceXP').textContent=iceState.xp+' XP';
+  document.getElementById('iceMessage').textContent='🎉 ¡Acertijo resuelto! +'+data.reward+' XP'+(iceState.scene<3?' · Nuevo escenario desbloqueado.':' · ¡Completaste los cuatro misterios!');
+  iceShowPuzzle();
+  for(let i=0;i<4;i++){
+   const b=document.getElementById('iceScenario'+i);
+   if(b)b.disabled=i>iceUnlockedScene;
+  }
+ }catch(error){
+  document.getElementById('iceMessage').textContent='⚠️ '+error.message;
+  if(choices)choices.querySelectorAll('button').forEach(b=>b.disabled=false);
+ }finally{
+  iceSaving=false;
+ }
+}
+function iceSpawnEnemies(){
+ const c=document.getElementById('iceCanvas');
+ if(!c||!iceState)return;
+ const w=c.width||420,h=c.height||315,count=3+iceState.scene;
+ iceBattleDefeated=0;
+ iceState.enemies=Array.from({length:count},(_,i)=>({
+  x:w*(.18+((i*0.23)%0.68)),
+  y:h*(.2+((i*0.31)%0.58)),
+  speed:(.45+iceState.scene*.13+(i%2)*.08)*devicePixelRatio,
+  phase:i*1.7,
+  hp:2+iceState.scene
+ }));
+}
+function iceInit(){
+ const c=document.getElementById('iceCanvas');
+ if(!c)return;
+ if(!iceState)iceState={x:210,y:157,health:100,xp:0,level:1,scene:0,lastHit:0,enemies:[]};
+ const w=Math.max(1,Math.floor(c.clientWidth*devicePixelRatio));
+ const h=Math.max(1,Math.floor(w*.75));
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
+ if(!iceState.enemies?.length)iceSpawnEnemies();
+ for(let i=0;i<4;i++){
+  const b=document.getElementById('iceScenario'+i);
+  if(b)b.disabled=i>iceUnlockedScene;
+ }
+ iceRender();
+ iceShowPuzzle();
+ iceBindControls();
+}
+
+function iceSelectScenario(n){
+ if(icePendingCombatVictory){
+  const message=document.getElementById('iceMessage');
+  if(message)message.textContent='⏳ Primero estamos guardando la victoria anterior. Esperá un momento.';
+  return;
+ }
+ if(!iceState||iceState.health<=0||n<0||n>3||n>iceUnlockedScene)return;
+ iceState.scene=n;iceState.x=210;iceState.y=157;
+ const gameOver=document.getElementById('iceGameOver');
+ const victory=document.getElementById('iceVictory');
+ if(gameOver)gameOver.style.display='none';
+ if(victory)victory.style.display='none';
+ iceSpawnEnemies();
+ document.getElementById('iceLevelLabel').textContent='Escenario '+(n+1)+'/4';
+ for(let i=0;i<4;i++){
+  const b=document.getElementById('iceScenario'+i);
+  if(b)b.className=i===n?'primary':'secondary';
+ }
+ iceShowPuzzle();
+ document.getElementById('iceMessage').textContent=iceScenes[n].name+' · Resolvé el misterio para avanzar.';
+ iceRender();
+}
+
+function iceRender(){
+ const c=document.getElementById('iceCanvas');
+ if(!c||!iceState)return;
+ const x=c.getContext('2d'),w=c.width,h=c.height,p=iceState,scene=iceScenes[p.scene];
+ x.clearRect(0,0,w,h);x.fillStyle=scene.ground;x.fillRect(0,0,w,h);
+ x.fillStyle=scene.accent;
+ for(let i=0;i<18;i++){x.globalAlpha=.45;x.beginPath();x.arc((i*83)%w,(i*59)%h,7+(i%4)*4,0,Math.PI*2);x.fill();}
+ x.globalAlpha=1;
+ if(p.scene===0){
+  for(let i=0;i<5;i++){const a=35+i*78,b=45+(i%2)*75;x.fillStyle='#7896aa';x.fillRect(a,b,48,42);x.fillStyle='#e8f7ff';x.beginPath();x.moveTo(a-7,b);x.lineTo(a+24,b-24);x.lineTo(a+55,b);x.fill();x.fillStyle='#805d4d';x.fillRect(a+18,b+19,13,23);}
+ }else if(p.scene===1){
+  for(let i=0;i<12;i++){const a=(i*97)%w,b=(i*67)%h;x.fillStyle='#315e53';x.beginPath();x.moveTo(a,b-32);x.lineTo(a-23,b+18);x.lineTo(a+23,b+18);x.fill();x.fillStyle='#755c48';x.fillRect(a-3,b+15,6,13);}
+ }else if(p.scene===2){
+  x.fillStyle='#76c9e5';x.fillRect(0,h*.42,w,h*.2);
+ }else{
+  for(let i=0;i<7;i++){const a=35+i*54,b=130+(i%3)*17;x.fillStyle='#9c82d4';x.beginPath();x.moveTo(a,b);x.lineTo(a+12,b-65);x.lineTo(a+25,b);x.fill();}
+ }
+ x.strokeStyle='#fff';x.globalAlpha=.8;x.lineWidth=9;x.setLineDash([13,12]);x.beginPath();x.moveTo(15,h*.78);x.quadraticCurveTo(w*.5,h*.35,w-18,h*.25);x.stroke();x.setLineDash([]);x.globalAlpha=1;
+ for(const e of (p.enemies||[])){
+  x.fillStyle=p.scene===3?'#8960bd':p.scene===2?'#398eae':'#527b91';
+  x.beginPath();x.arc(e.x,e.y,12*devicePixelRatio,0,Math.PI*2);x.fill();
+  x.fillStyle='#fff';x.fillRect(e.x-6*devicePixelRatio,e.y-3*devicePixelRatio,4*devicePixelRatio,4*devicePixelRatio);
+  x.fillRect(e.x+3*devicePixelRatio,e.y-3*devicePixelRatio,4*devicePixelRatio,4*devicePixelRatio);
+ }
+ x.fillStyle='#294c78';x.fillRect(p.x-10,p.y-13,20,25);
+ x.fillStyle='#f0cba7';x.fillRect(p.x-8,p.y-24,16,15);
+ x.fillStyle='#d8f3ff';x.fillRect(p.x-10,p.y-27,20,7);
+ x.fillStyle='#fff';x.fillRect(p.x-5,p.y-18,3,3);x.fillRect(p.x+3,p.y-18,3,3);
+}
+
+function iceUpdate(t){
+ if(!iceState)return;
+ if(iceState.health<=0){
+  iceFrame=0;
+  iceMove={x:0,y:0};
+  const gameOver=document.getElementById('iceGameOver');
+  if(gameOver)gameOver.style.display='block';
+  return;
+ }
+ if(!document.getElementById('aventura')?.classList.contains('active')||document.getElementById('level2Content')?.style.display==='none'){
+  iceFrame=0;iceLast=0;return;
+ }
+ if(!iceLast)iceLast=t;
+ const dt=Math.min((t-iceLast)/16,2);iceLast=t;
+ const c=document.getElementById('iceCanvas');
+ if(c&&document.getElementById('level2Content')?.style.display!=='none'){
+  iceState.x=Math.max(15,Math.min(c.width-15,iceState.x+iceMove.x*2.5*dt*devicePixelRatio));
+  iceState.y=Math.max(30,Math.min(c.height-15,iceState.y+iceMove.y*2.5*dt*devicePixelRatio));
+  for(const e of (iceState.enemies||[])){
+   const dx=iceState.x-e.x,dy=iceState.y-e.y,d=Math.hypot(dx,dy)||1;
+   if(d<175*devicePixelRatio){
+    e.x+=dx/d*e.speed*dt;
+    e.y+=dy/d*e.speed*dt;
+   }else{
+    e.phase+=.025*dt;
+    e.x+=Math.cos(e.phase)*e.speed*.45*dt;
+    e.y+=Math.sin(e.phase)*e.speed*.45*dt;
+   }
+   e.x=Math.max(12*devicePixelRatio,Math.min(c.width-12*devicePixelRatio,e.x));
+   e.y=Math.max(25*devicePixelRatio,Math.min(c.height-12*devicePixelRatio,e.y));
+   if(d<23*devicePixelRatio&&t-(iceState.lastHit||0)>900){
+    iceState.health=Math.max(0,iceState.health-8-iceState.scene*2);
+    iceState.lastHit=t;
+    const hp=document.getElementById('iceHealth');
+    if(hp)hp.textContent=iceState.health+'/100';
+    const message=document.getElementById('iceMessage');
+    if(message)message.textContent=iceState.health>0?'❄️ ¡Una criatura te alcanzó!':'💔 ¡Te quedaste sin vida!';
+   }
+  }
+  iceRender();
+ }
+ iceFrame=requestAnimationFrame(iceUpdate);
+}
+
+function iceBindControls(){
+ const stick=document.getElementById('iceStick'),knob=document.getElementById('iceKnob');
+ if(!stick||stick.dataset.ready)return;
+ stick.dataset.ready='1';
+ function move(e){const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,max=r.width*.32,len=Math.hypot(dx,dy)||1,m=Math.min(1,max/len);iceMove={x:dx/len*m,y:dy/len*m};knob.style.transform=`translate(${iceMove.x*max}px,${iceMove.y*max}px)`;}
+ function stop(){icePointer=null;iceMove={x:0,y:0};knob.style.transform='translate(0,0)';}
+ stick.addEventListener('pointerdown',e=>{e.preventDefault();icePointer=e.pointerId;stick.setPointerCapture(e.pointerId);move(e);});
+ stick.addEventListener('pointermove',e=>{if(icePointer===e.pointerId)move(e);});
+ stick.addEventListener('pointerup',stop);stick.addEventListener('pointercancel',stop);
+}
+
+async function iceSaveCombatVictory(scene,defeated,victoryId){
+ if(iceCombatSaving)return;
+ if(!authToken){
+  const message=document.getElementById('iceMessage');
+  if(message)message.textContent='🔐 Iniciá sesión para guardar la XP de combate.';
+  return;
+ }
+ if(!icePendingCombatVictory||icePendingCombatVictory.victoryId!==victoryId){
+  const id=victoryId||(
+   typeof crypto.randomUUID==='function'
+    ?crypto.randomUUID()
+    :'ice-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)
+  );
+  icePendingCombatVictory={scene,defeated,victoryId:id};
+ }
+ iceCombatSaving=true;
+ try{
+  const pending=icePendingCombatVictory;
+  const response=await fetch(API_SERVER+'/api/game/ice/combat-xp',{
+   method:'POST',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},
+   body:JSON.stringify(pending)
+  });
+  const data=await response.json();
+  if(!response.ok){
+   if(response.status===400&&/esperá unos segundos/i.test(data.error||'')){
+    const message=document.getElementById('iceMessage');
+    if(message)message.textContent='⏳ Victoria conservada. Reintentando guardar la recompensa...';
+    setTimeout(()=>{
+     if(icePendingCombatVictory&&!iceCombatSaving){
+      iceSaveCombatVictory(icePendingCombatVictory.scene,icePendingCombatVictory.defeated,icePendingCombatVictory.victoryId);
+     }
+    },16000);
+    return;
+   }
+   throw new Error(data.error||'No se pudo guardar la victoria.');
+  }
+  icePendingCombatVictory=null;
+  if(iceState)iceState.xp=Number(data.progress?.xp)||iceState.xp;
+  iceUnlockedScene=Number(data.iceUnlockedScene??iceUnlockedScene);
+  const xp=document.getElementById('iceXP');
+  if(xp&&iceState)xp.textContent=iceState.xp+' XP';
+  for(let i=0;i<4;i++){
+   const b=document.getElementById('iceScenario'+i);
+   if(b)b.disabled=i>iceUnlockedScene;
+  }
+  const message=document.getElementById('iceMessage');
+  if(message)message.textContent='🏆 ¡Victoria guardada! +'+data.reward+' XP'+(iceUnlockedScene>scene?' · ¡Nuevo escenario desbloqueado!':'');
+ }catch(error){
+  const message=document.getElementById('iceMessage');
+  if(message)message.textContent='⚠️ '+error.message+' La victoria sigue pendiente. Reintentando en 10 segundos...';
+  setTimeout(()=>{
+   if(icePendingCombatVictory&&!iceCombatSaving){
+    iceSaveCombatVictory(icePendingCombatVictory.scene,icePendingCombatVictory.defeated,icePendingCombatVictory.victoryId);
+   }
+  },10000);
+ }finally{
+  iceCombatSaving=false;
+ }
+}
+function iceAttack(kind){
+ if(!iceState||iceState.health<=0||iceState.enemies.length===0)return;
+ const powers={
+  ice:{damage:2,radius:105,heal:0,name:'❄️ Ráfaga'},
+  crystal:{damage:4,radius:75,heal:0,name:'💎 Cristal'},
+  storm:{damage:2,radius:175,heal:0,name:'🌨️ Tormenta'},
+  light:{damage:1,radius:125,heal:8,name:'✨ Luz'}
+ };
+ const power=powers[kind];
+ if(!power)return;
+ let hits=0,defeated=0;
+ for(const e of (iceState.enemies||[])){
+  const d=Math.hypot(e.x-iceState.x,e.y-iceState.y);
+  if(d<=power.radius*devicePixelRatio){
+   e.hp-=power.damage;
+   hits++;
+   if(e.hp<=0)defeated++;
+  }
+ }
+ iceState.enemies=(iceState.enemies||[]).filter(e=>e.hp>0);
+ iceBattleDefeated+=defeated;
+ let firstVictory=false;
+ if(iceState.enemies.length===0){
+  iceSaveCombatVictory(iceState.scene,iceBattleDefeated);
+  if(!iceWonScenes.includes(iceState.scene)){
+  iceWonScenes.push(iceState.scene);
+  firstVictory=true;
+  const victory=document.getElementById('iceVictory');
+  const victoryMessage=document.getElementById('iceVictoryMessage');
+  if(victory)victory.style.display='block';
+  if(victoryMessage)victoryMessage.textContent=iceScenes[iceState.scene].name+' · ¡Todos los guardianes derrotados!';
+  }
+ }
+ iceState.health=Math.min(100,iceState.health+power.heal);
+ const hp=document.getElementById('iceHealth');
+ const xp=document.getElementById('iceXP');
+ if(hp)hp.textContent=iceState.health+'/100';
+ if(xp)xp.textContent=iceState.xp+' XP';
+ const message=document.getElementById('iceMessage');
+ if(message)message.textContent=firstVictory?'🏆 ¡Victoria! Derrotaste a todos los guardianes.':power.name+' · '+hits+' enemigos alcanzados · '+defeated+' derrotados'+(power.heal?' · +'+power.heal+' vida':'');
+ iceRender();
+}
+
+async function iceRedeemEventCode(){
+ const input=document.getElementById('iceEventCode');
+ const button=document.getElementById('iceEventCodeButton');
+ const message=document.getElementById('iceMessage');
+ const code=input?.value?.trim();
+ if(!code){if(message)message.textContent='Ingresá el código publicado para el evento.';return;}
+ if(!authToken){if(message)message.textContent='🔐 Iniciá sesión para canjear el código.';return;}
+ if(button)button.disabled=true;
+ try{
+  const response=await fetch(API_SERVER+'/api/game/ice/event-code',{
+   method:'POST',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},
+   body:JSON.stringify({code})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'No se pudo canjear el código.');
+  iceUnlockedScene=Number(data.iceUnlockedScene??iceUnlockedScene);
+  if(iceState&&data.progress)iceState.xp=Number(data.progress.xp)||0;
+  const xp=document.getElementById('iceXP');
+  if(xp&&iceState)xp.textContent=iceState.xp+' XP';
+  for(let i=0;i<4;i++){
+   const b=document.getElementById('iceScenario'+i);
+   if(b)b.disabled=i>iceUnlockedScene;
+  }
+  if(input)input.value='';
+  if(message)message.textContent='🎉 '+data.message+' Ya podés entrar al siguiente escenario.';
+ }catch(error){
+  if(message)message.textContent='⚠️ '+error.message;
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
+
+let iceProgressLoaded=false;
+let iceProgressLoading=false;
+async function iceLoadProgress(){
+ if(iceProgressLoaded||iceProgressLoading||!authToken)return;
+ iceProgressLoading=true;
+ try{
+  const response=await fetch(API_SERVER+'/api/game/progress',{
+   headers:{Authorization:'Bearer '+authToken}
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'No se pudo recuperar el progreso.');
+  const progress=data.progress||{};
+  const completed=Array.isArray(progress.completed_scenarios)?progress.completed_scenarios:[];
+  iceCompletedScenes=completed
+   .filter(item=>typeof item==='string'&&/^ice:[0-3]$/.test(item))
+   .map(item=>Number(item.split(':')[1]));
+  let puzzleUnlock=0;
+  while(puzzleUnlock<3&&iceCompletedScenes.includes(puzzleUnlock))puzzleUnlock++;
+  const thresholds=[0,45,100,165];
+  const xpValue=Number(progress.xp)||0;
+  let xpUnlock=0;
+  for(let i=1;i<thresholds.length;i++)if(xpValue>=thresholds[i])xpUnlock=i;
+  const stats=progress.stats&&typeof progress.stats==='object'?progress.stats:{};
+  const eventUnlock=Number.isInteger(stats.iceEventUnlocked)?Math.max(0,Math.min(3,stats.iceEventUnlocked)):0;
+  iceUnlockedScene=Math.max(puzzleUnlock,xpUnlock,eventUnlock);
+  if(iceState){
+   iceState.xp=Number(progress.xp)||0;
+   const xp=document.getElementById('iceXP');
+   if(xp)xp.textContent=iceState.xp+' XP';
+  }
+  iceProgressLoaded=true;
+  for(let i=0;i<4;i++){
+   const b=document.getElementById('iceScenario'+i);
+   if(b)b.disabled=i>iceUnlockedScene;
+  }
+  iceShowPuzzle();
+ }catch(error){
+  const message=document.getElementById('iceMessage');
+  if(message)message.textContent='⚠️ '+error.message;
+ }finally{
+  iceProgressLoading=false;
+ }
+}
+function iceRetry(){
+ if(icePendingCombatVictory){
+  const message=document.getElementById('iceMessage');
+  if(message)message.textContent='⏳ Esperá a que se guarde la victoria anterior antes de repetir.';
+  return;
+ }
+ if(!iceState)return;
+ iceState.health=100;
+ iceState.lastHit=0;
+ iceState.x=210;
+ iceState.y=157;
+ iceSpawnEnemies();
+ const hp=document.getElementById('iceHealth');
+ const gameOver=document.getElementById('iceGameOver');
+ const victory=document.getElementById('iceVictory');
+ const message=document.getElementById('iceMessage');
+ if(hp)hp.textContent='100/100';
+ if(gameOver)gameOver.style.display='none';
+ if(victory)victory.style.display='none';
+ if(message)message.textContent='❄️ ¡Volviste a la batalla! Derrotá a los guardianes.';
+ iceRender();
+ if(!iceFrame)iceFrame=requestAnimationFrame(iceUpdate);
+}
+function iceStart(){
+ iceInit();
+ if(!iceFrame)iceFrame=requestAnimationFrame(iceUpdate);
+ iceLoadProgress();
+}
+
+
+function selectAdventureLevel(level){
+ const n=Number(level);
+ if(n!==1&&n!==2)return;
+ const level1=document.getElementById('level1Content');
+ const level2=document.getElementById('level2Content');
+ const button1=document.getElementById('adventureLevel1Button');
+ const button2=document.getElementById('adventureLevel2Button');
+ if(level1)level1.style.display=n===1?'':'none';
+ if(level2)level2.style.display=n===2?'':'none';
+ if(button1)button1.className=n===1?'primary':'secondary';
+ if(button2)button2.className=n===2?'primary':'secondary';
+ if(document.getElementById('aventura')?.classList.contains('active')){
+  if(n===1)forestStart();
+  else iceStart();
+ }
+}
+
+function showPage(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='aventura'){forestAudio();forestMusicStart();if(document.getElementById('level1Content')?.style.display!=='none')forestStart();if(document.getElementById('level2Content')?.style.display!=='none')iceStart()}}
 function renderRooms(){
  const visibleRooms=[...rooms];
  const canSeeAdminRoom=chatRole==='owner'||(chatRole==='admin'&&chatPermissions.access_admin_room===true);
