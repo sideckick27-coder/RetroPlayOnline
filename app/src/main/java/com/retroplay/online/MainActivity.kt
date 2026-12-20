@@ -106,6 +106,7 @@ class MainActivity : Activity() {
         }
         setContentView(web)
 
+        synchronizeApkVersion()
         activatePendingUpdate()
         loadSavedPage()
         checkForUpdates()
@@ -283,6 +284,31 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun synchronizeApkVersion() {
+        val prefs = getSharedPreferences("amigoverso_updates", MODE_PRIVATE)
+        val apkVersion = packageManager.getPackageInfo(packageName, 0).versionCode
+        val previousApkVersion = prefs.getInt("apkVersionCode", 0)
+
+        if (apkVersion > previousApkVersion) {
+            currentFile.delete()
+            pendingFile.delete()
+            backupFile.delete()
+            File(filesDir, "amigoverso.download").delete()
+
+            val lastRemoteVersion = maxOf(
+                prefs.getInt("versionCode", 0),
+                13
+            )
+
+            prefs.edit()
+                .putInt("apkVersionCode", apkVersion)
+                .putInt("versionCode", lastRemoteVersion)
+                .remove("pendingVersionCode")
+                .remove("pendingSha256")
+                .apply()
+        }
+    }
+
     private fun activatePendingUpdate() {
         if (!pendingFile.exists()) return
 
@@ -410,7 +436,7 @@ MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZfhCuBxAVmbwL7RY4Lh9EXEONwpw
                     throw Exception("Nombre de actualización no válido.")
                 }
 
-                if (remoteCode <= installedCode && currentFile.exists()) return@Thread
+                if (remoteCode <= installedCode) return@Thread
 
                 val htmlBytes = downloadBytes(updateBaseUrl + filename, 2 * 1024 * 1024)
                 val actualHash = MessageDigest.getInstance("SHA-256")
