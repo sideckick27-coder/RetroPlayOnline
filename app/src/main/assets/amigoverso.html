@@ -238,6 +238,23 @@ body.krampus-mode.no-snow .snow{display:none}
 </div>
  </div>
  <div id="level2Content" style="display:none">
+  <div class="panel" id="level2UnlockPanel">
+   <h2>🔐 Acceso al Nivel 2</h2>
+   <p class="hint">Ingresá el código para entrar al Reino de Hielo.</p>
+   <input id="level2AccessCode" type="password" inputmode="numeric" maxlength="4" placeholder="Código de 4 números">
+   <button type="button" class="primary" id="level2UnlockButton" onclick="unlockLevel2Access()">Desbloquear Nivel 2</button>
+   <p id="level2AccessMessage" class="notice"></p>
+  </div>
+  <div id="level2GameContent" style="display:none">
+
+  <div class="panel" id="level2HeroPanel">
+   <h2>🧑‍🚀 Elegí tu héroe para toda la campaña</h2>
+   <p class="hint">Elegí entre los cinco personajes. Cuando confirmes, conservarás ese héroe hasta el Nivel 5.</p>
+   <div id="level2HeroChoices" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px"></div>
+   <p id="level2HeroInfo" class="notice">Elegí tu personaje para continuar.</p>
+   <button type="button" class="primary" id="level2HeroConfirmButton" onclick="confirmLevel2Hero()">🔒 Confirmar mi personaje</button>
+  </div>
+  <div id="level2ScenarioPanel" style="display:none">
   <div class="panel">
    <div class="section-title"><h2>❄️ Reino de Hielo</h2><span class="hint">Nivel 2 · Cuatro escenarios</span></div>
    <p class="hint">Elegí un escenario. Vas a jugar con el mismo personaje, mapa, joystick y ataques del Nivel 1.</p>
@@ -249,7 +266,9 @@ body.krampus-mode.no-snow .snow{display:none}
    </div>
    <p id="iceMessage" class="notice" style="margin-top:12px">❄️ Elegí tu primer escenario para comenzar.</p>
   </div>
+  </div>
  </div>
+  </div>
 </section>
 
 
@@ -492,6 +511,8 @@ function logoutAccount(){
  chatRole='member';
  chatPermissions={};
  iceProgressLoaded=false;
+ level2AccessGranted=false;
+ level2HeroConfirmed=false;
  iceSavedXP=0;
  iceCompletedScenes=[];
  iceUnlockedScene=0;
@@ -1101,6 +1122,58 @@ const forestKinds={
 };
 
 let forestSelectedCharacter='max',forestMode='test';
+let level2HeroConfirmed=false;
+
+function renderLevel2HeroChoices(){
+ const choices=document.getElementById('level2HeroChoices');
+ const info=document.getElementById('level2HeroInfo');
+ const button=document.getElementById('level2HeroConfirmButton');
+ if(!choices)return;
+ choices.innerHTML=Object.entries(forestCharacters).map(([id,ch])=>
+  `<button type="button" class="${id===forestSelectedCharacter?'primary':'secondary'}" ${level2HeroConfirmed?'disabled':''} onclick="selectLevel2Hero('${id}')" style="padding:12px 4px;font-size:13px">${ch.emoji} ${ch.name}</button>`
+ ).join('');
+ const hero=forestCharacters[forestSelectedCharacter];
+ if(info)info.textContent=level2HeroConfirmed
+  ?'🔒 Héroe confirmado: '+hero.name+' · '+hero.role
+  :'Elegiste: '+hero.name+' · '+hero.role+'. Podés cambiarlo antes de confirmar.';
+ if(button){
+  button.disabled=level2HeroConfirmed;
+  button.textContent=level2HeroConfirmed?'✅ Personaje confirmado':'🔒 Confirmar mi personaje';
+ }
+}
+
+function selectLevel2Hero(id){
+ if(level2HeroConfirmed||!forestCharacters[id])return;
+ forestSelectedCharacter=id;
+ renderLevel2HeroChoices();
+ forestRenderLoadout();
+}
+
+async function confirmLevel2Hero(){
+ if(level2HeroConfirmed)return;
+ const button=document.getElementById('level2HeroConfirmButton');
+ if(button)button.disabled=true;
+ try{
+  if(!authToken)throw new Error('Iniciá sesión para guardar tu personaje.');
+  const response=await fetch(API_SERVER+'/api/game/hero',{
+   method:'POST',
+   headers:{'Authorization':'Bearer '+authToken,'Content-Type':'application/json'},
+   body:JSON.stringify({hero:forestSelectedCharacter,confirm:true})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'No se pudo confirmar el héroe.');
+  level2HeroConfirmed=true;
+  renderLevel2HeroChoices();
+  document.getElementById('level2HeroPanel').style.display='none';
+  document.getElementById('level2ScenarioPanel').style.display='';
+  forestSetMessage('✅ '+forestCharacters[forestSelectedCharacter].name+' será tu héroe hasta el Nivel 5.');
+  forestSelectIceScenario(0);
+ }catch(error){
+  if(button)button.disabled=false;
+  const info=document.getElementById('level2HeroInfo');
+  if(info)info.textContent='⚠️ '+error.message;
+ }
+}
 
 const forestCharacters={
  max:{name:'Max',emoji:'🔥',role:'Guerrero de fuego',skills:[
@@ -1139,7 +1212,7 @@ function forestRenderLoadout(){
  const chars=document.getElementById('forestCharacters');
  const skills=document.getElementById('forestSkills');
  if(!chars||!skills)return;
- const locked=window.forestCampaignLevel===2;
+ const locked=level2AccessGranted||Number(window.forestCampaignLevel)>=2;
  chars.innerHTML=Object.entries(forestCharacters).map(([id,ch])=>
   `<button ${locked?'disabled':''} class="${id===forestSelectedCharacter?'primary':'secondary'}" onclick="forestSelectCharacter('${id}')" style="padding:9px 3px;font-size:12px;opacity:${locked&&id!==forestSelectedCharacter?'.4':'1'}">${ch.emoji} ${ch.name}${locked&&id===forestSelectedCharacter?' 🔒':''}</button>`
  ).join('');
@@ -1180,19 +1253,24 @@ async function forestSaveSelectedHero(id){
 }
 
 function forestSelectCharacter(id){
- if(window.forestCampaignLevel===2){
-  forestSetMessage('🔒 Tu héroe quedó elegido para todo el Reino de Hielo.');
+ if(!forestCharacters[id])return;
+ if(level2HeroConfirmed){
+  forestSetMessage('🔒 Tu héroe quedó confirmado hasta el Nivel 5.');
   return;
  }
- if(!forestCharacters[id])return;
  forestSelectedCharacter=id;
  forestRenderLoadout();
+ if(level2AccessGranted||Number(window.forestCampaignLevel)>=2){
+  renderLevel2HeroChoices();
+  forestSetMessage('Elegiste a '+forestCharacters[id].name+'. Confirmalo para comenzar.');
+  return;
+ }
  forestSetMessage('Elegiste a '+forestCharacters[id].name+'. ¡Preparado para combatir!');
  forestSaveSelectedHero(id);
 }
 
 function forestSetMode(mode){
- if(window.forestCampaignLevel===2)return;
+ if(level2AccessGranted||Number(window.forestCampaignLevel)>=2)return;
  if(mode!=='test'&&mode!=='adventure')return;
  forestMode=mode;
  forestRenderLoadout();
@@ -1242,12 +1320,19 @@ const forestIceScenes=[
  {name:'Santuario Cristal',region:'ice-sanctuary',boss:'Dragón guardián de cristal',type:'dragon',emoji:'🐉',minions:5,hp:480,spawn:[1050,860],places:[[900,720],[1010,800],[1130,740],[960,850],[1100,870]]}
 ];
 function forestSelectIceScenario(n){
- n=Number(n);
- if(!Number.isInteger(n)||n<0||n>3)return;
- if(n>iceUnlockedScene){
-  forestSetMessage('🔒 Primero completá el escenario anterior.');
+ if(!level2HeroConfirmed){
+  const heroPanel=document.getElementById('level2HeroPanel');
+  const scenarioPanel=document.getElementById('level2ScenarioPanel');
+  if(heroPanel)heroPanel.style.display='';
+  if(scenarioPanel)scenarioPanel.style.display='none';
+  renderLevel2HeroChoices();
+  forestSetMessage('🔒 Primero elegí y confirmá tu héroe para comenzar el Reino de Hielo.');
   return;
  }
+ n=Number(n);
+ if(!Number.isInteger(n)||n<0||n>3)return;
+ // Los cuatro paisajes del Nivel 2 están disponibles desde el comienzo.
+ iceUnlockedScene=3;
  const c=document.getElementById('forestCanvas');
  if(!c)return;
  if(!c.width){
@@ -1278,7 +1363,7 @@ function forestSelectIceScenario(n){
  if(xp)xp.textContent=(forestState.xp||0)+' XP';
  for(let i=0;i<4;i++){
   const b=document.getElementById('iceScenario'+i);
-  if(b)b.disabled=i>iceUnlockedScene;
+  if(b)b.disabled=false;
  }
  forestSetMessage('❄️ '+scene.name+': derrotá a los '+scene.minions+' guardianes para despertar al '+scene.boss+'.');
  forestUpdateHUD();
@@ -2383,7 +2468,7 @@ async function iceAnswer(index){
   iceShowPuzzle();
   for(let i=0;i<4;i++){
    const b=document.getElementById('iceScenario'+i);
-   if(b)b.disabled=i>iceUnlockedScene;
+   if(b)b.disabled=false;
   }
  }catch(error){
   document.getElementById('iceMessage').textContent='⚠️ '+error.message;
@@ -2415,7 +2500,7 @@ function iceInit(){
  if(!iceState.enemies?.length)iceSpawnEnemies();
  for(let i=0;i<4;i++){
   const b=document.getElementById('iceScenario'+i);
-  if(b)b.disabled=i>iceUnlockedScene;
+  if(b)b.disabled=false;
  }
  iceRender();
  iceShowPuzzle();
@@ -2567,7 +2652,7 @@ async function iceSaveCombatVictory(scene,defeated,victoryId){
   if(xp)xp.textContent=(forestState?.xp??iceState?.xp??0)+' XP';
   for(let i=0;i<4;i++){
    const b=document.getElementById('iceScenario'+i);
-   if(b)b.disabled=i>iceUnlockedScene;
+   if(b)b.disabled=false;
   }
   if(message)message.textContent='🏆 ¡Victoria guardada! +'+data.reward+' XP'+(iceUnlockedScene>scene?' · ¡Nuevo escenario desbloqueado!':'');
  }catch(error){
@@ -2642,7 +2727,7 @@ async function iceRedeemEventCode(){
   if(xp&&iceState)xp.textContent=iceState.xp+' XP';
   for(let i=0;i<4;i++){
    const b=document.getElementById('iceScenario'+i);
-   if(b)b.disabled=i>iceUnlockedScene;
+   if(b)b.disabled=false;
   }
   if(input)input.value='';
   if(message)message.textContent='🎉 '+data.message+' Ya podés entrar al siguiente escenario.';
@@ -2666,15 +2751,25 @@ async function iceLoadProgress(){
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||'No se pudo recuperar el progreso.');
   const progress=data.progress||{};
+  level2AccessGranted=Number(progress.unlocked_level)>=2;
+  const gate=document.getElementById('level2UnlockPanel');
+  const game=document.getElementById('level2GameContent');
+  if(gate)gate.style.display=level2AccessGranted?'none':'';
+  if(game)game.style.display=level2AccessGranted?'':'none';
   if(progress.selected_hero&&forestCharacters[progress.selected_hero]){
    forestSelectedCharacter=progress.selected_hero;
    forestRenderLoadout();
   }
+  level2HeroConfirmed=progress.hero_confirmed===true;
+  renderLevel2HeroChoices();
+  const heroPanel=document.getElementById('level2HeroPanel');
+  const scenarioPanel=document.getElementById('level2ScenarioPanel');
+  if(heroPanel)heroPanel.style.display=level2HeroConfirmed?'none':'';
+  if(scenarioPanel)scenarioPanel.style.display=level2HeroConfirmed?'':'none';
   const stats=progress.stats&&typeof progress.stats==='object'?progress.stats:{};
   iceCompletedScenes=Array.isArray(stats.iceCombatCompletedScenes)
    ?stats.iceCombatCompletedScenes.filter(n=>Number.isInteger(n)&&n>=0&&n<=3):[];
-  iceUnlockedScene=0;
-  while(iceUnlockedScene<3&&iceCompletedScenes.includes(iceUnlockedScene))iceUnlockedScene++;
+  iceUnlockedScene=3;
   const savedXP=Number(progress.xp)||0;
   iceSavedXP=savedXP;
   if(iceState)iceState.xp=savedXP;
@@ -2684,7 +2779,7 @@ async function iceLoadProgress(){
   iceProgressLoaded=true;
   for(let i=0;i<4;i++){
    const b=document.getElementById('iceScenario'+i);
-   if(b)b.disabled=i>iceUnlockedScene;
+   if(b)b.disabled=false;
   }
   const message=document.getElementById('iceMessage');
   if(message)message.textContent='❄️ Progreso recuperado: '+iceCompletedScenes.length+'/4 escenarios completados.';
@@ -2725,6 +2820,29 @@ function iceStart(){
 }
 
 
+let level2AccessGranted=false;
+async function unlockLevel2Access(){
+ const input=document.getElementById('level2AccessCode');
+ const message=document.getElementById('level2AccessMessage');
+ const button=document.getElementById('level2UnlockButton');
+ const code=input?.value?.trim()||'';
+ if(!/^\d{4}$/.test(code)){if(message)message.textContent='Ingresá los 4 números.';return;}
+ if(!authToken){if(message)message.textContent='Iniciá sesión primero.';return;}
+ if(button)button.disabled=true;
+ if(message)message.textContent='Verificando código...';
+ try{
+  const response=await fetch(API_SERVER+'/api/game/level2/unlock',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},body:JSON.stringify({code})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Código incorrecto.');
+  level2AccessGranted=true;
+  document.getElementById('level2UnlockPanel').style.display='none';
+  document.getElementById('level2GameContent').style.display='';
+  iceProgressLoaded=false;
+  await iceLoadProgress();
+  renderLevel2HeroChoices();
+ }catch(error){if(message)message.textContent='⚠️ '+error.message;}
+ finally{if(button)button.disabled=false;}
+}
 function selectAdventureLevel(level){
  const n=Number(level);
  if(n!==1&&n!==2)return;
@@ -2735,6 +2853,10 @@ function selectAdventureLevel(level){
  const button2=document.getElementById('adventureLevel2Button');
  if(level1)level1.style.display='';
  if(level2)level2.style.display=n===2?'':'none';
+ const gate=document.getElementById('level2UnlockPanel');
+ const game=document.getElementById('level2GameContent');
+ if(n===2){if(gate)gate.style.display=level2AccessGranted?'none':'';if(game)game.style.display=level2AccessGranted?'':'none';}
+
  if(button1)button1.className=n===1?'primary':'secondary';
  if(button2)button2.className=n===2?'primary':'secondary';
  if(n===2&&previous!==2)forestLevel1SavedState=forestState;
@@ -2742,11 +2864,11 @@ function selectAdventureLevel(level){
  window.forestCampaignLevel=n;
  forestRenderLoadout();
  if(document.getElementById('aventura')?.classList.contains('active')){
-  if(n===2){
+  if(n===2&&level2AccessGranted){
    iceLoadProgress().then(()=>{
-    if(window.forestCampaignLevel===2)forestSelectIceScenario(Math.min(iceUnlockedScene,3));
+    if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();
    });
-  }else{
+  }else if(n===1){
    forestStart();
    forestUpdateHUD();
    forestDraw();
@@ -2754,7 +2876,7 @@ function selectAdventureLevel(level){
  }
 }
 
-function showPage(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2){iceLoadProgress().then(()=>{if(window.forestCampaignLevel===2)forestSelectIceScenario(Math.min(iceUnlockedScene,3));});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
+function showPage(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){iceLoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
 function renderRooms(){
  const visibleRooms=[...rooms];
  const canSeeAdminRoom=chatRole==='owner'||(chatRole==='admin'&&chatPermissions.access_admin_room===true);

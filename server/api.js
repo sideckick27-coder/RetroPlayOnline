@@ -363,7 +363,7 @@ async function handleApi(req, res) {
       const user = await auth.authenticate(getToken(req));
       if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
       const body = await readBody(req);
-      const progress = await game.selectHero(user.id, body.hero);
+      const progress = await game.selectHero(user.id, body.hero, body.confirm === true);
       return send(res, 200, { message: "Héroe seleccionado.", progress });
     }
 

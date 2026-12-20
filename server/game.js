@@ -17,6 +17,10 @@ async function initGame() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+  await db.query(`
+    ALTER TABLE player_game_progress
+    ADD COLUMN IF NOT EXISTS hero_confirmed BOOLEAN NOT NULL DEFAULT FALSE
+  `);
   console.log("Progreso de Amigoverso preparado");
 }
 
@@ -141,9 +145,7 @@ async function awardIceCombatXp(userId, scene, defeated, victoryId) {
     `, [userId]);
 
     const progress = locked.rows[0];
-    if (scene > getIceUnlockedScene(progress)) {
-      throw new Error("Primero tenés que desbloquear este escenario.");
-    }
+
 
     const stats = progress.stats && typeof progress.stats === "object"
       ? progress.stats : {};
@@ -236,19 +238,26 @@ async function unlockIceNextWithCode(userId, code) {
   }
 }
 
-async function selectHero(userId, hero) {
+async function selectHero(userId, hero, confirm = false) {
   if (typeof hero !== "string" || !HEROES.includes(hero)) {
     throw new Error("Héroe no válido.");
   }
 
   const result = await db.query(`
-    INSERT INTO player_game_progress (user_id, selected_hero)
-    VALUES ($1, $2)
+    INSERT INTO player_game_progress (user_id, selected_hero, hero_confirmed)
+    VALUES ($1, $2, $3)
     ON CONFLICT (user_id) DO UPDATE
       SET selected_hero = EXCLUDED.selected_hero,
+          hero_confirmed = player_game_progress.hero_confirmed OR EXCLUDED.hero_confirmed,
           updated_at = NOW()
+      WHERE NOT player_game_progress.hero_confirmed
+         OR player_game_progress.selected_hero = EXCLUDED.selected_hero
     RETURNING *
-  `, [userId, hero]);
+  `, [userId, hero, confirm === true]);
+
+  if (!result.rows[0]) {
+    throw new Error("Tu héroe ya fue confirmado y no se puede cambiar.");
+  }
 
   return result.rows[0];
 }
