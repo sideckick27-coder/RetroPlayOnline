@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const db = require("./db");
 const { checkSupabase } = require("./supabase");
 const auth = require("./auth");
+const game = require("./game");
 const { handleApi } = require("./api");
 
 const PORT = Number(process.env.PORT || 8080);
@@ -734,6 +735,7 @@ wss.on("connection", ws => {
 
 async function startServer() {
   await auth.initAuth();
+  await game.initGame();
   await db.query(`
     CREATE TABLE IF NOT EXISTS user_preferences (
       user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

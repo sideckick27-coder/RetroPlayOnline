@@ -1,4 +1,5 @@
 const auth = require("./auth");
+const game = require("./game");
 const db = require("./db");
 const fs = require("fs");
 const pathModule = require("path");
@@ -322,6 +323,57 @@ async function handleApi(req, res) {
 
   try {
 
+
+    if (req.method === "GET" && path === "/api/game/progress") {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      const progress = await game.getProgress(user.id);
+      return send(res, 200, { progress });
+    }
+
+    if (req.method === "POST" && path === "/api/game/ice/progress") {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      const body = await readBody(req);
+      const result = await game.saveIceProgress(user.id, body.scene, body.answerIndex);
+      return send(res, 200, result);
+    }
+
+    if (req.method === "POST" && path === "/api/game/ice/combat-xp") {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      const body = await readBody(req);
+      const result = await game.awardIceCombatXp(user.id, body.scene, body.defeated, body.victoryId);
+      return send(res, 200, result);
+    }
+
+    if (req.method === "POST" && path === "/api/game/ice/event-code") {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      const body = await readBody(req);
+      const result = await game.unlockIceNextWithCode(user.id, body.code);
+      return send(res, 200, {
+        message: "¡Siguiente escenario desbloqueado!",
+        progress: result.progress,
+        iceUnlockedScene: result.iceUnlockedScene
+      });
+    }
+
+    if (req.method === "POST" && path === "/api/game/hero") {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      const body = await readBody(req);
+      const progress = await game.selectHero(user.id, body.hero);
+      return send(res, 200, { message: "Héroe seleccionado.", progress });
+    }
+
+    if (req.method === "POST" && path === "/api/game/level2/unlock") {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      const body = await readBody(req);
+      const progress = await game.unlockLevel2(user.id, body.code);
+      return send(res, 200, { message: "Nivel 2 desbloqueado.", progress });
+    }
 
     if (req.method === "POST" && path === "/api/stickers/import-zip") {
       const user = await auth.authenticate(getToken(req));
