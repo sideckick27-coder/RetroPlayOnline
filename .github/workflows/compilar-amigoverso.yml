@@ -1,6 +1,6 @@
 name: Generar APK Amigoverso
 
-on:
+"on":
   workflow_dispatch:
   push:
     branches:
