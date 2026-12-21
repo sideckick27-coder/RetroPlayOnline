@@ -2299,7 +2299,7 @@ function forestDraw(){
   x.fillStyle=e.boss?'#c43e5b':'#4cae72';
   x.fillRect(a-19,b-27,38*Math.max(0,e.hp/e.max),4);
  }
- for(const e of p.enemies){if(e.hp>0||(e.deathUntil&&performance.now()<e.deathUntil))enemy(e);}
+ for(const e of p.enemies){if(e.hp>0||(e.deathUntil&&performance.now()<e.deathUntil))enemy(e,x,S);}
  hero(p.x/S,p.y/S);
 
  // Poderes animados y explosiones
