@@ -1673,6 +1673,7 @@ function forestLoop(t){
    if(e.hp<=0||!e.active)continue;
    const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
    if(e.spriteCharacter){
+    if(e.anim==='recibir_dano'&&e.animUntil&&t>=e.animUntil)e.anim='quieto';
     if(e.anim!=='recibir_dano'&&e.anim!=='ataque_especial'&&e.anim!=='morir')
      e.anim=d<34*devicePixelRatio?'ataque':d>300*devicePixelRatio?'quieto':'correr';
     e.animFrame=(e.animFrame||0)+dt*(e.anim==='correr'?12:8);
@@ -2165,7 +2166,11 @@ function forestDraw(){
    if(!frames||!frames.length)frames=bank.quieto;
    if(frames&&frames.length){
     const idx=action==='morir'?Math.min(frames.length-1,Math.floor((e.animFrame||0)*.65)):Math.floor(e.animFrame||0)%frames.length;
-    const img=frames[idx];
+    let img=frames[idx];
+   if(!img||!img.complete||!img.naturalWidth){
+    img=frames.find(frame=>frame&&frame.complete&&frame.naturalWidth);
+    if(!img)img=(bank.quieto||[]).find(frame=>frame&&frame.complete&&frame.naturalWidth);
+   }
     if(img&&img.complete&&img.naturalWidth){
      const def=forestEnemySpriteDefs[e.spriteCharacter];
      const maxH=Math.max(...Object.values(bank).flat().map(im=>im.naturalHeight||0),1);
