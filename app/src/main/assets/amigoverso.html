@@ -185,7 +185,7 @@ body.krampus-mode.no-snow .snow{display:none}
   <b>🗺️ Mundos disponibles</b>
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px">
    <button type="button" id="adventureLevel1Button" class="primary" onclick="selectAdventureLevel(1)">🌲 Nivel 1<br><small>Bosque Encantado</small></button>
-   <button type="button" id="adventureLevel2Button" class="secondary" onclick="selectAdventureLevel(2)">❄️ Nivel 2<br><small>Reino de Hielo</small></button>
+   <button type="button" id="adventureLevel2Button" class="secondary" onclick="selectAdventureLevel(2)">🌍 Nivel 2<br><small>Nuevo mundo</small></button>
   </div>
  </div>
  <div id="level1Content">
@@ -240,7 +240,7 @@ body.krampus-mode.no-snow .snow{display:none}
  <div id="level2Content" style="display:none">
   <div class="panel" id="level2UnlockPanel">
    <h2>🔐 Acceso al Nivel 2</h2>
-   <p class="hint">Ingresá el código para entrar al Reino de Hielo.</p>
+   <p class="hint">Ingresá el código para desbloquear los tres niveles restantes.</p>
    <input id="level2AccessCode" type="password" inputmode="numeric" maxlength="4" placeholder="Código de 4 números">
    <button type="button" class="primary" id="level2UnlockButton" onclick="unlockLevel2Access()">Desbloquear Nivel 2</button>
    <p id="level2AccessMessage" class="notice"></p>
@@ -249,23 +249,25 @@ body.krampus-mode.no-snow .snow{display:none}
 
   <div class="panel" id="level2HeroPanel">
    <h2>🧑‍🚀 Elegí tu héroe para toda la campaña</h2>
-   <p class="hint">Elegí entre los cinco personajes. Cuando confirmes, conservarás ese héroe hasta el Nivel 5.</p>
+   <p class="hint">Elegí entre los cinco personajes. Cuando confirmes, conservarás ese personaje durante los niveles 2, 3 y 4.</p>
    <div id="level2HeroChoices" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px"></div>
    <p id="level2HeroInfo" class="notice">Elegí tu personaje para continuar.</p>
    <button type="button" class="primary" id="level2HeroConfirmButton" onclick="confirmLevel2Hero()">🔒 Confirmar mi personaje</button>
   </div>
   <div id="level2ScenarioPanel" style="display:none">
-  <div class="panel">
-   <div class="section-title"><h2>❄️ Reino de Hielo</h2><span class="hint">Nivel 2 · Cuatro escenarios</span></div>
-   <p class="hint">Elegí un escenario. Vas a jugar con el mismo personaje, mapa, joystick y ataques del Nivel 1.</p>
-   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px">
-    <button type="button" class="primary" id="iceScenario0" onclick="forestSelectIceScenario(0)">🏘️ Aldea Nevada</button>
-    <button type="button" class="secondary" id="iceScenario1" onclick="forestSelectIceScenario(1)">🌲 Bosque de Pinos</button>
-    <button type="button" class="secondary" id="iceScenario2" onclick="forestSelectIceScenario(2)">🧊 Sendero Helado</button>
-    <button type="button" class="secondary" id="iceScenario3" onclick="forestSelectIceScenario(3)">💎 Santuario Cristal</button>
+   <div class="panel">
+    <h2>🗺️ Tu aventura continúa</h2>
+    <p class="hint">Tu personaje quedó bloqueado. Lo conservarás durante los niveles 2, 3 y 4.</p>
+    <div style="display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px">
+     <button type="button" class="primary" id="forestIceScene0" onclick="forestSelectIceScenario(0)">🏘️ Aldea Nevada · 3 duendes</button>
+   <button type="button" class="secondary" id="forestIceScene1" onclick="forestSelectIceScenario(1)">🌲 Bosque de Pinos · 3 duendes + Santa</button>
+   <button type="button" class="secondary" id="forestIceScene2" onclick="forestSelectIceScenario(2)">🧊 Sendero Helado · 5 gólems</button>
+   <button type="button" class="secondary" id="forestIceScene3" onclick="forestSelectIceScenario(3)">💎 Santuario Cristal · 5 gólems + Emperador</button>
+     <button type="button" class="secondary" id="campaignLevel3Button" disabled>🌋 Nivel 3 · Próximamente</button>
+     <button type="button" class="secondary" id="campaignLevel4Button" disabled>🏰 Nivel 4 · Próximamente</button>
+    </div>
+    <p id="iceMessage" class="notice">🔒 Tu personaje está confirmado para toda la campaña.</p>
    </div>
-   <p id="iceMessage" class="notice" style="margin-top:12px">❄️ Elegí tu primer escenario para comenzar.</p>
-  </div>
   </div>
  </div>
   </div>
@@ -1113,6 +1115,30 @@ function forestLoadFx(){
 }
 
 forestLoadFx();
+const forestEnemySpriteDefs={
+ snowman:{folder:'muneco_de_nieve_esbirro_nivel1',frames:4,height:48},
+ snowking:{folder:'rey_de_las_nieves_jefe_nivel1',frames:6,height:68},
+ elf:{folder:'duende_esbirro_nivel2',frames:6,height:52},
+ golem:{folder:'golem_de_hielo_esbirro_nivel2',frames:4,height:64},
+ santa:{folder:'santa_maldito_jefe_nivel2',frames:6,height:68},
+ emperor:{folder:'emperador_del_hielo_jefe_nivel2',frames:5,height:76}
+};
+const forestEnemySprites={};
+function forestLoadEnemySprites(){
+ const actions=['ataque','ataque_especial','caminar','correr','morir','quieto','recibir_dano','saltar'];
+ for(const [character,def] of Object.entries(forestEnemySpriteDefs)){
+  forestEnemySprites[character]={};
+  for(const action of actions){
+   forestEnemySprites[character][action]=[];
+   for(let i=1;i<=def.frames;i++){
+    const img=new Image();
+    img.src='navidad_sprites/'+def.folder+'/animaciones/'+action+'/'+action+'_'+String(i).padStart(2,'0')+'.png';
+    forestEnemySprites[character][action].push(img);
+   }
+  }
+ }
+}
+forestLoadEnemySprites();
 
 const forestKinds={
  red:{emoji:'🍪',color:'#e85b42',damage:34},
@@ -1166,8 +1192,8 @@ async function confirmLevel2Hero(){
   renderLevel2HeroChoices();
   document.getElementById('level2HeroPanel').style.display='none';
   document.getElementById('level2ScenarioPanel').style.display='';
-  forestSetMessage('✅ '+forestCharacters[forestSelectedCharacter].name+' será tu héroe hasta el Nivel 5.');
-  forestSelectIceScenario(0);
+  const message=document.getElementById('iceMessage');
+  if(message)message.textContent='✅ '+forestCharacters[forestSelectedCharacter].name+' quedó bloqueado para los niveles 2, 3 y 4.';
  }catch(error){
   if(button)button.disabled=false;
   const info=document.getElementById('level2HeroInfo');
@@ -1225,7 +1251,7 @@ function forestRenderLoadout(){
  }).join('');
  const info=document.getElementById('forestModeInfo');
  if(info)info.textContent=locked
-  ?'🔒 Héroe bloqueado: conservarás este personaje durante todo el Reino de Hielo.'
+  ?'🔒 Héroe bloqueado: conservarás este personaje durante toda la campaña.'
   :forestMode==='test'
    ?'🧪 Modo de prueba: las 20 habilidades están disponibles sin gastar puntos.'
    :'⭐ Modo aventura: por ahora solo está disponible la habilidad inicial. El sistema de puntos y desbloqueos se desarrollará después.';
@@ -1255,7 +1281,7 @@ async function forestSaveSelectedHero(id){
 function forestSelectCharacter(id){
  if(!forestCharacters[id])return;
  if(level2HeroConfirmed){
-  forestSetMessage('🔒 Tu héroe quedó confirmado hasta el Nivel 5.');
+  forestSetMessage('🔒 Tu héroe quedó confirmado hasta el Nivel 4.');
   return;
  }
  forestSelectedCharacter=id;
@@ -1294,12 +1320,13 @@ function forestReset(){
  const S=canvas.width/420;
  const worldWidth=1260*S,worldHeight=945*S;
  const enemies=[
-  ...[[455,350],[510,405],[575,365],[620,445]].map(([x,y],i)=>({id:'forest-minion-'+i,region:'forest',x:x*S,y:y*S,hp:75,max:75,boss:false,active:true,emoji:'🌲',speed:23})),
-  ...[[785,525],[855,585],[925,545]].map(([x,y],i)=>({id:'ice-minion-'+i,region:'ice',x:x*S,y:y*S,hp:85,max:85,boss:false,active:true,emoji:'❄️',speed:22})),
-  ...[[1030,720],[1100,790],[1170,835]].map(([x,y],i)=>({id:'crystal-minion-'+i,region:'crystal',x:x*S,y:y*S,hp:95,max:95,boss:false,active:true,emoji:'💎',speed:21})),
-  {id:'boss-forest',region:'forest',x:570*S,y:475*S,hp:0,max:280,boss:true,active:false,bossType:'guardian',emoji:'🌳',speed:15},
-  {id:'boss-ice',region:'ice',x:850*S,y:650*S,hp:0,max:340,boss:true,active:false,bossType:'ice',emoji:'🧊',speed:13},
-  {id:'boss-crystal',region:'crystal',x:1110*S,y:875*S,hp:0,max:400,boss:true,active:false,bossType:'crystal',emoji:'💠',speed:12}
+  ...[[390,300],[470,365],[540,300],[620,420],[720,350],[820,470],[930,390],[1030,550],[1120,680]].map(([x,y],i)=>({
+   id:'snowman-'+i,region:'snowfield',x:x*S,y:y*S,hp:90,max:90,
+   boss:false,active:true,emoji:'☃️',spriteCharacter:'snowman',speed:22
+  })),
+  {id:'snow-king',region:'snowfield',x:1080*S,y:820*S,hp:0,max:520,
+   boss:true,active:false,bossType:'snowking',emoji:'👑',
+   spriteCharacter:'snowking',speed:13}
  ];
  forestState={
   x:210*S,y:230*S,worldWidth,worldHeight,
@@ -1314,64 +1341,58 @@ function forestReset(){
 let forestIceScene=0;
 let forestLevel1SavedState=null;
 const forestIceScenes=[
- {name:'Aldea Nevada',region:'ice-village',boss:'Guardián de nieve',type:'snowguardian',emoji:'❄️',minions:2,hp:280,spawn:[210,230],places:[[180,140],[250,200]]},
- {name:'Bosque de Pinos',region:'ice-pines',boss:'Bestia ancestral del bosque',type:'ancientbeast',emoji:'🌲',minions:3,hp:340,spawn:[630,545],places:[[430,330],[510,410],[610,350]]},
- {name:'Sendero Helado',region:'ice-trail',boss:'Coloso de hielo',type:'icecolossus',emoji:'🧊',minions:4,hp:400,spawn:[1050,545],places:[[900,380],[1010,430],[1130,360],[960,520]]},
- {name:'Santuario Cristal',region:'ice-sanctuary',boss:'Dragón guardián de cristal',type:'dragon',emoji:'🐉',minions:5,hp:480,spawn:[1050,860],places:[[900,720],[1010,800],[1130,740],[960,850],[1100,870]]}
+ {name:'Aldea Nevada',region:'ice-village',minions:3,spawn:[210,230],sprite:'elf',places:[[180,140],[250,200],[320,260]]},
+ {name:'Bosque de Pinos',region:'ice-pines',minions:3,spawn:[630,545],sprite:'elf',boss:'Santa Maldito',type:'santa',hp:430,places:[[430,330],[510,410],[610,350]]},
+ {name:'Sendero Helado',region:'ice-trail',minions:5,spawn:[1050,545],sprite:'golem',places:[[900,380],[1010,430],[1130,360],[960,520],[1090,570]]},
+ {name:'Santuario Cristal',region:'ice-sanctuary',minions:5,spawn:[1050,860],sprite:'golem',boss:'Emperador del Hielo',type:'emperor',hp:560,places:[[900,720],[1010,800],[1130,740],[960,850],[1100,870]]}
 ];
+function forestRenderIceScenarioButtons(){
+ for(let i=0;i<4;i++){
+  const b=document.getElementById('forestIceScene'+i);
+  if(!b)continue;
+  b.disabled=i>iceUnlockedScene;
+  b.className=i===forestIceScene?'primary':'secondary';
+  if(Array.isArray(iceCompletedScenes)&&iceCompletedScenes.includes(i)&&!b.textContent.includes('✓'))b.textContent+=' ✓';
+ }
+}
 function forestSelectIceScenario(n){
  if(!level2HeroConfirmed){
-  const heroPanel=document.getElementById('level2HeroPanel');
-  const scenarioPanel=document.getElementById('level2ScenarioPanel');
-  if(heroPanel)heroPanel.style.display='';
-  if(scenarioPanel)scenarioPanel.style.display='none';
+  const hp=document.getElementById('level2HeroPanel'),sp=document.getElementById('level2ScenarioPanel');
+  if(hp)hp.style.display='';
+  if(sp)sp.style.display='none';
   renderLevel2HeroChoices();
-  forestSetMessage('🔒 Primero elegí y confirmá tu héroe para comenzar el Reino de Hielo.');
+  forestSetMessage('🔒 Primero elegí y confirmá tu héroe.');
   return;
  }
  n=Number(n);
- if(!Number.isInteger(n)||n<0||n>3)return;
- // Los cuatro paisajes del Nivel 2 están disponibles desde el comienzo.
- iceUnlockedScene=3;
+ if(!Number.isInteger(n)||n<0||n>3||n>iceUnlockedScene)return;
  const c=document.getElementById('forestCanvas');
  if(!c)return;
- if(!c.width){
-  const r=c.getBoundingClientRect();
-  c.width=Math.max(320,Math.round(r.width*devicePixelRatio));
-  c.height=Math.round(c.width*.75);
- }
+ if(!c.width){const r=c.getBoundingClientRect();c.width=Math.max(320,Math.round(r.width*devicePixelRatio));c.height=Math.round(c.width*.75);}
  const S=c.width/420,scene=forestIceScenes[n],enemies=[];
  scene.places.forEach(([x,y],i)=>enemies.push({
   id:'ice-scene-'+n+'-minion-'+i,region:scene.region,x:x*S,y:y*S,
-  hp:85+n*5,max:85+n*5,boss:false,active:true,emoji:scene.emoji,speed:20
+  hp:100,max:100,boss:false,active:true,emoji:'❄️',spriteCharacter:scene.sprite,speed:20
  }));
- enemies.push({
-  id:'ice-scene-'+n+'-boss',region:scene.region,
-  x:Math.min(1190,scene.places[scene.places.length-1][0]+75)*S,
-  y:Math.min(890,scene.places[scene.places.length-1][1]+75)*S,
-  hp:0,max:scene.hp,boss:true,active:false,bossType:scene.type,
-  emoji:scene.emoji,speed:12
- });
+ if(scene.boss){
+  const last=scene.places[scene.places.length-1];
+  enemies.push({id:'ice-scene-'+n+'-boss',region:scene.region,
+   x:Math.min(1190,last[0]+75)*S,y:Math.min(890,last[1]+75)*S,
+   hp:0,max:scene.hp,boss:true,active:false,bossType:scene.type,
+   emoji:'🎅',spriteCharacter:scene.type,speed:12});
+ }
  forestIceScene=n;
- forestState={
-  x:scene.spawn[0]*S,y:scene.spawn[1]*S,worldWidth:1260*S,worldHeight:945*S,
-  life:100,score:0,xp:Number(forestState?.xp)||Number(iceSavedXP)||0,bossCount:0,minionsDefeated:0,sceneDefeated:0,
-  shots:[],particles:[],rings:[],fx:[],won:false,over:false,enemies
- };
+ forestState={x:scene.spawn[0]*S,y:scene.spawn[1]*S,worldWidth:1260*S,worldHeight:945*S,
+  life:100,score:0,xp:Number(forestState?.xp)||Number(iceSavedXP)||0,
+  bossCount:0,minionsDefeated:0,sceneDefeated:0,
+  shots:[],particles:[],rings:[],fx:[],won:false,over:false,enemies};
  forestMove={x:0,y:0};
- const xp=document.getElementById('iceXP');
- if(xp)xp.textContent=(forestState.xp||0)+' XP';
- for(let i=0;i<4;i++){
-  const b=document.getElementById('iceScenario'+i);
-  if(b)b.disabled=false;
- }
- forestSetMessage('❄️ '+scene.name+': derrotá a los '+scene.minions+' guardianes para despertar al '+scene.boss+'.');
- forestUpdateHUD();
- forestDraw();
- if(!forestFrame){
-  forestLast=0;
-  forestFrame=requestAnimationFrame(forestLoop);
- }
+ const xp=document.getElementById('iceXP');if(xp)xp.textContent=(forestState.xp||0)+' XP';
+ forestRenderIceScenarioButtons();
+ forestSetMessage('❄️ '+scene.name+': derrotá a los '+scene.minions+
+  (scene.boss?' enemigos para enfrentar a '+scene.boss+'.':' enemigos para completar el escenario.'));
+ forestUpdateHUD();forestDraw();
+ if(!forestFrame){forestLast=0;forestFrame=requestAnimationFrame(forestLoop);}
 }
 
 function forestStart(){forestRenderLoadout();
@@ -1541,6 +1562,11 @@ function forestApplySkillHit(p,sh,target){
   const damage=chain.includes(id)&&i>0?sh.damage*.65:
                multi.includes(id)&&i>0?sh.damage*.8:sh.damage;
   e.hp=Math.max(0,e.hp-damage);
+  if(e.spriteCharacter){
+   e.anim=e.hp<=0?'morir':'recibir_dano';
+   e.animUntil=performance.now()+(e.hp<=0?900:280);
+   if(e.hp<=0)e.deathUntil=performance.now()+900;
+  }
   const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy)||1;
   e.kx=(e.kx||0)+(dx/d)*(e.boss?250:210);
   e.ky=(e.ky||0)+(dy/d)*(e.boss?250:210);
@@ -1572,7 +1598,12 @@ function forestApplySkillHit(p,sh,target){
     const remaining=p.enemies.filter(m=>!m.boss&&m.region===e.region&&m.hp>0).length;
     if(remaining===0){
      const boss=p.enemies.find(b=>b.boss&&b.region===e.region);
-     if(boss&&!boss.active){
+     if(window.forestCampaignLevel===2&&!boss&&!p.won){
+      p.won=true;
+      forestSetMessage('🏆 ¡Escenario '+(forestIceScene+1)+' completado!');
+      const victoryId=typeof crypto.randomUUID==='function'?crypto.randomUUID():'ice-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+      iceSaveCombatVictory(forestIceScene,p.sceneDefeated||0,victoryId);
+     }else if(boss&&!boss.active){
       boss.active=true;boss.hp=boss.max;
       forestSetMessage('¡Los minions de '+e.region+' cayeron! ¡Apareció el JEFE!');
      }
@@ -1590,7 +1621,7 @@ function forestApplySkillHit(p,sh,target){
  else forestSetMessage('¡'+name+'! Impacto directo.');
 
  if(defeated)forestSetMessage('¡'+name+'! Derrotaste '+defeated+' enemigo(s).');
- if(window.forestCampaignLevel!==2&&(p.bossCount||0)>=3){
+ if(window.forestCampaignLevel!==2&&(p.bossCount||0)>=1){
   p.won=true;
   forestSetMessage('⭐ ¡Encontraste la primera estrella de Navidad!');
  }
@@ -1641,6 +1672,11 @@ function forestLoop(t){
   for(const e of p.enemies){
    if(e.hp<=0||!e.active)continue;
    const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
+   if(e.spriteCharacter){
+    if(e.anim!=='recibir_dano'&&e.anim!=='ataque_especial'&&e.anim!=='morir')
+     e.anim=d<34*devicePixelRatio?'ataque':d>300*devicePixelRatio?'quieto':'correr';
+    e.animFrame=(e.animFrame||0)+dt*(e.anim==='correr'?12:8);
+   }
    const D=devicePixelRatio;
    if(e.homeX===undefined){e.homeX=e.x;e.homeY=e.y;}
    if(d>300*D){
@@ -1674,7 +1710,10 @@ function forestLoop(t){
       snowguardian:{damage:15,radius:155,color:'#a9eaff',message:'❄️ ¡El Guardián de nieve desata una tormenta congelante!'},
       ancientbeast:{damage:22,radius:115,color:'#8bdb8d',message:'🐾 ¡La Bestia ancestral embiste con furia!'},
       icecolossus:{damage:25,radius:175,color:'#73cfff',message:'🧊 ¡El Coloso golpea el suelo y desata una onda expansiva!'},
-      dragon:{damage:28,radius:185,color:'#d58aff',message:'🐉 ¡El Dragón libera una explosión de cristales!'}
+      dragon:{damage:28,radius:185,color:'#d58aff',message:'🐉 ¡El Dragón libera una explosión de cristales!'},
+      snowking:{damage:24,radius:165,color:'#a9eaff',message:'👑 ¡El Rey de las Nieves desata una tormenta!'},
+      santa:{damage:22,radius:150,color:'#e95b62',message:'🎅 ¡Santa Maldito lanza un golpe oscuro!'},
+      emperor:{damage:29,radius:180,color:'#83eaff',message:'❄️ ¡El Emperador del Hielo libera su poder!'}
      };
      const attack=attacks[e.bossType]||attacks.guardian;
      p.life=Math.max(0,p.life-attack.damage);
@@ -2118,6 +2157,27 @@ function forestDraw(){
  // Enemigos originales pixel art
  function enemy(e){
   const a=e.x/S,b=e.y/S;
+  if(e.spriteCharacter&&forestEnemySprites[e.spriteCharacter]){
+   const bank=forestEnemySprites[e.spriteCharacter];
+   let action=e.anim||'quieto';
+   if(e.animUntil&&performance.now()>e.animUntil&&action!=='morir')action='quieto';
+   let frames=bank[action]||bank.quieto;
+   if(!frames||!frames.length)frames=bank.quieto;
+   if(frames&&frames.length){
+    const idx=action==='morir'?Math.min(frames.length-1,Math.floor((e.animFrame||0)*.65)):Math.floor(e.animFrame||0)%frames.length;
+    const img=frames[idx];
+    if(img&&img.complete&&img.naturalWidth){
+     const def=forestEnemySpriteDefs[e.spriteCharacter];
+     const maxH=Math.max(...Object.values(bank).flat().map(im=>im.naturalHeight||0),1);
+     const scale=def.height/maxH,dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;
+     x.drawImage(img,a-dw/2,b-dh,dw,dh);
+    }
+   }
+   x.fillStyle='#31475a';x.fillRect(a-19,b-27,38,4);
+   x.fillStyle=e.boss?'#c43e5b':'#4cae72';
+   x.fillRect(a-19,b-27,38*Math.max(0,e.hp/e.max),4);
+   return;
+  }
   x.fillStyle='#829eae';x.fillRect(a-17,b+12,34,5);
   if(e.boss){
    if(e.bossType==='guardian'){
@@ -2239,7 +2299,7 @@ function forestDraw(){
   x.fillStyle=e.boss?'#c43e5b':'#4cae72';
   x.fillRect(a-19,b-27,38*Math.max(0,e.hp/e.max),4);
  }
- for(const e of p.enemies){if(e.hp>0)enemy(e);}
+ for(const e of p.enemies){if(e.hp>0||(e.deathUntil&&performance.now()<e.deathUntil))enemy(e);}
  hero(p.x/S,p.y/S);
 
  // Poderes animados y explosiones
@@ -2534,20 +2594,7 @@ function iceRender(){
  const c=document.getElementById('iceCanvas');
  if(!c||!iceState)return;
  const x=c.getContext('2d'),w=c.width,h=c.height,p=iceState,scene=iceScenes[p.scene];
- x.clearRect(0,0,w,h);x.fillStyle=scene.ground;x.fillRect(0,0,w,h);
- x.fillStyle=scene.accent;
- for(let i=0;i<18;i++){x.globalAlpha=.45;x.beginPath();x.arc((i*83)%w,(i*59)%h,7+(i%4)*4,0,Math.PI*2);x.fill();}
- x.globalAlpha=1;
- if(p.scene===0){
-  for(let i=0;i<5;i++){const a=35+i*78,b=45+(i%2)*75;x.fillStyle='#7896aa';x.fillRect(a,b,48,42);x.fillStyle='#e8f7ff';x.beginPath();x.moveTo(a-7,b);x.lineTo(a+24,b-24);x.lineTo(a+55,b);x.fill();x.fillStyle='#805d4d';x.fillRect(a+18,b+19,13,23);}
- }else if(p.scene===1){
-  for(let i=0;i<12;i++){const a=(i*97)%w,b=(i*67)%h;x.fillStyle='#315e53';x.beginPath();x.moveTo(a,b-32);x.lineTo(a-23,b+18);x.lineTo(a+23,b+18);x.fill();x.fillStyle='#755c48';x.fillRect(a-3,b+15,6,13);}
- }else if(p.scene===2){
-  x.fillStyle='#76c9e5';x.fillRect(0,h*.42,w,h*.2);
- }else{
-  for(let i=0;i<7;i++){const a=35+i*54,b=130+(i%3)*17;x.fillStyle='#9c82d4';x.beginPath();x.moveTo(a,b);x.lineTo(a+12,b-65);x.lineTo(a+25,b);x.fill();}
- }
- x.strokeStyle='#fff';x.globalAlpha=.8;x.lineWidth=9;x.setLineDash([13,12]);x.beginPath();x.moveTo(15,h*.78);x.quadraticCurveTo(w*.5,h*.35,w-18,h*.25);x.stroke();x.setLineDash([]);x.globalAlpha=1;
+ x.clearRect(0,0,w,h);
  for(const e of (p.enemies||[])){
   x.fillStyle=p.scene===3?'#8960bd':p.scene===2?'#398eae':'#527b91';
   x.beginPath();x.arc(e.x,e.y,12*devicePixelRatio,0,Math.PI*2);x.fill();
@@ -2648,6 +2695,8 @@ async function iceSaveCombatVictory(scene,defeated,victoryId){
   if(forestState)forestState.xp=iceSavedXP;
   if(iceState)iceState.xp=iceSavedXP;
   iceUnlockedScene=Number(data.iceUnlockedScene??iceUnlockedScene);
+  if(!iceCompletedScenes.includes(scene))iceCompletedScenes.push(scene);
+  forestRenderIceScenarioButtons();
   const xp=document.getElementById('iceXP');
   if(xp)xp.textContent=(forestState?.xp??iceState?.xp??0)+' XP';
   for(let i=0;i<4;i++){
@@ -2769,7 +2818,8 @@ async function iceLoadProgress(){
   const stats=progress.stats&&typeof progress.stats==='object'?progress.stats:{};
   iceCompletedScenes=Array.isArray(stats.iceCombatCompletedScenes)
    ?stats.iceCombatCompletedScenes.filter(n=>Number.isInteger(n)&&n>=0&&n<=3):[];
-  iceUnlockedScene=3;
+  iceUnlockedScene=0;
+  while(iceCompletedScenes.includes(iceUnlockedScene)&&iceUnlockedScene<3)iceUnlockedScene++;
   const savedXP=Number(progress.xp)||0;
   iceSavedXP=savedXP;
   if(iceState)iceState.xp=savedXP;
@@ -2777,10 +2827,7 @@ async function iceLoadProgress(){
   const xp=document.getElementById('iceXP');
   if(xp)xp.textContent=savedXP+' XP';
   iceProgressLoaded=true;
-  for(let i=0;i<4;i++){
-   const b=document.getElementById('iceScenario'+i);
-   if(b)b.disabled=false;
-  }
+  forestRenderIceScenarioButtons();
   const message=document.getElementById('iceMessage');
   if(message)message.textContent='❄️ Progreso recuperado: '+iceCompletedScenes.length+'/4 escenarios completados.';
  }catch(error){

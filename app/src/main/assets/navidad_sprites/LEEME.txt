@@ -1,0 +1,27 @@
+AMIGOVERSO — NAVIDAD — NIVELES 1 Y 2
+======================================
+
+PERSONAJES
+Nivel 1:
+- Rey de las Nieves (jefe): 4 bolas de nieve contando la cabeza.
+- Muñeco de nieve (esbirro): 3 bolas contando la cabeza.
+
+Nivel 2:
+- Santa Maldito (jefe) y duende malvado (esbirro).
+- Emperador del Hielo (jefe) y gólem de hielo (esbirro).
+
+ANIMACIONES ORGANIZADAS
+Cada personaje tiene carpetas:
+quieto, caminar, correr, saltar, ataque, ataque_especial, recibir_dano, morir.
+Cada carpeta contiene los fotogramas recortados de la fila correspondiente del atlas.
+Los nombres y filas siguen el orden indicado por la hoja de sprites generada.
+
+TRANSPARENCIA
+El fondo claro cuadriculado se eliminó mediante detección de píxeles pálidos conectados al borde.
+Puede quedar algún halo o perderse algún píxel claro de efectos/contornos. Revisar visualmente.
+
+LIMITACIONES
+Este paquete contiene fotogramas recortados y clasificados según las 8 filas de la hoja.
+No se ha probado en el motor de Amigoverso; los tamaños de fotograma varían y quizá haya que
+ajustar escala, pivote y velocidad de reproducción al integrarlos. La calidad y continuidad
+de cada animación dependen de la hoja generada; revisar antes de publicar el juego.
