@@ -85,7 +85,7 @@ class MainActivity : Activity() {
                     listOf("image/*")
                 }
 
-                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = if (mimeTypes.size == 1) mimeTypes.first() else "*/*"
                     if (mimeTypes.size > 1) {
