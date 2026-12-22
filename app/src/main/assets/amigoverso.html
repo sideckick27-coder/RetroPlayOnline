@@ -155,8 +155,8 @@ function toggleChatAttachMenu(force){
 }
 </script>
 <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadChatImage(this)">
-<input id="videoInput" type="file" accept="video/mp4,video/webm" style="display:none" onchange="uploadChatFile(this)">
-<input id="documentInput" type="file" accept="application/pdf,text/plain" style="display:none" onchange="uploadChatFile(this)">
+<input id="videoInput" type="file" accept="video/mp4,video/webm,.mp4,.webm" style="display:none" onchange="uploadChatFile(this)">
+<input id="documentInput" type="file" accept="application/pdf,text/plain,.pdf,.txt" style="display:none" onchange="uploadChatFile(this)">
 <div id="imageEditor">
  <div class="editor-card">
   <div style="display:flex;justify-content:space-between;align-items:center">
@@ -3483,15 +3483,19 @@ async function uploadChatFile(input){
  try{
   const videoTypes=['video/mp4','video/webm'];
   const documentTypes=['application/pdf','text/plain'];
-  const isVideo=videoTypes.includes(file.type);
-  const isDocument=documentTypes.includes(file.type);
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  const mimeByExt={mp4:'video/mp4',webm:'video/webm',pdf:'application/pdf',txt:'text/plain'};
+  const fileMime=videoTypes.includes(file.type)||documentTypes.includes(file.type)
+    ? file.type : (mimeByExt[ext]||'');
+  const isVideo=videoTypes.includes(fileMime);
+  const isDocument=documentTypes.includes(fileMime);
 
   if(!isVideo&&!isDocument)
    throw new Error('Elegí un video MP4/WebM o un documento PDF/TXT.');
 
-  const maxSize=isVideo?25*1024*1024:10*1024*1024;
+  const maxSize=isVideo?20*1024*1024:10*1024*1024;
   if(file.size>maxSize)
-   throw new Error(isVideo?'El video no puede superar los 25 MB.':'El documento no puede superar los 10 MB.');
+   throw new Error(isVideo?'El video no puede superar los 20 MB.':'El documento no puede superar los 10 MB.');
 
   if(!authToken)throw new Error('Iniciá sesión para adjuntar archivos.');
   if(!chatSocket||chatSocket.readyState!==WebSocket.OPEN)
@@ -3503,7 +3507,7 @@ async function uploadChatFile(input){
    method:'POST',
    headers:{
     'Authorization':'Bearer '+authToken,
-    'Content-Type':file.type,
+    'Content-Type':fileMime,
     'X-File-Name':encodeURIComponent(file.name)
    },
    body:file
