@@ -181,7 +181,7 @@ async function broadcastChatRoom(roomId, data) {
     if (
       data.type === "chat-message" &&
       data.message &&
-      ["video", "document"].includes(data.message.media_kind) &&
+      ["video", "document", "audio"].includes(data.message.media_kind) &&
       data.message.media_path
     ) {
       const recipient = client.authUser;
@@ -293,7 +293,7 @@ async function joinChat(ws, msg) {
       messages: await Promise.all(result.rows.reverse().map(async item => ({
         ...item,
         media_url: item.media_path
-          ? (["video", "document"].includes(item.media_kind)
+          ? (["video", "document", "audio"].includes(item.media_kind)
               ? (item.media_expires_at && new Date(item.media_expires_at).getTime() > Date.now()
                   ? createTelegramMediaUrl(item.media_path, currentUser.id, item.id, item.media_expires_at)
                   : null)
@@ -344,7 +344,7 @@ async function sendChat(ws, msg) {
   let mediaName = null;
 
   if (mediaPath) {
-    const match = mediaPath.match(/^([0-9]+)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp|mp4|webm|pdf|txt|zip|apk)$/i);
+    const match = mediaPath.match(/^([0-9]+)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp|mp3|m4a|aac|ogg|wav)$/i);
     if (!match) {
       return fail("El archivo adjunto no es válido.");
     }
@@ -354,12 +354,11 @@ async function sendChat(ws, msg) {
       jpg: ["image", "image/jpeg"],
       png: ["image", "image/png"],
       webp: ["image", "image/webp"],
-      mp4: ["video", "video/mp4"],
-      webm: ["video", "video/webm"],
-      pdf: ["document", "application/pdf"],
-      txt: ["document", "text/plain"],
-      zip: ["document", "application/zip"],
-      apk: ["document", "application/vnd.android.package-archive"]
+      mp3: ["audio", "audio/mpeg"],
+      m4a: ["audio", "audio/mp4"],
+      aac: ["audio", "audio/aac"],
+      ogg: ["audio", "audio/ogg"],
+      wav: ["audio", "audio/wav"]
     };
 
     if (msg.mediaKind === "sticker") {
@@ -383,7 +382,7 @@ async function sendChat(ws, msg) {
     }
 
     const suppliedName = String(msg.mediaName || "").replace(/[\u0000-\u001f\u007f]/g, "").trim();
-    if (mediaKind === "video" || mediaKind === "document") {
+    if (mediaKind === "video" || mediaKind === "document" || mediaKind === "audio") {
       mediaName = suppliedName.slice(0, 120) || ("archivo." + extension);
     }
   }
@@ -419,12 +418,12 @@ async function sendChat(ws, msg) {
        RETURNING id, room_id, username, message, created_at,
                  user_id, deleted_at, reply_to_id, media_path, media_mime, media_kind, media_name, media_expires_at`,
       [roomId, ws.chatUsername, message, ws.authUser.id,
-       reply ? reply.id : null, mediaPath || null, mediaMime, mediaKind, mediaName, ["video", "document"].includes(mediaKind) ? new Date(Date.now() + 24 * 60 * 60 * 1000) : null]
+       reply ? reply.id : null, mediaPath || null, mediaMime, mediaKind, mediaName, ["video", "document", "audio"].includes(mediaKind) ? new Date(Date.now() + 24 * 60 * 60 * 1000) : null]
     );
 
     const savedMessage = result.rows[0];
 
-    if (savedMessage.media_path && ["video", "document"].includes(savedMessage.media_kind)) {
+    if (savedMessage.media_path && ["video", "document", "audio"].includes(savedMessage.media_kind)) {
       try {
         await db.query(
           `UPDATE chat_telegram_files
@@ -438,7 +437,7 @@ async function sendChat(ws, msg) {
     }
 
     savedMessage.media_url = savedMessage.media_path
-      ? (["video", "document"].includes(savedMessage.media_kind)
+      ? (["video", "document", "audio"].includes(savedMessage.media_kind)
           ? createTelegramMediaUrl(
               savedMessage.media_path,
               savedMessage.user_id,

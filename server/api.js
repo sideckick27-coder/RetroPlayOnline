@@ -128,8 +128,8 @@ async function readImageBody(req) {
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 2 * 1024 * 1024) {
-      throw new Error("La imagen supera el límite de 2 MB.");
+    if (size > 20 * 1024 * 1024) {
+      throw new Error("La imagen supera el límite de 20 MB.");
     }
     chunks.push(chunk);
   }
@@ -155,46 +155,33 @@ async function readChatFileBody(req, maxSize) {
 }
 
 function detectChatFileType(buffer, requestedMime) {
-  if (requestedMime === "video/mp4" &&
+  if (requestedMime === "audio/mpeg" &&
+      buffer.length >= 4 &&
+      (buffer.toString("ascii", 0, 3) === "ID3" ||
+       (buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0))) {
+    return { mime: "audio/mpeg", ext: "mp3", kind: "audio" };
+  }
+  if (requestedMime === "audio/mp4" &&
       buffer.length >= 12 &&
       buffer.toString("ascii", 4, 8) === "ftyp") {
-    return { mime: "video/mp4", ext: "mp4", kind: "video" };
+    return { mime: "audio/mp4", ext: "m4a", kind: "audio" };
   }
-
-  if (requestedMime === "video/webm" &&
+  if (requestedMime === "audio/aac" &&
+      buffer.length >= 2 &&
+      buffer[0] === 0xff && (buffer[1] & 0xf6) === 0xf0) {
+    return { mime: "audio/aac", ext: "aac", kind: "audio" };
+  }
+  if (requestedMime === "audio/ogg" &&
       buffer.length >= 4 &&
-      buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) {
-    return { mime: "video/webm", ext: "webm", kind: "video" };
+      buffer.toString("ascii", 0, 4) === "OggS") {
+    return { mime: "audio/ogg", ext: "ogg", kind: "audio" };
   }
-
-  if (requestedMime === "application/pdf" &&
-      buffer.length >= 5 &&
-      buffer.toString("ascii", 0, 5) === "%PDF-") {
-    return { mime: "application/pdf", ext: "pdf", kind: "document" };
+  if (["audio/wav", "audio/x-wav"].includes(requestedMime) &&
+      buffer.length >= 12 &&
+      buffer.toString("ascii", 0, 4) === "RIFF" &&
+      buffer.toString("ascii", 8, 12) === "WAVE") {
+    return { mime: "audio/wav", ext: "wav", kind: "audio" };
   }
-
-  if (requestedMime === "text/plain" &&
-      buffer.length > 0 &&
-      !buffer.includes(0)) {
-    return { mime: "text/plain", ext: "txt", kind: "document" };
-  }
-
-  if (["application/zip", "application/x-zip-compressed"].includes(requestedMime) &&
-      buffer.length >= 4 &&
-      buffer[0] === 0x50 && buffer[1] === 0x4b &&
-      [[0x03,0x04],[0x05,0x06],[0x07,0x08]].some(sig =>
-        buffer[2] === sig[0] && buffer[3] === sig[1])) {
-    return { mime: "application/zip", ext: "zip", kind: "document" };
-  }
-
-  if (requestedMime === "application/vnd.android.package-archive" &&
-      buffer.length >= 4 &&
-      buffer[0] === 0x50 && buffer[1] === 0x4b &&
-      [[0x03,0x04],[0x05,0x06],[0x07,0x08]].some(sig =>
-        buffer[2] === sig[0] && buffer[3] === sig[1])) {
-    return { mime: "application/vnd.android.package-archive", ext: "apk", kind: "document" };
-  }
-
   return null;
 }
 
@@ -732,17 +719,16 @@ async function handleApi(req, res) {
 
       const requestedMime = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
       const limits = {
-        "video/mp4": 20 * 1024 * 1024,
-        "video/webm": 20 * 1024 * 1024,
-        "application/pdf": 10 * 1024 * 1024,
-        "text/plain": 10 * 1024 * 1024,
-        "application/zip": 20 * 1024 * 1024,
-        "application/x-zip-compressed": 20 * 1024 * 1024,
-        "application/vnd.android.package-archive": 20 * 1024 * 1024
+        "audio/mpeg": 20 * 1024 * 1024,
+        "audio/mp4": 20 * 1024 * 1024,
+        "audio/aac": 20 * 1024 * 1024,
+        "audio/ogg": 20 * 1024 * 1024,
+        "audio/wav": 20 * 1024 * 1024,
+        "audio/x-wav": 20 * 1024 * 1024
       };
 
       if (!limits[requestedMime]) {
-        return send(res, 415, { error: "Formato no permitido. Usá MP4, WebM, PDF, TXT, ZIP o APK." });
+        return send(res, 415, { error: "Formato no permitido. Usá MP3, M4A, AAC, OGG o WAV." });
       }
 
       const fileBuffer = await readChatFileBody(req, limits[requestedMime]);

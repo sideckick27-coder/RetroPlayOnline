@@ -141,8 +141,7 @@ body.krampus-mode.no-snow .snow{display:none}
 <button class="send" type="button" title="Adjuntar archivos" onclick="toggleChatAttachMenu()">📎</button>
 <div id="chatAttachMenu" style="display:none;position:absolute;bottom:60px;left:0;z-index:1000;min-width:165px;padding:9px;background:#fffdf4;border:1px solid #d8e4d8;border-radius:14px;box-shadow:0 5px 20px #0002;gap:7px;flex-direction:column">
 <button type="button" class="secondary" onclick="document.getElementById('imageInput').click();toggleChatAttachMenu(false)">🖼️ Imagen</button>
-<button type="button" class="secondary" onclick="document.getElementById('videoInput').click();toggleChatAttachMenu(false)">🎬 Video</button>
-<button type="button" class="secondary" onclick="document.getElementById('documentInput').click();toggleChatAttachMenu(false)">📄 Documento</button>
+<button type="button" class="secondary" onclick="document.getElementById('audioInput').click();toggleChatAttachMenu(false)">🎵 Música</button>
 </div>
 </div>
 <button class="send" type="button" title="Mis stickers" onclick="openStickerPanel()">🎨</button>
@@ -155,8 +154,7 @@ function toggleChatAttachMenu(force){
 }
 </script>
 <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadChatImage(this)">
-<input id="videoInput" type="file" accept="video/mp4,video/webm,.mp4,.webm" style="display:none" onchange="uploadChatFile(this)">
-<input id="documentInput" type="file" accept="application/pdf,text/plain,application/zip,application/x-zip-compressed,application/vnd.android.package-archive,.pdf,.txt,.zip,.apk" style="display:none" onchange="uploadChatFile(this)">
+<input id="audioInput" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,.mp3,.m4a,.aac,.ogg,.wav" style="display:none" onchange="uploadChatFile(this)">
 <div id="imageEditor">
  <div class="editor-card">
   <div style="display:flex;justify-content:space-between;align-items:center">
@@ -745,7 +743,15 @@ function renderChatMessage(m){
   content.appendChild(messageText);
  }
  if(m.media_url&&!m.deleted_at){
-  if(m.media_kind==='video'){
+  if(m.media_kind==='audio'){
+   const link=document.createElement('a');
+   link.href=m.media_url;
+   link.rel='noopener noreferrer';
+   link.download=m.media_name||'musica';
+   link.textContent='🎵 Descargar música: '+(m.media_name||'Archivo de música');
+   link.style.cssText='display:inline-block;max-width:min(280px,70vw);overflow-wrap:anywhere;margin-top:8px;padding:10px 12px;border-radius:9px;background:#edf3ee;color:#245b3b;text-decoration:none;font-weight:600';
+   content.appendChild(link);
+  }else if(m.media_kind==='video'){
    const video=document.createElement('video');
    video.controls=true;
    video.preload='metadata';
@@ -776,7 +782,7 @@ function renderChatMessage(m){
   }
  }
 
- if(!m.deleted_at&&['video','document'].includes(m.media_kind)&&m.media_expires_at){
+ if(!m.deleted_at&&['video','document','audio'].includes(m.media_kind)&&m.media_expires_at){
   const expiry=document.createElement('small');
   expiry.className='chat-media-expiry';
   expiry.dataset.expiresAt=String(new Date(m.media_expires_at).getTime());
@@ -3426,8 +3432,8 @@ async function sendEditedImage(){
  }
  canvas.toBlob(async blob=>{
   if(!blob){alert('No se pudo preparar la imagen.');return;}
-  if(blob.size>2*1024*1024){
-   alert('La imagen editada supera los 2 MB. Probá reducir el tamaño.');
+  if(blob.size>20*1024*1024){
+   alert('La imagen editada supera los 20 MB. Probá reducir el tamaño.');
    return;
   }
   try{
@@ -3462,8 +3468,8 @@ async function uploadChatImage(input){
  try{
   if(!['image/jpeg','image/png','image/webp'].includes(file.type))
    throw new Error('Elegí una imagen JPG, PNG o WebP.');
-  if(file.size>2*1024*1024)
-   throw new Error('La imagen no puede superar los 2 MB.');
+  if(file.size>20*1024*1024)
+   throw new Error('La imagen no puede superar los 20 MB.');
   if(!authToken)throw new Error('Iniciá sesión para editar imágenes.');
   if(!chatSocket||chatSocket.readyState!==WebSocket.OPEN)
    throw new Error('Esperá a que se conecte el chat.');
@@ -3478,31 +3484,19 @@ async function uploadChatImage(input){
 async function uploadChatFile(input){
  const file=input.files&&input.files[0];
  if(!file)return;
- let clientMessageId=null;
-
  try{
-  const videoTypes=['video/mp4','video/webm'];
-  const documentTypes=['application/pdf','text/plain','application/zip','application/x-zip-compressed','application/vnd.android.package-archive'];
+  const audioTypes=['audio/mpeg','audio/mp4','audio/aac','audio/ogg','audio/wav','audio/x-wav'];
   const ext=(file.name.split('.').pop()||'').toLowerCase();
-  const mimeByExt={mp4:'video/mp4',webm:'video/webm',pdf:'application/pdf',txt:'text/plain',zip:'application/zip',apk:'application/vnd.android.package-archive'};
-  const fileMime=videoTypes.includes(file.type)||documentTypes.includes(file.type)
-    ? file.type : (mimeByExt[ext]||'');
-  const isVideo=videoTypes.includes(fileMime);
-  const isDocument=documentTypes.includes(fileMime);
-
-  if(!isVideo&&!isDocument)
-   throw new Error('Elegí MP4, WebM, PDF, TXT, ZIP o APK.');
-
-  const maxSize=isVideo?20*1024*1024:20*1024*1024;
-  if(file.size>maxSize)
-   throw new Error('El archivo no puede superar los 20 MB.');
-
-  if(!authToken)throw new Error('Iniciá sesión para adjuntar archivos.');
+  const mimeByExt={mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg',wav:'audio/wav'};
+  const fileMime=audioTypes.includes(file.type)?file.type:(mimeByExt[ext]||'');
+  if(!audioTypes.includes(fileMime))
+   throw new Error('Elegí MP3, M4A, AAC, OGG o WAV.');
+  if(file.size>20*1024*1024)
+   throw new Error('La música no puede superar los 20 MB.');
+  if(!authToken)throw new Error('Iniciá sesión para adjuntar música.');
   if(!chatSocket||chatSocket.readyState!==WebSocket.OPEN)
    throw new Error('Esperá a que se conecte el chat.');
-
-  chatStatus('Subiendo archivo...');
-
+  chatStatus('Subiendo música...');
   const response=await fetch(API_SERVER+'/api/media/upload-file',{
    method:'POST',
    headers:{
@@ -3512,15 +3506,12 @@ async function uploadChatFile(input){
    },
    body:file
   });
-
   const data=await response.json();
   if(!response.ok||!data.path)
-   throw new Error(data.error||'No se pudo subir el archivo.');
-
+   throw new Error(data.error||'No se pudo subir la música.');
   if(!chatSocket||chatSocket.readyState!==WebSocket.OPEN)
-   throw new Error('El chat se desconectó. El archivo se subió, pero no se envió.');
-
-  clientMessageId='file_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);
+   throw new Error('El chat se desconectó. La música se subió, pero no se envió.');
+  const clientMessageId='file_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);
   pendingChatFile={path:data.path,roomId:activeRoom,clientMessageId};
   chatSocket.send(JSON.stringify({
    type:'chat-send',
@@ -3531,20 +3522,14 @@ async function uploadChatFile(input){
    mediaName:data.name||file.name,
    replyToId:replyingTo?replyingTo.id:null
   }));
-
   cancelChatReply();
-  chatStatus('⏳ Archivo subido. Esperando confirmación del servidor...');
+  chatStatus('⏳ Música subida. Esperando confirmación del servidor...');
  }catch(error){
-  if(pendingChatFile&&pendingChatFile.clientMessageId===clientMessageId){
-   pendingChatFile=null;
-  }
-  alert(error.message||'No se pudo enviar el archivo.');
-  chatStatus('No se pudo enviar el archivo.');
+  chatStatus(error.message||'No se pudo enviar la música.');
  }finally{
   input.value='';
  }
 }
-
 async function uploadStickerImage(input){
  const files=Array.from(input.files||[]);
  if(!files.length)return;
