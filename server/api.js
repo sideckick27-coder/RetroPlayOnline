@@ -25,12 +25,12 @@ async function sendAmigoversoFileToTelegram(buffer, mime, filename, kind) {
     "Content-Type: " + mime + crlf + crlf;
 
   const footer = crlf + "--" + boundary + "--" + crlf;
-  const body = Buffer.concat([
-    Buffer.from(header1),
-    Buffer.from(header2),
-    buffer,
-    Buffer.from(footer)
-  ]);
+  const header1Buffer = Buffer.from(header1);
+  const header2Buffer = Buffer.from(header2);
+  const footerBuffer = Buffer.from(footer);
+  const contentLength =
+    header1Buffer.length + header2Buffer.length +
+    buffer.length + footerBuffer.length;
 
   const result = await new Promise((resolve, reject) => {
     const request = https.request(
@@ -39,7 +39,7 @@ async function sendAmigoversoFileToTelegram(buffer, mime, filename, kind) {
         method: "POST",
         headers: {
           "Content-Type": "multipart/form-data; boundary=" + boundary,
-          "Content-Length": body.length
+          "Content-Length": contentLength
         }
       },
       response => {
@@ -63,7 +63,10 @@ async function sendAmigoversoFileToTelegram(buffer, mime, filename, kind) {
       request.destroy(new Error("Tiempo de espera agotado al conectar con Telegram."));
     });
     request.on("error", reject);
-    request.end(body);
+    request.write(header1Buffer);
+    request.write(header2Buffer);
+    request.write(buffer);
+    request.end(footerBuffer);
   });
 
   if (result.status < 200 || result.status >= 300 ||
