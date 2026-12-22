@@ -141,7 +141,7 @@ body.krampus-mode.no-snow .snow{display:none}
 <button class="send" type="button" title="Adjuntar archivos" onclick="toggleChatAttachMenu()">📎</button>
 <div id="chatAttachMenu" style="display:none;position:absolute;bottom:60px;left:0;z-index:1000;min-width:165px;padding:9px;background:#fffdf4;border:1px solid #d8e4d8;border-radius:14px;box-shadow:0 5px 20px #0002;gap:7px;flex-direction:column">
 <button type="button" class="secondary" onclick="document.getElementById('imageInput').click();toggleChatAttachMenu(false)">🖼️ Imagen</button>
-<button type="button" class="secondary" onclick="document.getElementById('videoInput').click();toggleChatAttachMenu(false)">🎬 Película</button>
+<button type="button" class="secondary" onclick="document.getElementById('videoInput').click();toggleChatAttachMenu(false)">🎬 Video</button>
 <button type="button" class="secondary" onclick="document.getElementById('documentInput').click();toggleChatAttachMenu(false)">📄 Documento</button>
 </div>
 </div>
@@ -687,6 +687,32 @@ function renderChatReactions(bar,reactions){
  });
 }
 
+let chatMediaCountdownTimer=null;
+
+function updateChatMediaCountdowns(){
+ const items=document.querySelectorAll('.chat-media-expiry');
+ if(!items.length){
+  if(chatMediaCountdownTimer){
+   clearInterval(chatMediaCountdownTimer);
+   chatMediaCountdownTimer=null;
+  }
+  return;
+ }
+ const now=Date.now();
+ items.forEach(item=>{
+  const remaining=Number(item.dataset.expiresAt)-now;
+  if(!Number.isFinite(remaining)||remaining<=0){
+   item.textContent='Archivo vencido';
+   item.style.color='#b45309';
+   return;
+  }
+  const total=Math.floor(remaining/60000);
+  const hours=Math.floor(total/60);
+  const minutes=total%60;
+  item.textContent='Disponible por '+hours+' h '+minutes+' min';
+ });
+}
+
 function renderChatMessage(m){
  const box=document.getElementById('messages');
  const existing=box.querySelector('[data-message-id="'+String(m.id)+'"]');
@@ -748,6 +774,15 @@ function renderChatMessage(m){
    }
    content.appendChild(image);
   }
+ }
+
+ if(!m.deleted_at&&['video','document'].includes(m.media_kind)&&m.media_expires_at){
+  const expiry=document.createElement('small');
+  expiry.className='chat-media-expiry';
+  expiry.dataset.expiresAt=String(new Date(m.media_expires_at).getTime());
+  expiry.style.cssText='display:block;margin-top:5px;font-size:11px;color:#64756a';
+  expiry.textContent='Disponible durante 24 horas desde su publicación.';
+  content.appendChild(expiry);
  }
 
  const time=document.createElement('small');
@@ -812,6 +847,12 @@ function renderChatMessage(m){
  }
 
  box.appendChild(b);
+ if(b.querySelector('.chat-media-expiry')){
+  updateChatMediaCountdowns();
+  if(!chatMediaCountdownTimer){
+   chatMediaCountdownTimer=setInterval(updateChatMediaCountdowns,60000);
+  }
+ }
  box.scrollTop=box.scrollHeight;
 }
 function requestDeleteChatMessage(messageId,mode){

@@ -97,6 +97,30 @@ async function createSignedMediaUrl(objectPath) {
   }
 }
 
+
+function createTelegramMediaUrl(objectPath, userId, messageId, expiresAt) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token || !objectPath || !userId || !messageId || !expiresAt) return null;
+
+  const exp = Math.floor(new Date(expiresAt).getTime() / 1000);
+  if (!Number.isFinite(exp)) return null;
+
+  const payload = `${objectPath}\n${userId}\n${messageId}\n${exp}`;
+  const secret = crypto.createHmac("sha256", token)
+    .update("amigoverso-media-url")
+    .digest();
+
+  const signature = crypto.createHmac("sha256", secret)
+    .update(payload)
+    .digest("hex");
+
+  const base = (process.env.RENDER_EXTERNAL_URL ||
+    "https://retroplay-online-server.onrender.com").replace(/\/$/, "");
+
+  return `${base}/api/media/telegram?path=${encodeURIComponent(objectPath)}&uid=${userId}&mid=${messageId}&exp=${exp}&sig=${signature}`;
+}
+
+
 async function refreshChatSession(ws) {
   const user = await auth.authenticate(ws.authToken);
   if (!user) {
@@ -152,7 +176,38 @@ async function broadcastChatRoom(roomId, data) {
       }
     }
 
-    send(client, data);
+    let outgoing = data;
+
+    if (
+      data.type === "chat-message" &&
+      data.message &&
+      ["video", "document"].includes(data.message.media_kind) &&
+      data.message.media_path
+    ) {
+      const recipient = client.authUser;
+      if (!recipient || !recipient.id) {
+        send(client, {
+          type: "error",
+          message: "No se pudo verificar tu sesión para acceder al archivo."
+        });
+        continue;
+      }
+
+      outgoing = {
+        ...data,
+        message: {
+          ...data.message,
+          media_url: createTelegramMediaUrl(
+            data.message.media_path,
+            recipient.id,
+            data.message.id,
+            data.message.media_expires_at
+          )
+        }
+      };
+    }
+
+    send(client, outgoing);
   }
 }
 
@@ -183,7 +238,7 @@ async function joinChat(ws, msg) {
     const result = await db.query(
       `SELECT m.id, m.room_id, m.username, m.message, m.created_at,
               m.user_id, m.deleted_at, m.reply_to_id,
-              m.media_path, m.media_mime, m.media_kind, m.media_name,
+              m.media_path, m.media_mime, m.media_kind, m.media_name, m.media_expires_at,
               r.username AS reply_username,
               CASE WHEN r.deleted_at IS NOT NULL
                    THEN 'Este mensaje fue eliminado'
@@ -237,7 +292,13 @@ async function joinChat(ws, msg) {
       roomId,
       messages: await Promise.all(result.rows.reverse().map(async item => ({
         ...item,
-        media_url: item.media_path ? await createSignedMediaUrl(item.media_path) : null
+        media_url: item.media_path
+          ? (["video", "document"].includes(item.media_kind)
+              ? (item.media_expires_at && new Date(item.media_expires_at).getTime() > Date.now()
+                  ? createTelegramMediaUrl(item.media_path, currentUser.id, item.id, item.media_expires_at)
+                  : null)
+              : await createSignedMediaUrl(item.media_path))
+          : null
       })))
     });
   } catch (err) {
@@ -350,17 +411,39 @@ async function sendChat(ws, msg) {
 
     const result = await db.query(
       `INSERT INTO chat_messages
-       (room_id, username, message, user_id, reply_to_id, media_path, media_mime, media_kind, media_name)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       (room_id, username, message, user_id, reply_to_id, media_path, media_mime, media_kind, media_name, media_expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+         CASE WHEN $8 IN ('video', 'document') THEN NOW() + INTERVAL '24 hours' ELSE NULL END)
        RETURNING id, room_id, username, message, created_at,
-                 user_id, deleted_at, reply_to_id, media_path, media_mime, media_kind, media_name`,
+                 user_id, deleted_at, reply_to_id, media_path, media_mime, media_kind, media_name, media_expires_at`,
       [roomId, ws.chatUsername, message, ws.authUser.id,
        reply ? reply.id : null, mediaPath || null, mediaMime, mediaKind, mediaName]
     );
 
     const savedMessage = result.rows[0];
+
+    if (savedMessage.media_path && ["video", "document"].includes(savedMessage.media_kind)) {
+      try {
+        await db.query(
+          `UPDATE chat_telegram_files
+           SET expires_at = $1
+           WHERE media_path = $2 AND user_id = $3 AND expires_at IS NULL`,
+          [savedMessage.media_expires_at, savedMessage.media_path, ws.authUser.id]
+        );
+      } catch (expiryError) {
+        console.error("No se pudo actualizar el vencimiento; se usará la fecha del mensaje:", expiryError.message);
+      }
+    }
+
     savedMessage.media_url = savedMessage.media_path
-      ? await createSignedMediaUrl(savedMessage.media_path)
+      ? (["video", "document"].includes(savedMessage.media_kind)
+          ? createTelegramMediaUrl(
+              savedMessage.media_path,
+              savedMessage.user_id,
+              savedMessage.id,
+              savedMessage.media_expires_at
+            )
+          : await createSignedMediaUrl(savedMessage.media_path))
       : null;
     savedMessage.reply_username = reply ? reply.username : null;
     savedMessage.reply_message = reply
@@ -530,7 +613,7 @@ async function deleteChatMessage(ws, msg) {
     }
 
     const found = await db.query(
-      `SELECT id, user_id FROM chat_messages
+      `SELECT id, user_id, media_path FROM chat_messages
        WHERE id = $1 AND room_id = $2`,
       [messageId, roomId]
     );
@@ -554,6 +637,56 @@ async function deleteChatMessage(ws, msg) {
        RETURNING id, room_id, username, message, created_at, user_id, deleted_at`,
       [messageId, roomId]
     );
+
+    if (found.rows[0].media_path) {
+      const stored = await db.query(
+        `SELECT telegram_message_id
+         FROM chat_telegram_files
+         WHERE media_path = $1`,
+        [found.rows[0].media_path]
+      );
+
+      if (stored.rows.length) {
+        const token = process.env.TELEGRAM_BOT_TOKEN;
+        const channelId = process.env.AMIGOVERSO_STORAGE_CHANNEL_ID;
+
+        if (token && channelId) {
+          try {
+            const response = await fetch(
+              `https://api.telegram.org/bot${token}/deleteMessage`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  chat_id: channelId,
+                  message_id: stored.rows[0].telegram_message_id
+                })
+              }
+            );
+            const answer = await response.json();
+
+            if (response.ok && answer.ok) {
+              await db.query(
+                "DELETE FROM chat_telegram_files WHERE media_path = $1",
+                [found.rows[0].media_path]
+              );
+            } else {
+              await db.query(
+                "UPDATE chat_telegram_files SET expires_at = NOW() WHERE media_path = $1",
+                [found.rows[0].media_path]
+              );
+              console.error("La eliminación del archivo se reintentará automáticamente.");
+            }
+          } catch (err) {
+            await db.query(
+              "UPDATE chat_telegram_files SET expires_at = NOW() WHERE media_path = $1",
+              [found.rows[0].media_path]
+            );
+            console.error("Error eliminando archivo privado:", err.message);
+          }
+        }
+      }
+    }
 
     const data = { type: "chat-message-updated", message: result.rows[0] };
     await broadcastChatRoom(roomId, data);
@@ -798,12 +931,106 @@ async function startServer() {
 
   await db.query("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS media_kind VARCHAR(20) DEFAULT 'image'");
   await db.query("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS media_name TEXT");
+  await db.query("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS media_expires_at TIMESTAMPTZ");
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS chat_telegram_files (
+      media_path TEXT PRIMARY KEY,
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      telegram_message_id BIGINT NOT NULL,
+      telegram_file_id TEXT NOT NULL,
+      file_unique_id TEXT,
+      media_mime VARCHAR(50) NOT NULL,
+      media_kind VARCHAR(20) NOT NULL,
+      media_name TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ
+    )
+  `);
+
   console.log("Tipo de contenido multimedia preparado");
   console.log("Sistema de reacciones preparado");
   console.log("Sistema de eliminación de mensajes preparado");
   await db.query("SELECT 1");
   console.log("PostgreSQL conectado correctamente");
     await checkSupabase();
+
+  let telegramCleanupRunning = false;
+
+  async function cleanupExpiredTelegramFiles() {
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    const channelId = process.env.AMIGOVERSO_STORAGE_CHANNEL_ID;
+    if (!token || !channelId || telegramCleanupRunning) return;
+
+    telegramCleanupRunning = true;
+    try {
+      const result = await db.query(
+        `SELECT f.media_path, f.telegram_message_id
+         FROM chat_telegram_files f
+         WHERE f.expires_at <= NOW()
+            OR EXISTS (
+              SELECT 1 FROM chat_messages m
+              WHERE m.media_path = f.media_path
+                AND (
+                  m.deleted_at IS NOT NULL
+                  OR m.media_expires_at <= NOW()
+                )
+            )
+            OR (
+              f.expires_at IS NULL
+              AND f.created_at <= NOW() - INTERVAL '1 hour'
+              AND NOT EXISTS (
+                SELECT 1 FROM chat_messages m
+                WHERE m.media_path = f.media_path
+                  AND m.deleted_at IS NULL
+              )
+            )
+         ORDER BY COALESCE(f.expires_at, f.created_at) ASC
+         LIMIT 20`
+      );
+
+      for (const file of result.rows) {
+        try {
+          const response = await fetch(
+            `https://api.telegram.org/bot${token}/deleteMessage`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                chat_id: channelId,
+                message_id: file.telegram_message_id
+              })
+            }
+          );
+          const answer = await response.json();
+
+          const alreadyDeleted =
+            answer.description &&
+            /message to delete not found|message_id_invalid/i.test(answer.description);
+
+          if (response.ok && answer.ok || alreadyDeleted) {
+            await db.query(
+              "DELETE FROM chat_telegram_files WHERE media_path = $1",
+              [file.media_path]
+            );
+          } else {
+            console.error(
+              "No se pudo eliminar un archivo vencido:",
+              answer.description || response.status
+            );
+          }
+        } catch (err) {
+          console.error("Error limpiando un archivo vencido:", err.message);
+        }
+      }
+    } catch (err) {
+      console.error("Error en la limpieza de archivos:", err.message);
+    } finally {
+      telegramCleanupRunning = false;
+    }
+  }
+
+  setInterval(cleanupExpiredTelegramFiles, 5 * 60 * 1000);
+  cleanupExpiredTelegramFiles();
 
   httpServer.listen(PORT, "0.0.0.0", () => {
     console.log(`RetroPlay room server listening on port ${PORT}`);

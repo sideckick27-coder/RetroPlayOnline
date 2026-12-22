@@ -5,6 +5,46 @@ const fs = require("fs");
 const pathModule = require("path");
 const yauzl = require("yauzl");
 
+async function sendAmigoversoFileToTelegram(buffer, mime, filename, kind) {
+  const config = getAmigoversoTelegramConfig();
+  if (!config) throw new Error("El almacenamiento privado no está configurado.");
+
+  const form = new FormData();
+  form.append("chat_id", config.channelId);
+  form.append(kind === "video" && mime === "video/mp4" ? "video" : "document",
+    new Blob([buffer], { type: mime }), filename);
+
+  const method = kind === "video" && mime === "video/mp4" ? "sendVideo" : "sendDocument";
+  const response = await fetch(
+    `https://api.telegram.org/bot${config.token}/${method}`,
+    { method: "POST", body: form }
+  );
+  const result = await response.json();
+
+  if (!response.ok || !result.ok || !result.result?.message_id) {
+    console.error("Telegram rechazó la subida:", result.description || response.status);
+    throw new Error("Telegram no pudo guardar el archivo.");
+  }
+
+  const sent = result.result.video || result.result.document;
+  if (!sent?.file_id) throw new Error("Telegram no devolvió el identificador del archivo.");
+
+  return {
+    messageId: result.result.message_id,
+    fileId: sent.file_id,
+    fileUniqueId: sent.file_unique_id || null
+  };
+}
+
+function getAmigoversoTelegramConfig() {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const channelId = process.env.AMIGOVERSO_STORAGE_CHANNEL_ID;
+
+  if (!token || !channelId) return null;
+  return { token, channelId };
+}
+
+
 function send(res, status, data) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -324,6 +364,122 @@ async function handleApi(req, res) {
   try {
 
 
+    if (req.method === "GET" && path === "/api/media/telegram") {
+      const token = process.env.TELEGRAM_BOT_TOKEN;
+      if (!token || !process.env.AMIGOVERSO_STORAGE_CHANNEL_ID) {
+        return send(res, 503, { error: "Almacenamiento privado no disponible." });
+      }
+
+      const objectPath = url.searchParams.get("path") || "";
+      const uid = url.searchParams.get("uid") || "";
+      const mid = url.searchParams.get("mid") || "";
+      const exp = url.searchParams.get("exp") || "";
+      const signature = url.searchParams.get("sig") || "";
+
+      if (!/^[0-9]+\/[0-9a-f-]+\.(mp4|webm|pdf|txt)$/i.test(objectPath) ||
+          !/^[0-9]+$/.test(uid) || !/^[0-9]+$/.test(mid) ||
+          !/^[0-9]+$/.test(exp) || !/^[a-f0-9]{64}$/i.test(signature)) {
+        return send(res, 400, { error: "Enlace inválido." });
+      }
+
+      const expires = Number(exp);
+      if (!Number.isSafeInteger(expires) || expires * 1000 <= Date.now()) {
+        return send(res, 410, { error: "El archivo venció." });
+      }
+
+      const crypto = require("crypto");
+      const payload = `${objectPath}\n${uid}\n${mid}\n${exp}`;
+      const secret = crypto.createHmac("sha256", token)
+        .update("amigoverso-media-url").digest();
+      const expected = crypto.createHmac("sha256", secret)
+        .update(payload).digest("hex");
+
+      const actual = Buffer.from(signature, "hex");
+      const expectedBuffer = Buffer.from(expected, "hex");
+      if (actual.length !== expectedBuffer.length ||
+          !crypto.timingSafeEqual(actual, expectedBuffer)) {
+        return send(res, 403, { error: "Enlace no autorizado." });
+      }
+
+      const stored = await db.query(
+        `SELECT f.telegram_file_id, f.media_mime, f.media_kind, f.media_name
+         FROM chat_telegram_files f
+         JOIN chat_messages m ON m.media_path = f.media_path
+         WHERE f.media_path = $1 AND m.id = $2
+           AND m.deleted_at IS NULL
+           AND m.media_expires_at > NOW()
+           AND COALESCE(f.expires_at, m.media_expires_at) > NOW()
+           AND NOT EXISTS (
+             SELECT 1 FROM chat_message_hidden h
+             WHERE h.message_id = m.id AND h.user_id = $3
+           )`,
+        [objectPath, mid, uid]
+      );
+
+      if (!stored.rows.length) {
+        return send(res, 404, { error: "El archivo ya no está disponible." });
+      }
+
+      const fileInfoResponse = await fetch(
+        `https://api.telegram.org/bot${token}/getFile?file_id=${encodeURIComponent(stored.rows[0].telegram_file_id)}`
+      );
+      const fileInfo = await fileInfoResponse.json();
+
+      if (!fileInfoResponse.ok || !fileInfo.ok || !fileInfo.result?.file_path) {
+        return send(res, 502, { error: "No se pudo recuperar el archivo." });
+      }
+
+      const downloadResponse = await fetch(
+        `https://api.telegram.org/file/bot${token}/${fileInfo.result.file_path}`
+      );
+      if (!downloadResponse.ok) {
+        return send(res, 502, { error: "No se pudo descargar el archivo." });
+      }
+
+      const fileBuffer = Buffer.from(await downloadResponse.arrayBuffer());
+      if (fileBuffer.length > 20 * 1024 * 1024) {
+        return send(res, 502, { error: "El archivo supera el límite de descarga." });
+      }
+
+      const file = stored.rows[0];
+      const filename = String(file.media_name || "archivo").replace(/[\r\n"]/g, "_");
+      const headers = {
+        "Content-Type": file.media_mime,
+        "Content-Disposition": `${file.media_kind === "video" ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(filename)}`,
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff"
+      };
+
+      const range = req.headers.range;
+      if (range) {
+        const match = range.match(/^bytes=(\d*)-(\d*)$/);
+        if (!match || (!match[1] && !match[2])) {
+          res.writeHead(416, { "Content-Range": `bytes */${fileBuffer.length}` });
+          return res.end();
+        }
+
+        let start = match[1] ? Number(match[1]) : Math.max(0, fileBuffer.length - Number(match[2]));
+        let end = match[1] && match[2] ? Number(match[2]) : fileBuffer.length - 1;
+
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
+            start < 0 || end < start || start >= fileBuffer.length) {
+          res.writeHead(416, { "Content-Range": `bytes */${fileBuffer.length}` });
+          return res.end();
+        }
+
+        end = Math.min(end, fileBuffer.length - 1);
+        headers["Content-Range"] = `bytes ${start}-${end}/${fileBuffer.length}`;
+        headers["Content-Length"] = end - start + 1;
+        res.writeHead(206, headers);
+        return res.end(fileBuffer.subarray(start, end + 1));
+      }
+
+      headers["Content-Length"] = fileBuffer.length;
+      res.writeHead(200, headers);
+      return res.end(fileBuffer);
+    }
+
     if (req.method === "GET" && path === "/api/game/progress") {
       const user = await auth.authenticate(getToken(req));
       if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
@@ -514,8 +670,8 @@ async function handleApi(req, res) {
 
       const requestedMime = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
       const limits = {
-        "video/mp4": 25 * 1024 * 1024,
-        "video/webm": 25 * 1024 * 1024,
+        "video/mp4": 20 * 1024 * 1024,
+        "video/webm": 20 * 1024 * 1024,
         "application/pdf": 10 * 1024 * 1024,
         "text/plain": 10 * 1024 * 1024
       };
@@ -543,35 +699,48 @@ async function handleApi(req, res) {
         return send(res, 400, { error: "El nombre del archivo no es válido." });
       }
 
-      const baseUrl = process.env.SUPABASE_URL;
-      const secret = process.env.SUPABASE_SECRET_KEY;
-      if (!baseUrl || !secret) {
-        return send(res, 503, { error: "El almacenamiento no está configurado." });
+      const config = getAmigoversoTelegramConfig();
+      if (!config) {
+        return send(res, 503, { error: "El almacenamiento privado no está configurado." });
       }
 
       const crypto = require("crypto");
       const objectPath = `${user.id}/${crypto.randomUUID()}.${detected.ext}`;
-      const bucket = "Amigoverso-media";
-      const storageUrl = `${baseUrl.replace(/\/$/, "")}/storage/v1/object/${encodeURIComponent(bucket)}/${objectPath.split("/").map(encodeURIComponent).join("/")}`;
 
-      const response = await fetch(storageUrl, {
-        method: "POST",
-        headers: {
-          apikey: secret,
-          Authorization: `Bearer ${secret}`,
-          "Content-Type": detected.mime,
-          "x-upsert": "false"
-        },
-        body: fileBuffer
-      });
+      let telegram;
+      try {
+        telegram = await sendAmigoversoFileToTelegram(
+          fileBuffer, detected.mime, originalName, detected.kind
+        );
 
-      if (!response.ok) {
-        const detail = await response.text();
-        console.error("Error subiendo archivo a Supabase:", response.status, detail.slice(0, 300));
-        return send(res, 502, { error: "Supabase no pudo guardar el archivo." });
+        await db.query(
+          `INSERT INTO chat_telegram_files
+           (media_path, user_id, telegram_message_id, telegram_file_id,
+            file_unique_id, media_mime, media_kind, media_name, expires_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULL)`,
+          [
+            objectPath, user.id, telegram.messageId, telegram.fileId,
+            telegram.fileUniqueId, detected.mime, detected.kind, originalName
+          ]
+        );
+      } catch (err) {
+        if (telegram?.messageId) {
+          try {
+            await fetch(`https://api.telegram.org/bot${config.token}/deleteMessage`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                chat_id: config.channelId,
+                message_id: telegram.messageId
+              })
+            });
+          } catch {}
+        }
+        console.error("Error guardando archivo privado:", err.message);
+        return send(res, 502, { error: "No se pudo guardar el archivo privado." });
       }
 
-      console.log("Archivo de chat guardado para usuario:", user.id, detected.kind);
+      console.log("Archivo privado guardado para usuario:", user.id, detected.kind);
       return send(res, 201, {
         message: "Archivo subido correctamente.",
         path: objectPath,
