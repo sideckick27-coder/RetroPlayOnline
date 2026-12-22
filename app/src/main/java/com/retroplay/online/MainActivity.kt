@@ -68,9 +68,12 @@ class MainActivity : Activity() {
                     ?.flatMap { it.split(",") }
                     ?.mapNotNull { raw ->
                         when (raw.trim().lowercase()) {
-                            ".zip", "zip" -> "application/zip"
-                            "application/zip" -> "application/zip"
+                            ".zip", "zip", "application/zip" -> "application/zip"
                             "application/x-zip-compressed" -> "application/x-zip-compressed"
+                            ".mp4", "video/mp4" -> "video/mp4"
+                            ".webm", "video/webm" -> "video/webm"
+                            ".pdf", "application/pdf" -> "application/pdf"
+                            ".txt", "text/plain" -> "text/plain"
                             "image/jpeg", "image/png", "image/webp", "image/*" -> raw.trim().lowercase()
                             else -> null
                         }
@@ -79,7 +82,7 @@ class MainActivity : Activity() {
                     .orEmpty()
 
                 val mimeTypes = requestedTypes.ifEmpty {
-                    listOf("image/*", "application/zip", "application/x-zip-compressed")
+                    listOf("image/*")
                 }
 
                 val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
@@ -93,7 +96,7 @@ class MainActivity : Activity() {
 
                 return try {
                     startActivityForResult(
-                        Intent.createChooser(intent, "Elegir imagen"),
+                        Intent.createChooser(intent, "Elegir archivo"),
                         fileChooserRequestCode
                     )
                     true

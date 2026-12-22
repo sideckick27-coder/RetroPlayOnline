@@ -3491,7 +3491,7 @@ async function uploadChatFile(input){
   const isDocument=documentTypes.includes(fileMime);
 
   if(!isVideo&&!isDocument)
-   throw new Error('Archivo rechazado. Nombre: '+(file.name||'(vacío)')+' | MIME: '+(file.type||'(vacío)')+' | Tamaño: '+file.size+' bytes.');
+   throw new Error('Elegí un video MP4/WebM o un documento PDF/TXT.');
 
   const maxSize=isVideo?20*1024*1024:10*1024*1024;
   if(file.size>maxSize)
