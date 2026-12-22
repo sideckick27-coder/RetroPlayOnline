@@ -438,7 +438,7 @@ async function handleApi(req, res) {
       const exp = url.searchParams.get("exp") || "";
       const signature = url.searchParams.get("sig") || "";
 
-      if (!/^[0-9]+\/[0-9a-f-]+\.(mp4|webm|pdf|txt)$/i.test(objectPath) ||
+      if (!/^[0-9]+\/[0-9a-f-]+\.(mp4|webm|pdf|txt|zip|apk)$/i.test(objectPath) ||
           !/^[0-9]+$/.test(uid) || !/^[0-9]+$/.test(mid) ||
           !/^[0-9]+$/.test(exp) || !/^[a-f0-9]{64}$/i.test(signature)) {
         return send(res, 400, { error: "Enlace inválido." });
