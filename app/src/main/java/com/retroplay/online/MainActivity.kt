@@ -110,6 +110,9 @@ class MainActivity : Activity() {
                             ".webm", "video/webm" -> "video/webm"
                             ".pdf", "application/pdf" -> "application/pdf"
                             ".txt", "text/plain" -> "text/plain"
+                            "audio/*", "audio/mp4", "audio/x-m4a", "audio/aac",
+                            "audio/mpeg", "audio/ogg", "audio/wav", "audio/x-wav",
+                            ".m4a", ".mp3", ".aac", ".ogg", ".wav" -> "audio/*"
                             "image/jpeg", "image/png", "image/webp", "image/*" -> raw.trim().lowercase()
                             else -> null
                         }
