@@ -156,7 +156,7 @@ function toggleChatAttachMenu(force){
 </script>
 <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadChatImage(this)">
 <input id="videoInput" type="file" accept="video/mp4,video/webm,.mp4,.webm" style="display:none" onchange="uploadChatFile(this)">
-<input id="documentInput" type="file" accept="application/pdf,text/plain,.pdf,.txt" style="display:none" onchange="uploadChatFile(this)">
+<input id="documentInput" type="file" accept="application/pdf,text/plain,application/zip,application/x-zip-compressed,application/vnd.android.package-archive,.pdf,.txt,.zip,.apk" style="display:none" onchange="uploadChatFile(this)">
 <div id="imageEditor">
  <div class="editor-card">
   <div style="display:flex;justify-content:space-between;align-items:center">
@@ -3482,20 +3482,20 @@ async function uploadChatFile(input){
 
  try{
   const videoTypes=['video/mp4','video/webm'];
-  const documentTypes=['application/pdf','text/plain'];
+  const documentTypes=['application/pdf','text/plain','application/zip','application/x-zip-compressed','application/vnd.android.package-archive'];
   const ext=(file.name.split('.').pop()||'').toLowerCase();
-  const mimeByExt={mp4:'video/mp4',webm:'video/webm',pdf:'application/pdf',txt:'text/plain'};
+  const mimeByExt={mp4:'video/mp4',webm:'video/webm',pdf:'application/pdf',txt:'text/plain',zip:'application/zip',apk:'application/vnd.android.package-archive'};
   const fileMime=videoTypes.includes(file.type)||documentTypes.includes(file.type)
     ? file.type : (mimeByExt[ext]||'');
   const isVideo=videoTypes.includes(fileMime);
   const isDocument=documentTypes.includes(fileMime);
 
   if(!isVideo&&!isDocument)
-   throw new Error('Elegí un video MP4/WebM o un documento PDF/TXT.');
+   throw new Error('Elegí MP4, WebM, PDF, TXT, ZIP o APK.');
 
-  const maxSize=isVideo?20*1024*1024:10*1024*1024;
+  const maxSize=isVideo?20*1024*1024:20*1024*1024;
   if(file.size>maxSize)
-   throw new Error(isVideo?'El video no puede superar los 20 MB.':'El documento no puede superar los 10 MB.');
+   throw new Error('El archivo no puede superar los 20 MB.');
 
   if(!authToken)throw new Error('Iniciá sesión para adjuntar archivos.');
   if(!chatSocket||chatSocket.readyState!==WebSocket.OPEN)

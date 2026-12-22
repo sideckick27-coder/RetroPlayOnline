@@ -69,6 +69,7 @@ class MainActivity : Activity() {
                     ?.mapNotNull { raw ->
                         when (raw.trim().lowercase()) {
                             ".zip", "zip", "application/zip" -> "application/zip"
+                            ".apk", "application/vnd.android.package-archive" -> "application/vnd.android.package-archive"
                             "application/x-zip-compressed" -> "application/x-zip-compressed"
                             ".mp4", "video/mp4" -> "video/mp4"
                             ".webm", "video/webm" -> "video/webm"

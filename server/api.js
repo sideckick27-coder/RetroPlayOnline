@@ -179,6 +179,22 @@ function detectChatFileType(buffer, requestedMime) {
     return { mime: "text/plain", ext: "txt", kind: "document" };
   }
 
+  if (["application/zip", "application/x-zip-compressed"].includes(requestedMime) &&
+      buffer.length >= 4 &&
+      buffer[0] === 0x50 && buffer[1] === 0x4b &&
+      [[0x03,0x04],[0x05,0x06],[0x07,0x08]].some(sig =>
+        buffer[2] === sig[0] && buffer[3] === sig[1])) {
+    return { mime: "application/zip", ext: "zip", kind: "document" };
+  }
+
+  if (requestedMime === "application/vnd.android.package-archive" &&
+      buffer.length >= 4 &&
+      buffer[0] === 0x50 && buffer[1] === 0x4b &&
+      [[0x03,0x04],[0x05,0x06],[0x07,0x08]].some(sig =>
+        buffer[2] === sig[0] && buffer[3] === sig[1])) {
+    return { mime: "application/vnd.android.package-archive", ext: "apk", kind: "document" };
+  }
+
   return null;
 }
 
@@ -719,11 +735,14 @@ async function handleApi(req, res) {
         "video/mp4": 20 * 1024 * 1024,
         "video/webm": 20 * 1024 * 1024,
         "application/pdf": 10 * 1024 * 1024,
-        "text/plain": 10 * 1024 * 1024
+        "text/plain": 10 * 1024 * 1024,
+        "application/zip": 20 * 1024 * 1024,
+        "application/x-zip-compressed": 20 * 1024 * 1024,
+        "application/vnd.android.package-archive": 20 * 1024 * 1024
       };
 
       if (!limits[requestedMime]) {
-        return send(res, 415, { error: "Formato no permitido. Usá MP4, WebM, PDF o TXT." });
+        return send(res, 415, { error: "Formato no permitido. Usá MP4, WebM, PDF, TXT, ZIP o APK." });
       }
 
       const fileBuffer = await readChatFileBody(req, limits[requestedMime]);
