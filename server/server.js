@@ -413,11 +413,11 @@ async function sendChat(ws, msg) {
       `INSERT INTO chat_messages
        (room_id, username, message, user_id, reply_to_id, media_path, media_mime, media_kind, media_name, media_expires_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-         CASE WHEN $8::text IN ('video', 'document') THEN NOW() + INTERVAL '24 hours' ELSE NULL END)
+         $10)
        RETURNING id, room_id, username, message, created_at,
                  user_id, deleted_at, reply_to_id, media_path, media_mime, media_kind, media_name, media_expires_at`,
       [roomId, ws.chatUsername, message, ws.authUser.id,
-       reply ? reply.id : null, mediaPath || null, mediaMime, mediaKind, mediaName]
+       reply ? reply.id : null, mediaPath || null, mediaMime, mediaKind, mediaName, ["video", "document"].includes(mediaKind) ? new Date(Date.now() + 24 * 60 * 60 * 1000) : null]
     );
 
     const savedMessage = result.rows[0];
