@@ -7,17 +7,21 @@ import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
 
 import android.app.Activity
+import android.app.DownloadManager
 import android.content.Intent
 import android.net.Uri
 import android.webkit.ValueCallback
 import android.os.Bundle
+import android.os.Environment
 import android.util.Base64
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
+import android.widget.Toast
 import android.webkit.WebViewClient
+import android.webkit.URLUtil
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -55,6 +59,37 @@ class MainActivity : Activity() {
         web.settings.allowFileAccess = true
         web.addJavascriptInterface(PageBridge(), "AmigoversoNative")
         web.webViewClient = WebViewClient()
+        web.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            try {
+                val downloadUri = Uri.parse(url)
+                if (downloadUri.scheme != "https" ||
+                    downloadUri.host != "retroplay-online-server.onrender.com") {
+                    Toast.makeText(this, "Enlace de descarga no permitido.", Toast.LENGTH_LONG).show()
+                    return@setDownloadListener
+                }
+
+                val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+                val request = DownloadManager.Request(downloadUri).apply {
+                    setTitle(fileName)
+                    setDescription("Descargando archivo de Amigoverso")
+                    setMimeType(mimeType)
+                    addRequestHeader("User-Agent", userAgent)
+                    setNotificationVisibility(
+                        DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+                    )
+                    setDestinationInExternalPublicDir(
+                        Environment.DIRECTORY_DOWNLOADS,
+                        fileName
+                    )
+                }
+
+                val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                manager.enqueue(request)
+                Toast.makeText(this, "Descarga iniciada: $fileName", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                Toast.makeText(this, "No se pudo iniciar la descarga.", Toast.LENGTH_LONG).show()
+            }
+        }
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
                 webView: WebView?,
