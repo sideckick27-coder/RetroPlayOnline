@@ -2,6 +2,7 @@ const auth = require("./auth");
 const game = require("./game");
 const db = require("./db");
 const fs = require("fs");
+const https = require("https");
 const pathModule = require("path");
 const yauzl = require("yauzl");
 
@@ -9,38 +10,73 @@ async function sendAmigoversoFileToTelegram(buffer, mime, filename, kind) {
   const config = getAmigoversoTelegramConfig();
   if (!config) throw new Error("El almacenamiento privado no está configurado.");
 
-  const form = new FormData();
-  form.append("chat_id", config.channelId);
-  form.append(kind === "video" && mime === "video/mp4" ? "video" : "document",
-    new Blob([buffer], { type: mime }), filename);
-
   const method = kind === "video" && mime === "video/mp4" ? "sendVideo" : "sendDocument";
-  let response;
-  try {
-    response = await fetch(
-      `https://api.telegram.org/bot${config.token}/${method}`,
-      { method: "POST", body: form, signal: AbortSignal.timeout(120000) }
-    );
-  } catch (err) {
-    console.error("Error de conexión con Telegram:", {
-      message: err.message,
-      cause: err.cause?.message || null,
-      code: err.cause?.code || null
-    });
-    throw err;
-  }
-  const result = await response.json();
+  const field = method === "sendVideo" ? "video" : "document";
+  const boundary = "----Amigoverso" + require("crypto").randomBytes(16).toString("hex");
+  const crlf = String.fromCharCode(13, 10);
+  const safeFilename = String(filename).replaceAll('"', "_").replace(/[\r\n]/g, "_");
 
-  if (!response.ok || !result.ok || !result.result?.message_id) {
-    console.error("Telegram rechazó la subida:", result.description || response.status);
+  const header1 = "--" + boundary + crlf +
+    'Content-Disposition: form-data; name="chat_id"' + crlf + crlf +
+    config.channelId + crlf;
+
+  const header2 = "--" + boundary + crlf +
+    'Content-Disposition: form-data; name="' + field + '"; filename="' + safeFilename + '"' + crlf +
+    "Content-Type: " + mime + crlf + crlf;
+
+  const footer = crlf + "--" + boundary + "--" + crlf;
+  const body = Buffer.concat([
+    Buffer.from(header1),
+    Buffer.from(header2),
+    buffer,
+    Buffer.from(footer)
+  ]);
+
+  const result = await new Promise((resolve, reject) => {
+    const request = https.request(
+      "https://api.telegram.org/bot" + config.token + "/" + method,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "multipart/form-data; boundary=" + boundary,
+          "Content-Length": body.length
+        }
+      },
+      response => {
+        const chunks = [];
+        response.on("data", chunk => chunks.push(chunk));
+        response.on("end", () => {
+          try {
+            resolve({
+              status: response.statusCode,
+              data: JSON.parse(Buffer.concat(chunks).toString("utf8"))
+            });
+          } catch {
+            reject(new Error("Telegram devolvió una respuesta no válida."));
+          }
+        });
+        response.on("error", reject);
+      }
+    );
+
+    request.setTimeout(120000, () => {
+      request.destroy(new Error("Tiempo de espera agotado al conectar con Telegram."));
+    });
+    request.on("error", reject);
+    request.end(body);
+  });
+
+  if (result.status < 200 || result.status >= 300 ||
+      !result.data.ok || !result.data.result?.message_id) {
+    console.error("Telegram rechazó la subida:", result.data.description || result.status);
     throw new Error("Telegram no pudo guardar el archivo.");
   }
 
-  const sent = result.result.video || result.result.document;
+  const sent = result.data.result.video || result.data.result.document;
   if (!sent?.file_id) throw new Error("Telegram no devolvió el identificador del archivo.");
 
   return {
-    messageId: result.result.message_id,
+    messageId: result.data.result.message_id,
     fileId: sent.file_id,
     fileUniqueId: sent.file_unique_id || null
   };
