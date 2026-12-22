@@ -154,7 +154,7 @@ function toggleChatAttachMenu(force){
 }
 </script>
 <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadChatImage(this)">
-<input id="audioInput" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,.mp3,.m4a,.aac,.ogg,.wav" style="display:none" onchange="uploadChatFile(this)">
+<input id="audioInput" type="file" accept="audio/*" style="display:none" onchange="uploadChatFile(this)">
 <div id="imageEditor">
  <div class="editor-card">
   <div style="display:flex;justify-content:space-between;align-items:center">
