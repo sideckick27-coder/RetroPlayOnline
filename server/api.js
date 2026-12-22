@@ -15,10 +15,20 @@ async function sendAmigoversoFileToTelegram(buffer, mime, filename, kind) {
     new Blob([buffer], { type: mime }), filename);
 
   const method = kind === "video" && mime === "video/mp4" ? "sendVideo" : "sendDocument";
-  const response = await fetch(
-    `https://api.telegram.org/bot${config.token}/${method}`,
-    { method: "POST", body: form }
-  );
+  let response;
+  try {
+    response = await fetch(
+      `https://api.telegram.org/bot${config.token}/${method}`,
+      { method: "POST", body: form, signal: AbortSignal.timeout(120000) }
+    );
+  } catch (err) {
+    console.error("Error de conexión con Telegram:", {
+      message: err.message,
+      cause: err.cause?.message || null,
+      code: err.cause?.code || null
+    });
+    throw err;
+  }
   const result = await response.json();
 
   if (!response.ok || !result.ok || !result.result?.message_id) {
