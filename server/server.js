@@ -344,7 +344,7 @@ async function sendChat(ws, msg) {
   let mediaName = null;
 
   if (mediaPath) {
-    const match = mediaPath.match(/^([0-9]+)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp|mp4|webm|pdf|txt)$/i);
+    const match = mediaPath.match(/^([0-9]+)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp|mp4|webm|pdf|txt|zip|apk)$/i);
     if (!match) {
       return fail("El archivo adjunto no es válido.");
     }
@@ -357,7 +357,9 @@ async function sendChat(ws, msg) {
       mp4: ["video", "video/mp4"],
       webm: ["video", "video/webm"],
       pdf: ["document", "application/pdf"],
-      txt: ["document", "text/plain"]
+      txt: ["document", "text/plain"],
+      zip: ["document", "application/zip"],
+      apk: ["document", "application/vnd.android.package-archive"]
     };
 
     if (msg.mediaKind === "sticker") {
