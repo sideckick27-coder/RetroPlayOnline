@@ -137,10 +137,23 @@ body.krampus-mode.no-snow .snow{display:none}
 <input id="stickerInput" type="file" accept="image/jpeg,image/png,image/webp" multiple style="display:none" onchange="uploadStickerImage(this)">
 <input id="stickerZipInput" type="file" accept=".zip,application/zip,application/x-zip-compressed" style="display:none" onchange="uploadStickerZip(this)"><div id="stickerCollection" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div></div><div id="replyPreview" style="display:none;padding:9px 12px;background:rgba(120,150,190,.15);border-left:3px solid #8b9ee8;border-radius:8px;margin:6px 10px"></div><div class="compose">
 <input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()">
-<button class="send" type="button" title="Adjuntar imagen" onclick="document.getElementById('imageInput').click()">📎</button>
+<div style="position:relative;display:inline-flex">
+<button class="send" type="button" title="Adjuntar archivos" onclick="toggleChatAttachMenu()">📎</button>
+<div id="chatAttachMenu" style="display:none;position:absolute;bottom:60px;left:0;z-index:1000;min-width:165px;padding:9px;background:#fffdf4;border:1px solid #d8e4d8;border-radius:14px;box-shadow:0 5px 20px #0002;gap:7px;flex-direction:column">
+<button type="button" class="secondary" onclick="document.getElementById('imageInput').click();toggleChatAttachMenu(false)">🖼️ Imagen</button>
+<button type="button" class="secondary" onclick="document.getElementById('videoInput').click();toggleChatAttachMenu(false)">🎬 Película</button>
+<button type="button" class="secondary" onclick="document.getElementById('documentInput').click();toggleChatAttachMenu(false)">📄 Documento</button>
+</div>
+</div>
 <button class="send" type="button" title="Mis stickers" onclick="openStickerPanel()">🎨</button>
-<button class="send" type="button" title="Adjuntar video" onclick="document.getElementById('videoInput').click()">🎬</button>
-<button class="send" type="button" title="Adjuntar documento" onclick="document.getElementById('documentInput').click()">📄</button>
+<script>
+function toggleChatAttachMenu(force){
+ const menu=document.getElementById('chatAttachMenu');
+ if(!menu)return;
+ const show=typeof force==='boolean'?force:menu.style.display!=='flex';
+ menu.style.display=show?'flex':'none';
+}
+</script>
 <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadChatImage(this)">
 <input id="videoInput" type="file" accept="video/mp4,video/webm" style="display:none" onchange="uploadChatFile(this)">
 <input id="documentInput" type="file" accept="application/pdf,text/plain" style="display:none" onchange="uploadChatFile(this)">

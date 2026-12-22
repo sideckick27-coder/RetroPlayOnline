@@ -263,7 +263,7 @@ async function selectHero(userId, hero, confirm = false) {
 }
 
 async function unlockLevel2(userId, code) {
-  const configuredCode = process.env.GAME_LEVEL2_CODE || "1472";
+  const configuredCode = process.env.GAME_LEVEL2_CODE || "1473";
 
   if (!configuredCode) {
     throw new Error("El código de acceso al Nivel 2 todavía no está configurado.");
