@@ -200,6 +200,122 @@ async function awardIceCombatXp(userId, scene, defeated, victoryId) {
   }
 }
 
+async function awardForestLevel2Xp(userId, scene, defeated, victoryId) {
+  if (typeof victoryId !== "string" || !/^[a-zA-Z0-9-]{16,80}$/.test(victoryId)) {
+    throw new Error("Identificador de victoria no válido.");
+  }
+  if (!Number.isInteger(scene) || scene < 0 || scene > 2 || defeated !== 4) {
+    throw new Error("Resultado del combate del Bosque no válido.");
+  }
+
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(`
+      INSERT INTO player_game_progress (user_id)
+      VALUES ($1) ON CONFLICT (user_id) DO NOTHING
+    `, [userId]);
+
+    const locked = await client.query(`
+      SELECT * FROM player_game_progress WHERE user_id = $1 FOR UPDATE
+    `, [userId]);
+    const progress = locked.rows[0];
+    if (Number(progress.unlocked_level) < 2 || progress.hero_confirmed !== true) {
+      throw new Error("Primero desbloqueá el Nivel 2 y confirmá tu personaje.");
+    }
+    const stats = progress.stats && typeof progress.stats === "object"
+      ? progress.stats : {};
+    const victories = Array.isArray(stats.forestLevel2VictoryIds)
+      ? stats.forestLevel2VictoryIds : [];
+    const completed = Array.isArray(stats.forestLevel2CompletedScenes)
+      ? stats.forestLevel2CompletedScenes : [];
+
+    let unlocked = 0;
+    while (completed.includes(unlocked) && unlocked < 2) unlocked++;
+
+    if (victories.includes(victoryId)) {
+      await client.query("COMMIT");
+      return { progress, reward: 0, duplicate: true, forestLevel2UnlockedScene: unlocked };
+    }
+    if (completed.includes(scene)) {
+      throw new Error("Este escenario del Bosque ya fue completado.");
+    }
+    if (scene !== unlocked) {
+      throw new Error("Primero tenés que completar el escenario anterior.");
+    }
+
+    const now = Date.now();
+    const last = Number(stats.forestLevel2LastCombatAt) || 0;
+    if (now - last < 15000) {
+      throw new Error("Esperá unos segundos antes de reclamar otra victoria.");
+    }
+
+    const reward = 55;
+    const updatedStats = {
+      ...stats,
+      forestLevel2LastCombatAt: now,
+      forestLevel2VictoryIds: [...victories.slice(-199), victoryId],
+      forestLevel2CompletedScenes: [...new Set([...completed, scene])]
+    };
+
+    const result = await client.query(`
+      UPDATE player_game_progress
+      SET xp = LEAST(1000000, xp + $2),
+          stats = $3::jsonb,
+          updated_at = NOW()
+      WHERE user_id = $1 RETURNING *
+    `, [userId, reward, JSON.stringify(updatedStats)]);
+
+    let nextUnlocked = 0;
+    while (updatedStats.forestLevel2CompletedScenes.includes(nextUnlocked) && nextUnlocked < 2) nextUnlocked++;
+
+    await client.query("COMMIT");
+    return {
+      progress: result.rows[0],
+      reward,
+      forestLevel2UnlockedScene: nextUnlocked
+    };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+
+async function awardForestLevel3Xp(userId, defeated, victoryId) {
+  if (typeof victoryId !== "string" || !/^[a-zA-Z0-9-]{16,80}$/.test(victoryId)) throw new Error("Identificador de victoria no válido.");
+  if (defeated !== 6) throw new Error("Resultado del Reino de Krampus no válido.");
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("INSERT INTO player_game_progress (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING", [userId]);
+    const locked = await client.query("SELECT * FROM player_game_progress WHERE user_id = $1 FOR UPDATE", [userId]);
+    const progress = locked.rows[0];
+    if (Number(progress.unlocked_level) < 2 || progress.hero_confirmed !== true) throw new Error("Primero desbloqueá el Nivel 2 y confirmá tu personaje.");
+    const stats = progress.stats && typeof progress.stats === "object" ? progress.stats : {};
+    const previous = Array.isArray(stats.forestLevel2CompletedScenes) ? stats.forestLevel2CompletedScenes : [];
+    if (![0,1,2].every(n => previous.includes(n))) throw new Error("Primero completá los tres escenarios del Nivel 2.");
+    const victories = Array.isArray(stats.forestLevel3VictoryIds) ? stats.forestLevel3VictoryIds : [];
+    if (victories.includes(victoryId)) {
+      await client.query("COMMIT");
+      return { progress, reward: 0, duplicate: true, forestLevel3Completed: true };
+    }
+    const now = Date.now();
+    if (now - (Number(stats.forestLevel3LastCombatAt) || 0) < 15000) throw new Error("Esperá unos segundos antes de reclamar otra victoria.");
+    const updatedStats = { ...stats, forestLevel3LastCombatAt: now, forestLevel3VictoryIds: [...victories.slice(-199), victoryId], forestLevel3Completed: true };
+    const result = await client.query("UPDATE player_game_progress SET xp = LEAST(1000000, xp + 75), unlocked_level = GREATEST(unlocked_level, 3), stats = $2::jsonb, updated_at = NOW() WHERE user_id = $1 RETURNING *", [userId, JSON.stringify(updatedStats)]);
+    await client.query("COMMIT");
+    return { progress: result.rows[0], reward: 75, forestLevel3Completed: true };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 async function unlockIceNextWithCode(userId, code) {
   const configuredCode = process.env.ICE_EVENT_CODE;
   if (!configuredCode) throw new Error("El código del evento del Reino de Hielo todavía no está configurado.");
@@ -250,14 +366,8 @@ async function selectHero(userId, hero, confirm = false) {
       SET selected_hero = EXCLUDED.selected_hero,
           hero_confirmed = player_game_progress.hero_confirmed OR EXCLUDED.hero_confirmed,
           updated_at = NOW()
-      WHERE NOT player_game_progress.hero_confirmed
-         OR player_game_progress.selected_hero = EXCLUDED.selected_hero
     RETURNING *
   `, [userId, hero, confirm === true]);
-
-  if (!result.rows[0]) {
-    throw new Error("Tu héroe ya fue confirmado y no se puede cambiar.");
-  }
 
   return result.rows[0];
 }
@@ -300,6 +410,8 @@ module.exports = {
   getProgress,
   saveIceProgress,
   awardIceCombatXp,
+  awardForestLevel2Xp,
+  awardForestLevel3Xp,
   unlockIceNextWithCode,
   selectHero,
   unlockLevel2

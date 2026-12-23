@@ -595,6 +595,21 @@ async function handleApi(req, res) {
       return send(res, 200, result);
     }
 
+    if (req.method === "POST" && path === "/api/game/forest-level2/combat-xp") {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      const body = await readBody(req);
+      const result = await game.awardForestLevel2Xp(user.id, body.scene, body.defeated, body.victoryId);
+      return send(res, 200, result);
+    }
+
+    if (req.method === "POST" && path === "/api/game/forest-level3/combat-xp") {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      const body = await readBody(req);
+      const result = await game.awardForestLevel3Xp(user.id, body.defeated, body.victoryId);
+      return send(res, 200, result);
+    }
     if (req.method === "POST" && path === "/api/game/ice/event-code") {
       const user = await auth.authenticate(getToken(req));
       if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
