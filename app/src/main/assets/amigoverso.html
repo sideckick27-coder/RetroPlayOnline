@@ -1480,7 +1480,8 @@ async function updateKrampusBattle(){
   if(health)health.textContent=hp.toLocaleString('es-AR')+' / '+max.toLocaleString('es-AR')+' puntos de vida';
   if(b.defeated){krampusMusicStop();if(window.speechSynthesis)speechSynthesis.cancel();}
   if(status)status.textContent=b.defeated?'¡Krampus fue derrotado por toda la comunidad!':!eventOpen?'🔒 Evento bloqueado hasta el 24 de diciembre a las 19:00.':'La vida se actualiza para todos los miembros.';
-  krampusRenderPowers();\n  document.querySelectorAll('.krampus-power').forEach(x=>x.disabled=!!b.defeated||!eventOpen||!krampusIntroDone);
+  krampusRenderPowers();
+  document.querySelectorAll('.krampus-power').forEach(x=>x.disabled=!!b.defeated||!eventOpen||!krampusIntroDone);
   if(button){
    button.disabled=!!b.defeated||!eventOpen||!krampusIntroDone;
    button.textContent=b.defeated?'🎅 ¡VICTORIA!':krampusIntroDone?'⚡ ¡ATACAR A KRAMPUS!':'▶ Primero mirá la introducción';
