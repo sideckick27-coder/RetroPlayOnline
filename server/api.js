@@ -418,6 +418,38 @@ async function ensureGlobalEventTables() {
   `);
 }
 
+async function ensureKrampusBattleTable() {
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS global_krampus_battle (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      max_hp INTEGER NOT NULL DEFAULT 100000,
+      hp INTEGER NOT NULL DEFAULT 100000,
+      defeated BOOLEAN NOT NULL DEFAULT FALSE,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await db.query(`
+    INSERT INTO global_krampus_battle (id, max_hp, hp)
+    VALUES (1, 100000, 100000)
+    ON CONFLICT (id) DO NOTHING
+  `);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS global_krampus_attackers (
+      user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      last_attack_at TIMESTAMPTZ NOT NULL DEFAULT TO_TIMESTAMP(0),
+      total_damage BIGINT NOT NULL DEFAULT 0
+    )
+  `);
+}
+
+async function getKrampusBattleSnapshot() {
+  const result = await db.query(`
+    SELECT max_hp, hp, defeated, updated_at
+    FROM global_krampus_battle WHERE id = 1
+  `);
+  return result.rows[0];
+}
+
 async function getGlobalEventSnapshot(userId) {
   const result = await db.query(`
     SELECT
@@ -1144,6 +1176,68 @@ if (req.method === "POST" && path === "/api/media/upload-file") {
       return send(res, 200, { message: "Sticker eliminado de tu colección." });
     }
 
+
+    if (path === "/api/event/krampus-battle" &&
+        (req.method === "GET" || req.method === "POST")) {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+
+      await ensureKrampusBattleTable();
+      const eventOpensAt = Date.parse("2026-12-24T22:00:00Z");
+      const eventOpen = user.role === "owner" || Date.now() >= eventOpensAt;
+
+      if (req.method === "GET") {
+        return send(res, 200, {
+          battle: await getKrampusBattleSnapshot(),
+          eventOpen,
+          eventOpensAt: "2026-12-24T19:00:00-03:00"
+        });
+      }
+      if (!eventOpen) {
+        return send(res, 403, {
+          error: "El evento se habilitará el 24 de diciembre a las 19:00 (hora de Argentina).",
+          eventOpen: false,
+          battle: await getKrampusBattleSnapshot()
+        });
+      }
+
+      const attack = await db.query(`
+        WITH allowed AS (
+          INSERT INTO global_krampus_attackers (user_id, last_attack_at, total_damage)
+          VALUES ($1, NOW(), 150)
+          ON CONFLICT (user_id) DO UPDATE SET
+            last_attack_at = NOW(),
+            total_damage = global_krampus_attackers.total_damage + 150
+          WHERE global_krampus_attackers.last_attack_at <= NOW() - INTERVAL '2 seconds'
+          RETURNING user_id
+        ), damaged AS (
+          UPDATE global_krampus_battle
+          SET hp = GREATEST(0, hp - 150),
+              defeated = (GREATEST(0, hp - 150) = 0),
+              updated_at = NOW()
+          WHERE id = 1 AND defeated = FALSE
+            AND EXISTS (SELECT 1 FROM allowed)
+          RETURNING hp, max_hp, defeated
+        )
+        SELECT
+          EXISTS (SELECT 1 FROM allowed) AS allowed,
+          (SELECT hp FROM damaged) AS hp,
+          (SELECT max_hp FROM damaged) AS max_hp,
+          (SELECT defeated FROM damaged) AS defeated
+      `, [user.id]);
+
+      const result = attack.rows[0];
+      const battle = await getKrampusBattleSnapshot();
+
+      if (!result.allowed) {
+        return send(res, 429, { error: "Esperá un momento antes de volver a atacar.", battle });
+      }
+
+      return send(res, 200, {
+        damage: result.hp === null ? 0 : 150,
+        battle
+      });
+    }
 
     if (path === "/api/event/global" &&
         (req.method === "GET" || req.method === "POST")) {
