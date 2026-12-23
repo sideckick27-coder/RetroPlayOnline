@@ -34,6 +34,11 @@ async function initAuth() {
   await db.query(`
     ALTER TABLE users
     ADD COLUMN IF NOT EXISTS admin_permissions JSONB NOT NULL DEFAULT '{}'::jsonb;
+      ALTER TABLE users
+      ADD COLUMN IF NOT EXISTS display_name VARCHAR(40),
+      ADD COLUMN IF NOT EXISTS bio VARCHAR(250),
+      ADD COLUMN IF NOT EXISTS avatar_path TEXT,
+      ADD COLUMN IF NOT EXISTS profile_background VARCHAR(30) NOT NULL DEFAULT 'village';
 
     UPDATE users
     SET role = 'admin'
@@ -93,7 +98,7 @@ async function login(username, password) {
   const normalized = normalizeUsername(username);
 
   const result = await db.query(
-    `SELECT id, username, password_hash, role, status, admin_permissions
+    `SELECT id, username, password_hash, role, status, admin_permissions, display_name, bio, avatar_path, profile_background
      FROM users WHERE username_normalized = $1`,
     [normalized]
   );
@@ -127,7 +132,11 @@ async function login(username, password) {
       id: user.id,
       username: user.username,
       role: user.role,
-      permissions: user.admin_permissions || {}
+      permissions: user.admin_permissions || {},
+      display_name: user.display_name,
+      bio: user.bio,
+      avatar_path: user.avatar_path,
+      profile_background: user.profile_background
     }
   };
 }
@@ -136,7 +145,7 @@ async function authenticate(token) {
   if (!token || typeof token !== "string") return null;
 
   const result = await db.query(
-    `SELECT u.id, u.username, u.role, u.status, u.admin_permissions
+    `SELECT u.id, u.username, u.role, u.status, u.admin_permissions, u.display_name, u.bio, u.avatar_path, u.profile_background
      FROM user_sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = $1

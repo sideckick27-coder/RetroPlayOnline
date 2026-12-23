@@ -104,6 +104,32 @@ function send(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
+async function createProfileAvatarUrl(objectPath) {
+  if (!objectPath) return null;
+  const baseUrl = process.env.SUPABASE_URL;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!baseUrl || !secret) return null;
+
+  const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
+  const storageUrl = `${baseUrl.replace(/\/$/, "")}/storage/v1/object/sign/Amigoverso-media/${encodedPath}`;
+  const response = await fetch(storageUrl, {
+    method: "POST",
+    headers: {
+      apikey: secret,
+      Authorization: `Bearer ${secret}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ expiresIn: 3600 })
+  });
+  if (!response.ok) {
+    console.error("No se pudo generar URL de foto de perfil:", response.status);
+    return null;
+  }
+  const signed = await response.json();
+  const url = signed.signedURL || signed.signedUrl;
+  return url ? (url.startsWith("http") ? url : `${baseUrl.replace(/\/$/, "")}/storage/v1${url}`) : null;
+}
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let body = "";
@@ -140,6 +166,20 @@ async function readImageBody(req) {
   return Buffer.concat(chunks);
 }
 
+
+async function readProfileImageBody(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 2 * 1024 * 1024) {
+      throw new Error("La foto de perfil supera el límite de 2 MB.");
+    }
+    chunks.push(chunk);
+  }
+  if (!size) throw new Error("No se recibió ninguna foto.");
+  return Buffer.concat(chunks);
+}
 
 async function readChatFileBody(req, maxSize) {
   const chunks = [];
@@ -714,7 +754,59 @@ async function handleApi(req, res) {
       });
     }
 
-    if (req.method === "POST" && path === "/api/media/upload-file") {
+    if (req.method === "POST" && path === "/api/profile/avatar") {
+  const user = await auth.authenticate(getToken(req));
+  if (!user) {
+    return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+  }
+
+  const image = await readProfileImageBody(req);
+  const detected = detectImageType(image);
+  if (!detected) {
+    return send(res, 415, { error: "Formato no válido. Usá JPG, PNG o WebP." });
+  }
+
+  const baseUrl = process.env.SUPABASE_URL;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!baseUrl || !secret) {
+    return send(res, 503, { error: "El almacenamiento no está configurado." });
+  }
+
+  const crypto = require("crypto");
+  const objectPath = `${user.id}/${crypto.randomUUID()}.${detected.ext}`;
+  const storageUrl = `${baseUrl.replace(/\/$/, "")}/storage/v1/object/Amigoverso-media/${objectPath.split("/").map(encodeURIComponent).join("/")}`;
+  const response = await fetch(storageUrl, {
+    method: "POST",
+    headers: {
+      apikey: secret,
+      Authorization: `Bearer ${secret}`,
+      "Content-Type": detected.mime,
+      "x-upsert": "false"
+    },
+    body: image
+  });
+
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error("Error subiendo foto de perfil:", response.status, detail.slice(0, 300));
+    return send(res, 502, { error: "No se pudo guardar la foto de perfil." });
+  }
+
+  const saved = await db.query(
+    `UPDATE users SET avatar_path = $2 WHERE id = $1
+     RETURNING id, username, display_name, bio, avatar_path, profile_background`,
+    [user.id, objectPath]
+  );
+
+  return send(res, 201, {
+    message: "Foto de perfil actualizada.",
+    user: saved.rows[0],
+    path: objectPath,
+    mime: detected.mime
+  });
+}
+
+if (req.method === "POST" && path === "/api/media/upload-file") {
       const user = await auth.authenticate(getToken(req));
       if (!user) {
         return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
@@ -867,7 +959,45 @@ async function handleApi(req, res) {
   if (req.method === "GET" && path === "/api/me") {
       const user = await auth.authenticate(getToken(req));
       if (!user) return send(res, 401, { error: "Sesión inválida." });
-      return send(res, 200, { user });
+      const avatarUrl = await createProfileAvatarUrl(user.avatar_path);
+      return send(res, 200, {
+        user: { ...user, avatar_url: avatarUrl }
+      });
+    }
+
+    if (req.method === "POST" && path === "/api/profile") {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Sesión inválida." });
+
+      const body = await readBody(req);
+      const displayName = String(body.display_name || "").trim();
+      const bio = String(body.bio || "").trim();
+      const background = String(body.profile_background || "village");
+      const avatarPath = body.avatar_path == null ? null : String(body.avatar_path);
+
+      if (displayName.length > 40 || bio.length > 250) {
+        return send(res, 400, { error: "El nombre admite 40 caracteres y la descripción 250." });
+      }
+      if (!["village", "sky", "ice"].includes(background)) {
+        return send(res, 400, { error: "El fondo seleccionado no es válido." });
+      }
+      if (avatarPath !== null &&
+          (!avatarPath.startsWith(`${user.id}/`) ||
+           !/^\d+\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(avatarPath))) {
+        return send(res, 400, { error: "La foto de perfil no es válida." });
+      }
+
+      const result = await db.query(
+        `UPDATE users
+         SET display_name = $2,
+             bio = $3,
+             profile_background = $4,
+             avatar_path = COALESCE($5, avatar_path)
+         WHERE id = $1
+         RETURNING id, username, display_name, bio, avatar_path, profile_background`,
+        [user.id, displayName || null, bio, background, avatarPath]
+      );
+      return send(res, 200, { message: "Perfil actualizado.", user: result.rows[0] });
     }
 
     if (path === "/api/stickers" && ["GET", "POST"].includes(req.method)) {

@@ -329,7 +329,29 @@ function toggleChatAttachMenu(force){
 </section>
 <section class="page" id="perfil">
 <div class="hero"><div class="eyebrow">Tu espacio</div><h1>Tu perfil en Amigoverso 👤</h1><p>Personalizá tu presencia y elegí cómo querés vivir la experiencia.</p></div>
-<div class="panel"><div style="display:flex;align-items:center;gap:12px"><div class="avatar" style="width:60px;height:60px;font-size:30px">🙂</div><div><b>Mi perfil</b><div class="hint">Cuenta de demostración · Registro pendiente</div></div></div><p class="hint">Tu correo será privado y nunca se mostrará a otros miembros.</p><button class="secondary" onclick="alert('La edición de perfil se habilitará al implementar las cuentas.')">Editar perfil</button></div>
+
+<div class="panel">
+<h3>👤 Mi perfil</h3>
+<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
+<img id="profileAvatarPreview" src="" alt="Foto de perfil" style="width:76px;height:76px;border-radius:50%;object-fit:cover;background:#e8eee9;border:2px solid #d8c99c">
+<div><b id="profileUsername">Mi cuenta</b><div class="hint">Tu identidad en Amigoverso</div></div>
+</div>
+<label class="hint" for="profileAvatarFile">📷 Foto de perfil (máximo 2 MB)</label>
+<input class="field" id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp">
+<label class="hint" for="profileDisplayName">Nombre visible</label>
+<input class="field" id="profileDisplayName" maxlength="40" placeholder="Cómo querés que te vean">
+<label class="hint" for="profileBio">Descripción personal</label>
+<textarea class="field" id="profileBio" rows="3" maxlength="250" placeholder="Contales algo sobre vos..."></textarea>
+<label class="hint" for="profileBackground">Fondo de mi perfil</label>
+<select class="field" id="profileBackground">
+<option value="village">🎄 Pueblo navideño</option>
+<option value="sky">🌌 Cielo mágico</option>
+<option value="ice">❄️ Burbujas de hielo</option>
+</select>
+<button class="goldbtn" type="button" onclick="saveProfile()">💾 Guardar perfil</button>
+<p class="hint" id="profileStatus">Tus datos se guardan en tu cuenta.</p>
+</div>
+
 <div class="panel"><h3>🎨 Apariencia navideña</h3><div class="setting"><span>❄️ Nieve animada</span><input type="checkbox" id="snowToggle" checked onchange="toggleSnow()"></div><div class="setting"><span>✨ Reducir animaciones</span><input type="checkbox" id="motionToggle" onchange="toggleMotion()"></div><label class="hint">Fondo de las salas</label><select class="field" id="wallpaper" onchange="changeWallpaper()"><option value="village">Pueblo navideño</option><option value="sky">Cielo mágico</option><option value="ice">Burbujas de hielo</option></select><div class="hint">Los ajustes visuales se aplican en esta demostración.</div></div>
 <div class="panel"><h3>🔒 Privacidad y seguridad</h3><div class="setting"><span>Mostrar estado en línea</span><input type="checkbox" checked></div><div class="setting"><span>Mostrar última conexión</span><input type="checkbox"></div><div class="setting"><span>Confirmaciones de lectura</span><input type="checkbox" checked></div><div class="setting"><span>Mensajes privados</span><input type="checkbox" checked></div><p class="hint">La privacidad real requiere cuentas y controles del servidor.</p></div>
 <div class="panel"><h3>🛟 Ayuda y soporte</h3><textarea class="field" rows="3" placeholder="Contanos qué problema encontraste..."></textarea><button class="secondary" onclick="alert('El envío de reportes se conectará al servidor.')">Enviar reporte</button></div>
@@ -418,6 +440,87 @@ const posts=[
 ];
 
 
+
+function loadProfileData(user) {
+  const username = document.getElementById('profileUsername');
+  const display = document.getElementById('profileDisplayName');
+  const bio = document.getElementById('profileBio');
+  const background = document.getElementById('profileBackground');
+  const avatar = document.getElementById('profileAvatarPreview');
+  if (username) username.textContent = user.username || 'Mi cuenta';
+  if (display) display.value = user.display_name || '';
+  if (bio) bio.value = user.bio || '';
+  if (background) background.value = user.profile_background || 'village';
+  if (avatar) {
+    if (user.avatar_url) {
+      avatar.src = user.avatar_url;
+      avatar.style.display = 'block';
+    } else {
+      avatar.removeAttribute('src');
+      avatar.style.display = 'none';
+    }
+  }
+}
+
+async function uploadProfileAvatar() {
+  const input = document.getElementById('profileAvatarFile');
+  const file = input && input.files && input.files[0];
+  if (!file) return null;
+  if (file.size > 2 * 1024 * 1024) throw new Error('La foto supera los 2 MB.');
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
+    throw new Error('Usá una foto JPG, PNG o WebP.');
+  }
+  const response = await fetch(API_SERVER + '/api/profile/avatar', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + authToken },
+    body: file
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'No se pudo subir la foto.');
+  return data.user;
+}
+
+async function saveProfile() {
+  const status = document.getElementById('profileStatus');
+  if (!authToken) {
+    if (status) status.textContent = 'Iniciá sesión para guardar tu perfil.';
+    return;
+  }
+  try {
+    if (status) status.textContent = 'Guardando perfil...';
+    const avatarUser = await uploadProfileAvatar();
+    const response = await fetch(API_SERVER + '/api/profile', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + authToken,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        display_name: document.getElementById('profileDisplayName').value,
+        bio: document.getElementById('profileBio').value,
+        profile_background: document.getElementById('profileBackground').value,
+        avatar_path: avatarUser ? avatarUser.avatar_path : null
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'No se pudo guardar el perfil.');
+    const me = await fetch(API_SERVER + '/api/me', {
+      headers: { Authorization: 'Bearer ' + authToken }
+    });
+    if (me.ok) {
+      const account = await me.json();
+      loadProfileData(account.user);
+    } else {
+      loadProfileData(data.user);
+    }
+    if (status) status.textContent = '¡Perfil guardado correctamente!';
+    const file = document.getElementById('profileAvatarFile');
+    if (file) file.value = '';
+  } catch (error) {
+    if (status) status.textContent = error.message || 'Error al guardar el perfil.';
+  }
+}
+
 async function checkAccountSession(){
  if(!authToken){
   document.getElementById('authGate').style.display='flex';
@@ -448,6 +551,7 @@ async function checkAccountSession(){
   const data=await r.json();
   chatUsername=data.user.username;
   chatUserId=data.user.id;
+  loadProfileData(data.user);
   chatRole=data.user.role||'member';
   chatPermissions=data.user.permissions||{};
   await forestLoadPreferences();
