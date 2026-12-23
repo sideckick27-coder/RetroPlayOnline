@@ -66,6 +66,10 @@ body.no-snow .snow{display:none}
 #salas .room{box-shadow:0 4px 15px #102d2030}
 #salas .room-body{background:rgba(255,255,255,.94)}
 
+#salas,#chats{position:relative;isolation:isolate}
+body.krampus-red-snow #salas::after,body.krampus-red-snow #chats::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background-image:radial-gradient(circle,rgba(255,225,225,.95) 0 1.5px,transparent 2px),radial-gradient(circle,rgba(210,24,35,.9) 0 2px,transparent 2.8px),radial-gradient(circle,rgba(255,245,245,.8) 0 1px,transparent 1.8px);background-size:83px 97px,137px 151px,53px 71px;background-position:0 0,35px 20px,18px 42px;animation:krampusRedSnow 8s linear infinite}
+@keyframes krampusRedSnow{to{background-position:0 260px,35px 340px,18px 210px}}
+
 @media(min-width:600px){main{padding-left:18px;padding-right:18px}.room-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.post-art{min-height:220px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
 
@@ -114,29 +118,31 @@ body.krampus-mode.no-snow .snow{display:none}
 
 
 /* BATALLA MUNDIAL CONTRA KRAMPUS */
-.krampus-battle{display:flex;flex-direction:column;gap:14px;padding-bottom:20px}
-.krampus-battle-heading{padding:18px;border-radius:18px;color:#fff;background:linear-gradient(130deg,#102d25,#173e31 55%,#70252b);box-shadow:0 8px 24px #102d2030}
-.krampus-battle-heading h1{font-size:24px;color:#ffe3ae;margin:8px 0}
-.krampus-battle-heading p{font-size:13px;color:#f6e9d4}
+.krampus-battle{display:flex;flex-direction:column;gap:10px;padding:0 0 18px}
+.krampus-battle-heading{padding:12px;border-radius:16px;color:#fff;background:linear-gradient(130deg,#102d25,#173e31 55%,#70252b);box-shadow:0 8px 24px #102d2030}
+.krampus-battle-heading h1{font-size:21px;color:#ffe3ae;margin:6px 0}
+.krampus-battle-heading p{font-size:12px;color:#f6e9d4}
 .krampus-video-box,.krampus-victory{padding:12px;border-radius:16px;background:#14251f;color:white;border:1px solid #b58b49}
 .krampus-video-box video,.krampus-victory video{display:block;width:100%;max-height:260px;aspect-ratio:16/9;background:#080b0a;border-radius:11px;object-fit:contain}
-.krampus-boss-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch}
-.krampus-boss-visual{min-height:260px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;color:#ffe4bd;background:radial-gradient(ellipse at 50% 40%,#9d342d 0,#4a2028 38%,#111b19 78%);border:1px solid #a75b42;box-shadow:inset 0 0 35px #0009}
-.krampus-boss-image{width:100%;height:230px;object-fit:contain;filter:drop-shadow(0 8px 8px #000)}
-.krampus-boss-visual b{font-size:19px;letter-spacing:2px}
+.krampus-boss-stage{display:flex;flex-direction:column;gap:8px}
+.krampus-boss-visual{position:relative;min-height:0;height:clamp(230px,42vh,390px);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;overflow:hidden;color:#ffe4bd;background:radial-gradient(ellipse at 50% 40%,#9d342d 0,#4a2028 48%,#111b19 90%);border:1px solid #a75b42;box-shadow:inset 0 0 35px #0009}
+.krampus-boss-image{width:100%;height:calc(100% - 34px);object-fit:contain;filter:drop-shadow(0 8px 8px #000)}
+.krampus-boss-visual b{font-size:17px;letter-spacing:2px}
 .krampus-boss-visual span{font-size:10px;text-align:center}
-.krampus-boss-stats{min-width:0;padding:12px;border-radius:16px;background:linear-gradient(160deg,#fffdf6,#f1e6d4);border:1px solid #d5bd91;display:flex;flex-direction:column;justify-content:center;gap:9px}
-.krampus-boss-stats h2{font-size:15px;color:#542b27}
-.krampus-boss-bar{height:17px;border-radius:20px;background:#d7d1c8;overflow:hidden;border:1px solid #b9a994}
+.krampus-boss-stats{min-width:0;padding:10px;border-radius:14px;background:linear-gradient(160deg,#fffdf6,#f1e6d4);border:1px solid #d5bd91;display:flex;flex-direction:column;gap:8px}
+.krampus-boss-stats h2{font-size:14px;color:#542b27}
+.krampus-boss-bar{height:15px;border-radius:20px;background:#d7d1c8;overflow:hidden;border:1px solid #b9a994}
 .krampus-boss-bar span{display:block;width:100%;height:100%;background:linear-gradient(90deg,#8e1727,#dc3931,#f2a34b);transition:width .35s}
 .krampus-boss-stats p{font-size:11px;color:#59463c;overflow-wrap:anywhere}
-#krampusAttackButton{width:100%;font-size:13px;font-weight:900;background:linear-gradient(110deg,#a51f2b,#e28a35);color:white;border:1px solid #f4c77c;box-shadow:0 4px 12px #76252b40}
-#krampusAttackButton:disabled{opacity:.55}
+.krampus-powers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.krampus-power{min-width:0;padding:12px 5px;border:1px solid #d5bd91;border-radius:11px;color:white;font-weight:900;font-size:11px;box-shadow:0 3px 8px #0003;touch-action:manipulation}
+.krampus-power:disabled{opacity:.45;filter:grayscale(.6)}
+.krampus-power.power-fire{background:linear-gradient(145deg,#9d2028,#f07832)}
+.krampus-power.power-ice{background:linear-gradient(145deg,#12628b,#55c9e9)}
+.krampus-power.power-light{background:linear-gradient(145deg,#7653a8,#e0b93d)}
 .krampus-victory{text-align:center;background:linear-gradient(140deg,#153b2b,#765126);padding:16px}
 .krampus-victory h2{color:#ffe6a9;font-size:20px}
 .krampus-victory p{color:#fff0d5;font-size:12px}
-@media(max-width:360px){.krampus-boss-stage{grid-template-columns:1fr}.krampus-boss-visual{min-height:210px}.krampus-boss-image{height:190px}}
-
 .krampus-boss-image.krampus-hit{animation:krampusImpact .48s ease;filter:brightness(1.8) drop-shadow(0 0 18px #ff342b)}
 @keyframes krampusImpact{0%,100%{transform:translateX(0) scale(1)}20%{transform:translateX(-13px) scale(1.04)}40%{transform:translateX(12px) scale(.97)}60%{transform:translateX(-8px) scale(1.03)}80%{transform:translateX(6px)}}
 .krampus-arena{position:relative;isolation:isolate;perspective:900px}
@@ -148,13 +154,15 @@ body.krampus-mode.no-snow .snow{display:none}
 .krampus-projectile.power-ice{background:#57dfff;box-shadow:0 0 17px #69eaff}
 .krampus-projectile.power-light{background:#fff36b;box-shadow:0 0 18px #fff}
 @keyframes krampusShot{0%{left:-12%;top:48%;opacity:0;transform:scale(.5)}12%{opacity:1}85%{opacity:1}100%{left:78%;top:43%;opacity:0;transform:scale(2.2)}}
-.krampus-powers{display:grid;grid-template-columns:1fr;gap:6px}
-.krampus-power{padding:11px 7px;border:1px solid #d5bd91;border-radius:10px;color:white;font-weight:900;font-size:12px}
-.krampus-power:disabled{opacity:.45}
-.power-fire{background:linear-gradient(110deg,#9d2028,#f07832)}
-.power-ice{background:linear-gradient(110deg,#12628b,#55c9e9)}
-.power-light{background:linear-gradient(110deg,#7653a8,#e0b93d)}
-/* EDITOR DE IMAGENES */
+@media(max-width:360px){.krampus-boss-visual{height:230px}.krampus-power{font-size:10px;padding:10px 2px}}
+
+#krampusIntroOpen{width:100%;padding:15px;border:1px solid #f4c77c;border-radius:13px;background:linear-gradient(110deg,#84202b,#d68a35);color:#fff;font-weight:900;font-size:15px}
+#krampusIntroBox{position:fixed;inset:0;z-index:2000;width:100vw;height:100vh;height:100dvh;padding:48px 10px 14px;background:#050807;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:0;border-radius:0}
+#krampusIntroBox[hidden]{display:none}
+#krampusIntroBox video{width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain;background:#000}
+#krampusIntroBox .krampus-intro-close{position:absolute;right:14px;top:max(12px,env(safe-area-inset-top));z-index:3;width:42px;height:42px;border-radius:50%;background:#8d2029;color:#fff;border:2px solid #f4c77c;font-size:22px;font-weight:900}
+#krampusIntroBox .hint{color:#fff;margin:0}
+\n/* EDITOR DE IMAGENES */
 #imageEditor{display:none;position:fixed;inset:0;z-index:1000;background:#10251eeb;padding:14px;overflow:auto}
 #imageEditor .editor-card{max-width:560px;margin:20px auto;background:#fff;border-radius:18px;padding:14px}
 #imageEditor .editor-preview{width:100%;max-height:55vh;object-fit:contain;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0/20px 20px;border-radius:12px;touch-action:none}
@@ -500,11 +508,13 @@ function toggleChatAttachMenu(force){
    <h1>🎄 TODOS CONTRA KRAMPUS</h1>
    <p>¡Toda la comunidad unida para salvar la Navidad!</p>
   </div>
-  <div class="krampus-video-box" id="krampusIntroBox">
+  <button type="button" class="primary" id="krampusIntroOpen" onclick="openKrampusIntro()">🎬 Ver introducción de Krampus</button>
+  <div class="krampus-video-box" id="krampusIntroBox" hidden>
+   <button type="button" class="krampus-intro-close" aria-label="Cerrar video" onclick="closeKrampusIntro()">✕</button>
    <video id="krampusIntroVideo" controls playsinline preload="metadata">
     <source src="krampus_intro.mp4" type="video/mp4">
    </video>
-   <p class="hint">Video introductorio: colocá aquí tu video de Santa y Krampus.</p>
+   <p class="hint">Introducción de la batalla mundial</p>
   </div>
   <div class="krampus-boss-stage">
    <div class="krampus-boss-visual krampus-arena">
@@ -513,18 +523,18 @@ function toggleChatAttachMenu(force){
     <b>KRAMPUS</b>
     <span>El enemigo de la Navidad</span>
    </div>
-   <div class="krampus-boss-stats">
-    <div class="section-title"><h2>❤️ Vida de Krampus</h2><span class="tag">Mundial</span></div>
-    <div class="krampus-boss-bar"><span id="krampusBattleBar"></span></div>
-    <p id="krampusBattleHealth">Conectando con la batalla...</p>
-    <p id="krampusBattleStatus" class="hint">Cada ataque de un miembro reduce la vida compartida.</p>
-    <div class="krampus-powers">
-     <button class="krampus-power power-fire" id="krampusAttackButton" disabled onclick="attackKrampus('fuego')">🔥 Poder de fuego</button>
-     <button class="krampus-power power-ice" disabled onclick="attackKrampus('hielo')">❄️ Poder de hielo</button>
-     <button class="krampus-power power-light" disabled onclick="attackKrampus('rayo')">⚡ Poder eléctrico</button>
-    </div>
-    <p id="krampusAttackStatus" class="hint">Iniciá sesión para participar en la batalla.</p>
+  </div>
+  <div class="krampus-boss-stats">
+   <div class="section-title"><h2>❤️ Vida de Krampus</h2><span class="tag">Mundial</span></div>
+   <div class="krampus-boss-bar"><span id="krampusBattleBar"></span></div>
+   <p id="krampusBattleHealth">Conectando con la batalla...</p>
+   <p id="krampusBattleStatus" class="hint">Cada ataque de un miembro reduce la vida compartida.</p>
+   <div class="krampus-powers">
+    <button class="krampus-power primary power-fire" id="krampusAttackButton" disabled onclick="attackKrampus('fuego')">🔥 Fuego</button>
+    <button class="krampus-power primary power-ice" disabled onclick="attackKrampus('hielo')">❄️ Hielo</button>
+    <button class="krampus-power primary power-light" disabled onclick="attackKrampus('rayo')">⚡ Rayo</button>
    </div>
+   <p id="krampusAttackStatus" class="hint">Iniciá sesión para participar en la batalla.</p>
   </div>
   <div class="krampus-victory" id="krampusVictoryBox" hidden>
    <h2>🎅 ¡KRAMPUS HA SIDO DERROTADO!</h2>
@@ -1407,6 +1417,38 @@ async function removeAdmin(id){
  }catch(e){alert(e.message);}
 }
 
+let krampusMusicTimer=null,krampusMusicStep=0;
+function krampusMusicStart(){
+ if(krampusMusicTimer)return;
+ const a=forestAudio();if(!a)return;
+ const notes=[55,73.42,82.41,65.41,55,98,73.42,61.74];
+ krampusMusicTimer=setInterval(()=>{
+  const ctx=forestAudio();if(!ctx)return;
+  const t=ctx.currentTime,f=notes[krampusMusicStep++%notes.length];
+  [f,f*1.5].forEach((hz,i)=>{
+   const o=ctx.createOscillator(),g=ctx.createGain();
+   o.type=i?'triangle':'sawtooth';
+   o.frequency.setValueAtTime(hz,t);
+   g.gain.setValueAtTime(.001,t);
+   g.gain.linearRampToValueAtTime(i?.012:.025,t+.18);
+   g.gain.exponentialRampToValueAtTime(.001,t+1.15);
+   o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+1.2);
+  });
+ },1250);
+}
+function krampusMusicStop(){
+ if(krampusMusicTimer){clearInterval(krampusMusicTimer);krampusMusicTimer=null;}
+}
+function krampusSpeak(){
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance('¡Ja, ja, ja! La Navidad será mía. ¡A ver si toda esa comunidad puede detenerme!');
+ u.lang='es-AR';u.rate=.78;u.pitch=.45;u.volume=1;
+ const voices=speechSynthesis.getVoices();
+ const voice=voices.find(v=>/^es-AR/i.test(v.lang))||voices.find(v=>/^es/i.test(v.lang));
+ if(voice)u.voice=voice;
+ speechSynthesis.speak(u);
+}
 let krampusIntroDone=false;
 async function updateKrampusBattle(){
  const bar=document.getElementById('krampusBattleBar');
@@ -1415,6 +1457,7 @@ async function updateKrampusBattle(){
  const button=document.getElementById('krampusAttackButton');
  const victory=document.getElementById('krampusVictoryBox');
  if(!authToken){
+  document.body.classList.remove('krampus-red-snow');
   if(health)health.textContent='Iniciá sesión para consultar la batalla.';
   if(status)status.textContent='Necesitás una cuenta aprobada para participar.';
   if(button)button.disabled=true;
@@ -1428,10 +1471,12 @@ async function updateKrampusBattle(){
   if(!r.ok)throw new Error(data.error||'No se pudo consultar la batalla.');
   const eventOpen=data.eventOpen===true;
   const b=data.battle||{};
+  document.body.classList.toggle('krampus-red-snow',eventOpen&&!b.defeated);
   const hp=Math.max(0,Number(b.hp)||0);
   const max=Math.max(1,Number(b.max_hp)||100000);
   if(bar)bar.style.width=Math.min(100,hp/max*100)+'%';
   if(health)health.textContent=hp.toLocaleString('es-AR')+' / '+max.toLocaleString('es-AR')+' puntos de vida';
+  if(b.defeated){krampusMusicStop();if(window.speechSynthesis)speechSynthesis.cancel();}
   if(status)status.textContent=b.defeated?'¡Krampus fue derrotado por toda la comunidad!':!eventOpen?'🔒 Evento bloqueado hasta el 24 de diciembre a las 19:00.':'La vida se actualiza para todos los miembros.';
   document.querySelectorAll('.krampus-power').forEach(x=>x.disabled=!!b.defeated||!eventOpen||!krampusIntroDone);
   if(button){
@@ -1495,6 +1540,28 @@ async function attackKrampus(power='fuego'){
   await updateKrampusBattle();
  }
 }
+function openKrampusIntro(){
+ const box=document.getElementById('krampusIntroBox');
+ const video=document.getElementById('krampusIntroVideo');
+ if(!box||!video)return;
+ box.hidden=false;
+ const full=box.requestFullscreen?box.requestFullscreen():null;
+ if(full&&full.catch)full.catch(()=>{});
+ const play=video.play();
+ if(play&&play.catch)play.catch(()=>{});
+}
+function closeKrampusIntro(){
+ const box=document.getElementById('krampusIntroBox');
+ const video=document.getElementById('krampusIntroVideo');
+ if(video)video.pause();
+ if(document.fullscreenElement&&document.exitFullscreen){
+  const exit=document.exitFullscreen();if(exit&&exit.catch)exit.catch(()=>{});
+ }
+ if(box)box.hidden=true;
+ krampusIntroDone=true;
+ krampusMusicStart();krampusSpeak();
+ updateKrampusBattle();
+}
 function startKrampusBattlePolling(){
  const intro=document.getElementById('krampusIntroVideo');
  const introBox=document.getElementById('krampusIntroBox');
@@ -1502,11 +1569,7 @@ function startKrampusBattlePolling(){
  document.querySelectorAll('.krampus-power').forEach(x=>x.disabled=true);
  if(intro&&!intro.dataset.battleHook){
   intro.dataset.battleHook='1';
-  intro.addEventListener('ended',()=>{
-   krampusIntroDone=true;
-   if(introBox)introBox.hidden=true;
-   updateKrampusBattle();
-  });
+  intro.addEventListener('ended',closeKrampusIntro);
  }
  updateKrampusBattle();
  if(window.krampusBattleTimer)clearInterval(window.krampusBattleTimer);
@@ -3810,7 +3873,7 @@ function selectAdventureLevel(level){
  }
 }
 
-function showPage(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='evento-global'){startKrampusBattlePolling();}if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){forestLevel2LoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
+function showPage(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='salas'||id==='chats'){updateKrampusBattle();}if(id==='evento-global'){startKrampusBattlePolling();}if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){forestLevel2LoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
 
 function applyChristmasRoomBackground(id,target){
   const files={
