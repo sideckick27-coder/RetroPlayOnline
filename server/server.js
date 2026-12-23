@@ -211,6 +211,272 @@ async function broadcastChatRoom(roomId, data) {
   }
 }
 
+
+const automaticChatPrompts = {
+  general: [
+    "¿Qué momento divertido de esta comunidad te gustaría que se repitiera?",
+    "Si pudieras organizar un evento para todos, ¿qué actividad elegirías?",
+    "¿Qué personaje de ficción sería el mejor compañero para una aventura?",
+    "Contá una situación cotidiana que siempre te haga reír."
+  ],
+  pokemon: [
+    "¿Qué Pokémon elegirías como compañero para recorrer una región desconocida?",
+    "Si pudieras evolucionar a cualquier Pokémon de una forma nueva, ¿cuál sería?",
+    "¿Qué equipo de seis Pokémon llevarías a un torneo y por qué?",
+    "¿Qué recuerdo de los primeros juegos o episodios de Pokémon nunca olvidaste?"
+  ],
+  anime_dragon_ball: [
+    "¿Qué entrenamiento de Dragon Ball elegirías para mejorar tus habilidades?",
+    "¿Qué personaje de Dragon Ball merece una nueva oportunidad para demostrar su fuerza?",
+    "¿Qué habría pasado si Goku hubiera tomado otra decisión durante una batalla importante?",
+    "¿Qué transformación de Dragon Ball te sorprendió más?"
+  ],
+  anime_naruto: [
+    "¿Qué aldea de Naruto elegirías para vivir?",
+    "¿Qué personaje de Naruto tuvo la evolución más interesante?",
+    "¿Qué habría pasado si Naruto y Sasuke hubieran intercambiado sus caminos?",
+    "¿Qué técnica ninja te gustaría poder aprender?"
+  ],
+  anime_one_piece: [
+    "¿Qué fruta del diablo elegirías y cómo la usarías?",
+    "¿A qué tripulación de One Piece te unirías?",
+    "¿Qué isla de One Piece te gustaría visitar?",
+    "¿Qué personaje merece tener más protagonismo?"
+  ],
+  anime_demon_slayer: [
+    "¿Qué respiración de Demon Slayer elegirías dominar?",
+    "¿Qué personaje te dejó una impresión más fuerte?",
+    "¿Qué habría pasado si dos personajes hubieran intercambiado sus maestros?",
+    "¿Qué combate te gustaría volver a ver?"
+  ],
+  anime_jujutsu_kaisen: [
+    "¿Qué técnica maldita de Jujutsu Kaisen elegirías?",
+    "¿Qué personaje te gustaría ver en una misión en equipo?",
+    "¿Qué enfrentamiento habría sido diferente con otra estrategia?",
+    "¿Qué dominio te parece más interesante?"
+  ],
+  anime_sailor_moon: [
+    "¿Qué guardiana de Sailor Moon elegirías como compañera?",
+    "¿Qué poder de las Sailor te gustaría tener?",
+    "¿Qué transformación recordás con más cariño?",
+    "¿Qué personaje merecía más momentos de protagonismo?"
+  ],
+  anime_caballeros_zodiaco: [
+    "¿Qué armadura de los Caballeros del Zodiaco elegirías?",
+    "¿Qué caballero dorado te parece más memorable?",
+    "¿Qué batalla de la serie volverías a mirar?",
+    "¿Qué signo tendría la historia más interesante como protagonista?"
+  ],
+  anime: [
+    "¿Qué anime recomendarías a alguien que recién empieza a mirar anime?",
+    "¿Qué escena de anime te hizo reír, llorar o sorprenderte?",
+    "¿Qué personaje de distintos animes formarían un equipo increíble?",
+    "¿Qué anime merece una continuación?"
+  ],
+  peliculas: [
+    "¿Qué película volverías a mirar como si fuera la primera vez?",
+    "¿Qué final de película cambiarías y cómo lo harías?",
+    "¿Qué dos personajes de películas distintas protagonizarían una gran aventura?",
+    "¿Qué escena cinematográfica nunca olvidaste?"
+  ],
+  peliculas_accion: [
+    "¿Qué protagonista de acción elegirías para una misión imposible?",
+    "¿Qué persecución de una película te pareció inolvidable?",
+    "¿Qué héroe de acción formaría el mejor equipo con otro personaje?"
+  ],
+  peliculas_terror: [
+    "¿Qué película de terror te dio más miedo?",
+    "Si fueras protagonista de una película de terror, ¿qué regla jamás romperías?",
+    "¿Qué monstruo del cine sería el más difícil de enfrentar?"
+  ],
+  peliculas_comedia: [
+    "¿Qué comedia podés mirar muchas veces sin aburrirte?",
+    "¿Qué personaje de comedia causaría más problemas en una reunión?",
+    "¿Qué escena de una película te hizo reír sin parar?"
+  ],
+  peliculas_romance: [
+    "¿Qué pareja de película tuvo la historia más linda?",
+    "¿Qué final romántico cambiarías?",
+    "¿Qué película romántica recomendarías para una noche tranquila?"
+  ],
+  peliculas_ciencia_ficcion: [
+    "¿Viajarías al futuro o al pasado si pudieras elegir?",
+    "¿Qué película de ciencia ficción imaginó mejor el futuro?",
+    "¿Aceptarías vivir en una colonia espacial?"
+  ],
+  peliculas_animacion: [
+    "¿Qué película animada te acompañó durante tu infancia?",
+    "¿Qué personaje animado sería un gran amigo?",
+    "¿Qué película animada merece una segunda parte?"
+  ],
+  peliculas_fantasia: [
+    "¿En qué mundo de fantasía te gustaría vivir?",
+    "¿Qué criatura fantástica elegirías como compañera?",
+    "¿Qué objeto mágico sería más útil en la vida cotidiana?"
+  ],
+  series: [
+    "¿Qué serie te enganchó desde el primer capítulo?",
+    "¿Qué personaje de una serie merecía otro destino?",
+    "¿Qué episodio volverías a ver hoy mismo?",
+    "¿Qué serie recomendarías sin revelar ningún spoiler?",
+    "¿Qué serie te atrapó desde su primera temporada?",
+    "¿Qué personaje de una serie merecía un destino diferente?",
+    "¿Qué teoría sobre una serie te gustaría que se confirmara?",
+    "¿Qué episodio volverías a mirar?"
+  ],
+  novelas: [
+    "¿Qué giro inesperado de una novela te sorprendió más?",
+    "¿Qué personaje de novela merecía un final diferente?",
+    "¿Qué novela volverías a mirar desde el primer capítulo?",
+    "¿Qué secreto cambiaría toda la historia si se descubriera antes?",
+    "¿Qué protagonista de novela tuvo la historia más emocionante?",
+    "¿Qué giro de una novela te dejó sin palabras?",
+    "¿Qué villano de novela terminó siendo inolvidable?",
+    "¿Qué novela merece una nueva versión?"
+  ],
+  doramas: [
+    "¿Qué dorama recomendarías para empezar a conocer el género?",
+    "¿Qué escena romántica de un dorama recordás especialmente?",
+    "¿Qué pareja de dorama tuvo la mejor química?",
+    "¿Qué final de dorama cambiarías?",
+    "¿Qué dorama te hizo reír o emocionarte más?",
+    "¿Qué pareja de dorama tuvo la mejor historia?",
+    "¿Qué actor o actriz de doramas recomendarías?",
+    "¿Qué dorama merece una segunda temporada?"
+  ],
+  caricaturas: [
+    "¿Qué caricatura de tu infancia volverías a ver?",
+    "¿Qué personajes de caricaturas formarían el equipo más divertido?",
+    "¿Qué capítulo clásico nunca te cansás de recordar?",
+    "¿Qué personaje animado sería el peor compañero de habitación?"
+  ],
+  videojuegos: [
+    "¿Qué videojuego podrías jugar durante horas sin aburrirte?",
+    "¿Qué jefe de videojuego te costó más superar?",
+    "¿Qué mundo de videojuego te gustaría explorar en persona?",
+    "¿Qué juego antiguo merece una nueva versión?"
+  ],
+  musica: [
+    "¿Qué canción te trae un recuerdo especial?",
+    "¿Qué artista te gustaría ver en un concierto?",
+    "¿Qué canción nunca falta en tu lista de reproducción?",
+    "¿Qué música escuchabas mucho hace algunos años?"
+  ],
+  mundo: [
+    "¿Qué misterio del mundo te gustaría que algún día se resolviera?",
+    "¿Qué lugar del planeta te gustaría conocer?",
+    "Si pudieras explorar el espacio, ¿qué destino elegirías?",
+    "¿Qué descubrimiento científico te parece más fascinante?"
+  ],
+  ayuda: [
+    "¿Qué función de Amigoverso te gustaría que mejoremos?",
+    "¿Qué sugerencia ayudaría a que la comunidad sea más cómoda para todos?",
+    "¿Qué consejo le darías a alguien que recién llega a esta sala?",
+    "¿Qué tema te gustaría encontrar en las próximas actividades de la comunidad?"
+  ]
+};
+
+function automaticPromptForRoom(roomId, cycle) {
+  let prompts = automaticChatPrompts[roomId];
+
+  if (!prompts) {
+    const category = roomId.split("_")[0];
+    prompts = automaticChatPrompts[category] || automaticChatPrompts.general;
+  }
+
+  const hash = [...roomId].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  return prompts[(cycle + hash) % prompts.length];
+}
+
+async function publishAutomaticChatMessages() {
+  let client;
+  let lockAcquired = false;
+
+  try {
+    client = await db.connect();
+
+    const lock = await client.query(
+      "SELECT pg_try_advisory_lock(hashtext($1)) AS locked",
+      ["amigoverso-automatic-chat-messages"]
+    );
+
+    if (!lock.rows[0]?.locked) return;
+    lockAcquired = true;
+
+    const cycle = Math.floor(Date.now() / (6 * 60 * 60 * 1000));
+    let published = 0;
+
+    for (const roomId of chatRooms) {
+      const recent = await client.query(
+        `SELECT id
+         FROM chat_messages
+         WHERE room_id = $1
+           AND username = 'Amigoverso'
+           AND user_id IS NULL
+           AND message LIKE '❄️ MENSAJE OFICIAL DE AMIGOVERSO%'
+           AND created_at > NOW() - INTERVAL '6 hours'
+         ORDER BY created_at DESC
+         LIMIT 1`,
+        [roomId]
+      );
+
+      if (recent.rows.length) continue;
+
+      const messageText =
+        "❄️ MENSAJE OFICIAL DE AMIGOVERSO\n" +
+        automaticPromptForRoom(roomId, cycle);
+
+      const result = await client.query(
+        `INSERT INTO chat_messages (
+          room_id, username, message, user_id, reply_to_id,
+          media_path, media_mime, media_kind, media_name, media_expires_at
+        )
+         VALUES ($1, 'Amigoverso', $2, NULL, NULL, NULL, NULL, NULL, NULL, NULL)
+         RETURNING id, room_id, username, message, created_at,
+                   user_id, deleted_at, reply_to_id, media_path,
+                   media_mime, media_kind, media_name, media_expires_at`,
+        [roomId, messageText]
+      );
+
+      const savedMessage = {
+        ...result.rows[0],
+        media_url: null,
+        reply_username: null,
+        reply_message: null,
+        reactions: [],
+        my_reaction: null
+      };
+
+      await broadcastChatRoom(roomId, {
+        type: "chat-message",
+        message: savedMessage
+      });
+
+      published++;
+    }
+
+    if (published) {
+      console.log(`Mensajes oficiales de Amigoverso publicados: ${published}`);
+    }
+  } catch (err) {
+    console.error("Error publicando mensajes automáticos:", err.message);
+  } finally {
+    if (client) {
+      if (lockAcquired) {
+        try {
+          await client.query(
+            "SELECT pg_advisory_unlock(hashtext($1))",
+            ["amigoverso-automatic-chat-messages"]
+          );
+        } catch (err) {
+          console.error("Error liberando bloqueo de mensajes:", err.message);
+        }
+      }
+      client.release();
+    }
+  }
+}
+
 async function joinChat(ws, msg) {
   const user = await refreshChatSession(ws);
   if (!user) return;
@@ -956,6 +1222,9 @@ async function startServer() {
   await db.query("SELECT 1");
   console.log("PostgreSQL conectado correctamente");
     await checkSupabase();
+  setInterval(publishAutomaticChatMessages, 60 * 1000);
+  publishAutomaticChatMessages();
+
 
   let telegramCleanupRunning = false;
 
