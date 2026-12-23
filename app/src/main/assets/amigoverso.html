@@ -135,6 +135,134 @@ body.krampus-mode.no-snow .snow{display:none}
 #perfil.profile-bg-ice{background:radial-gradient(circle at 15% 20%,#fff 0 2px,transparent 4px),radial-gradient(circle at 80% 35%,#fff 0 3px,transparent 5px),linear-gradient(145deg,#b8e7ee,#e9f8f8 48%,#b5d8ee);border-radius:22px;padding:12px}
 #perfil.profile-bg-sky .panel,#perfil.profile-bg-ice .panel,#perfil.profile-bg-village .panel{background:#ffffffed}
 
+
+/* CHAT A PANTALLA COMPLETA - ESTILO NAVIDAD */
+#chatView{
+  position:fixed;
+  inset:0;
+  z-index:40;
+  width:100%;
+  height:100vh;
+  height:100dvh;
+  min-height:0;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background-color:#e8f0e8;
+  background-image:
+    radial-gradient(circle at 18px 20px,rgba(24,83,61,.12) 1.3px,transparent 1.8px),
+    radial-gradient(circle at 54px 52px,rgba(168,60,60,.10) 2px,transparent 2.6px),
+    radial-gradient(circle at 38px 12px,rgba(233,200,121,.24) 1.5px,transparent 2px),
+    repeating-linear-gradient(45deg,transparent 0 34px,rgba(24,83,61,.025) 35px 36px,transparent 37px 68px);
+  background-size:72px 72px,84px 84px,96px 96px,100% 100%;
+  flex-direction:column;
+  overflow:hidden;
+}
+#chatView[style*="display: block"]{display:flex!important}
+#chatView .chat-head{
+  flex:none;
+  min-height:64px;
+  margin:0;
+  padding:9px 10px;
+  background:linear-gradient(110deg,#103b2d,#18533d);
+  color:#fff;
+  box-shadow:0 3px 12px #102d2030;
+}
+#chatView .chat-head b{color:#ffe5a3;font-size:15px}
+#chatView .chat-head .hint{color:#e1eee4}
+#chatView .chat-head .avatar{width:42px;height:42px}
+#chatView .chat-head .back{
+  color:#fff;
+  background:#ffffff20;
+  padding:9px 10px;
+  white-space:nowrap;
+}
+#chatView .chat-head .secondary{
+  background:#ffffff20;
+  color:#fff;
+  padding:9px 10px;
+  white-space:nowrap;
+}
+#chatView .messages{
+  flex:1 1 0;
+  min-height:0;
+  max-height:none;
+  width:100%;
+  margin:0;
+  padding:14px 12px 18px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  border:0;
+  border-radius:0;
+  background-color:rgba(235,243,235,.78);
+  background-image:
+    radial-gradient(circle at 18px 20px,rgba(24,83,61,.12) 1.3px,transparent 1.8px),
+    radial-gradient(circle at 54px 52px,rgba(168,60,60,.10) 2px,transparent 2.6px),
+    radial-gradient(circle at 38px 12px,rgba(180,140,60,.18) 1.5px,transparent 2px);
+  background-size:72px 72px,84px 84px,96px 96px;
+  background-blend-mode:normal;
+}
+#chatView .bubble{
+  max-width:86%;
+  padding:11px 13px;
+  margin:9px 0;
+  border-radius:16px 16px 16px 5px;
+  background:rgba(255,255,255,.96);
+  border:1px solid #dce8dc;
+  box-shadow:0 2px 5px #183d2818;
+  font-size:15px;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+#chatView .bubble.mine{
+  background:rgba(218,240,218,.97);
+  border-radius:16px 16px 5px 16px;
+}
+#chatView .bubble small{font-size:10px}
+#chatView #stickerPanel{
+  flex:none;
+  max-height:28vh;
+  overflow-y:auto;
+  margin:0;
+  background:rgba(255,255,255,.96)!important;
+}
+#chatView #replyPreview{flex:none;margin:5px 9px}
+#chatView .compose{
+  flex:none;
+  margin:0;
+  padding:9px 10px calc(9px + env(safe-area-inset-bottom));
+  background:#fff;
+  border-top:1px solid #dce7dc;
+  box-shadow:0 -3px 12px #102d2010;
+  align-items:center;
+}
+#chatView .compose input{
+  min-width:0;
+  min-height:44px;
+  font-size:16px;
+  background:#f4f7f2;
+  border:1px solid #dce6dc;
+}
+#chatView .compose .send{
+  width:44px;
+  height:44px;
+  flex:none;
+}
+body.krampus-mode #chatView{
+  background-color:#21191d;
+  background-image:
+    radial-gradient(circle at 18px 20px,rgba(255,180,160,.12) 1.3px,transparent 1.8px),
+    radial-gradient(circle at 54px 52px,rgba(200,60,60,.13) 2px,transparent 2.6px);
+}
+body.krampus-mode #chatView .messages{
+  background-color:#292126;
+  background-image:
+    radial-gradient(circle at 18px 20px,rgba(255,180,160,.12) 1.3px,transparent 1.8px),
+    radial-gradient(circle at 54px 52px,rgba(200,60,60,.13) 2px,transparent 2.6px);
+}
+@media(min-width:600px){
+  #chatView .chat-head,#chatView .compose{padding-left:max(16px,calc((100vw - 760px)/2));padding-right:max(16px,calc((100vw - 760px)/2))}
+  #chatView .messages{padding-left:max(16px,calc((100vw - 760px)/2));padding-right:max(16px,calc((100vw - 760px)/2))}
+}
+
 </style>
 </head>
 <body>
@@ -716,7 +844,7 @@ function ensureChatConnection(){
    if(activeRoom)chatSocket.send(JSON.stringify({type:'chat-join',roomId:activeRoom}));
   }
   if(data.type==='chat-history'&&data.roomId===activeRoom){
-   document.getElementById('messages').style.backgroundImage="linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.30)),url('fondos_navidad/chat_arbol.jpg')";document.getElementById('messages').innerHTML='';
+   document.getElementById('messages').innerHTML='';
    data.messages.forEach(renderChatMessage);
   }
   if(data.type==='chat-message'&&data.message&&data.message.room_id===activeRoom){
@@ -3218,7 +3346,7 @@ function openRoom(id,direct=false){
  document.getElementById('chatView').style.display='block';
  document.getElementById('chatTitle').textContent=r.name;
  document.getElementById('chatIcon').textContent=r.icon;
- document.getElementById('messages').style.backgroundImage="linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.30)),url('fondos_navidad/chat_arbol.jpg')";document.getElementById('messages').innerHTML='';
+ document.getElementById('messages').innerHTML='';
  chatStatus('Conectando al servidor...');
  showPage('chats');
  ensureChatConnection();
