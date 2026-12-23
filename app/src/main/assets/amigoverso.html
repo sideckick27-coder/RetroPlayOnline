@@ -32,6 +32,40 @@ main{max-width:760px;margin:auto;padding:10px 12px 24px}.page{display:none}.page
 .snow{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}.flake{position:absolute;top:-15px;color:#fff;text-shadow:0 1px 3px #64776d99;animation:fall linear infinite}@keyframes fall{to{transform:translateY(110vh) rotate(220deg)}}
 body.reduced *,body.reduced *:before,body.reduced *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 body.no-snow .snow{display:none}
+
+/* Fondos navideños de menú, salas y conversaciones */
+#chats,#salas{
+  min-height:65vh;
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  background-attachment:scroll;
+  border-radius:18px;
+  padding:10px;
+}
+#chats .hero,#salas .hero{
+  background:linear-gradient(125deg,#103b2ddd,#246344cc,#8b6332bb);
+  backdrop-filter:blur(3px);
+}
+#chats .panel,#salas .room{
+  background:rgba(255,255,255,.91);
+  backdrop-filter:blur(5px);
+}
+#chats .notice{
+  background:rgba(255,250,240,.93);
+}
+#chats .messages{
+  background-color:rgba(255,255,255,.82);
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  background-blend-mode:normal;
+}
+#chats .bubble{background:rgba(255,255,255,.94)}
+#chats .bubble.mine{background:rgba(223,240,223,.96)}
+#salas .room{box-shadow:0 4px 15px #102d2030}
+#salas .room-body{background:rgba(255,255,255,.94)}
+
 @media(min-width:600px){main{padding-left:18px;padding-right:18px}.room-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.post-art{min-height:220px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
 
@@ -424,12 +458,13 @@ const rooms=[
 {id:'doramas',name:'Doramas',icon:'🌸',desc:'Estrenos, actores y parejas favoritas.'},
 {id:'anime',name:'Anime',icon:'🍥',desc:'Personajes, transformaciones y estrenos.'},
 {id:'caricaturas',name:'Caricaturas',icon:'🧸',desc:'Recuerdos y dibujos inolvidables.'},
-{id:'pokemon',name:'Pokémon',icon:'⚡',desc:'Entrenadores, evoluciones y teorías.'},
+
 {id:'videojuegos',name:'Videojuegos',icon:'🎮',desc:'Lanzamientos, secretos y nostalgia.'},
 {id:'musica',name:'Música',icon:'🎵',desc:'Canciones, artistas y descubrimientos.'},
 {id:'mundo',name:'Mundo y curiosidades',icon:'🌍',desc:'Datos curiosos y cosas sorprendentes.'},
 {id:'ayuda',name:'Ayuda y soporte',icon:'🛟',desc:'Consultas y asistencia de la comunidad.'}
 ];
+const roomSubrooms = {"anime":[["anime_dragon_ball","🐉","Dragon Ball"],["pokemon","⚡","Pokémon"],["anime_naruto","🍥","Naruto"],["anime_one_piece","🏴‍☠️","One Piece"],["anime_demon_slayer","⚔️","Demon Slayer"],["anime_jujutsu_kaisen","🔮","Jujutsu Kaisen"],["anime_sailor_moon","🌙","Sailor Moon"],["anime_caballeros_zodiaco","♈","Caballeros del Zodiaco"]],"peliculas":[["peliculas_accion","💥","Acción y aventuras"],["peliculas_terror","👻","Terror"],["peliculas_comedia","😂","Comedia"],["peliculas_romance","❤️","Romance"],["peliculas_ciencia_ficcion","🚀","Ciencia ficción"],["peliculas_animacion","🎨","Animación"],["peliculas_fantasia","🧙","Fantasía"]],"series":[["series_ciencia_ficcion","🛸","Ciencia ficción"],["series_policiales","🚔","Policiales"],["series_misterio","🔎","Misterio"],["series_drama","🎭","Drama"],["series_comedia","😂","Comedia"],["series_fantasia","🧚","Fantasía"]],"novelas":[["novelas_turcas","🇹🇷","Turcas"],["novelas_mexicanas","🇲🇽","Mexicanas"],["novelas_argentinas","🇦🇷","Argentinas"],["novelas_colombianas","🇨🇴","Colombianas"],["novelas_brasilenas","🇧🇷","Brasileñas"],["novelas_clasicas","📺","Clásicas"]],"doramas":[["doramas_romance","💕","Romance"],["doramas_escolares","🎒","Escolares"],["doramas_historicos","🏯","Históricos"],["doramas_fantasia","✨","Fantasía"],["doramas_accion","🥋","Acción"],["doramas_coreanos","🇰🇷","Coreanos"],["doramas_japoneses","🇯🇵","Japoneses"],["doramas_chinos","🇨🇳","Chinos"]],"caricaturas":[["caricaturas_el_chavo","🏘️","El Chavo"],["caricaturas_simpson","🍩","Los Simpson"],["caricaturas_bob_esponja","🧽","Bob Esponja"],["caricaturas_tom_jerry","🐱","Tom y Jerry"],["caricaturas_disney","🏰","Disney"],["caricaturas_cartoon_network","📺","Cartoon Network"],["caricaturas_clasicos","🧸","Clásicos infantiles"]],"videojuegos":[["videojuegos_playstation","🎮","PlayStation"],["videojuegos_xbox","🟩","Xbox"],["videojuegos_nintendo","🍄","Nintendo"],["videojuegos_pc","💻","PC"],["videojuegos_retro","🕹️","Juegos retro"],["videojuegos_moviles","📱","Juegos móviles"],["videojuegos_emuladores","👾","Emuladores"]],"musica":[["musica_pop","🎤","Pop"],["musica_rock","🎸","Rock"],["musica_cumbia","💃","Cumbia"],["musica_regueton","🎧","Reguetón"],["musica_electronica","🎛️","Electrónica"],["musica_romanticas","💗","Románticas"],["musica_80_90","📻","Música de los 80 y 90"]],"mundo":[["mundo_misterios","🕵️","Misterios"],["mundo_animales","🦁","Animales"],["mundo_espacio","🌌","Espacio"],["mundo_historia","🏛️","Historia"],["mundo_tecnologia","🤖","Tecnología"],["mundo_leyendas","🐉","Leyendas"]],"general":[["general_presentaciones","👋","Presentaciones"],["general_amistades","🤝","Amistades"],["general_conversaciones","💬","Conversaciones"],["general_conocer_personas","❤️","Conocer personas"],["general_eventos","🎉","Eventos y concursos"]],"ayuda":[["ayuda_problemas_tecnicos","🛠️","Problemas técnicos"],["ayuda_consultas","❓","Consultas"],["ayuda_sugerencias","💡","Sugerencias"]]};
 const posts=[
 {room:'Películas',title:'Historias para una noche de cine',desc:'¿Qué película volverías a ver durante las fiestas? Compartí tu recomendación y contá qué la hace especial.',emoji:'🎬',art:'red',label:'RECOMENDACIONES'},
 {room:'Doramas',title:'Parejas que nos hicieron suspirar',desc:'Hay historias que se quedan con nosotros mucho después del último capítulo. ¿Cuál es tu pareja favorita?',emoji:'🌸',art:'purple',label:'DORAMAS'},
@@ -681,7 +716,7 @@ function ensureChatConnection(){
    if(activeRoom)chatSocket.send(JSON.stringify({type:'chat-join',roomId:activeRoom}));
   }
   if(data.type==='chat-history'&&data.roomId===activeRoom){
-   document.getElementById('messages').innerHTML='';
+   document.getElementById('messages').style.backgroundImage="linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.30)),url('fondos_navidad/chat_arbol.jpg')";document.getElementById('messages').innerHTML='';
    data.messages.forEach(renderChatMessage);
   }
   if(data.type==='chat-message'&&data.message&&data.message.room_id===activeRoom){
@@ -3108,31 +3143,82 @@ function selectAdventureLevel(level){
 }
 
 function showPage(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){iceLoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
-function renderRooms(){
+
+function applyChristmasRoomBackground(id,target){
+  const files={
+    menu:'menu_pueblo.jpg',
+    general:'menu_pueblo.jpg',
+    ayuda:'menu_pueblo.jpg',
+    mundo:'mundo_pesebre.jpg',
+    anime:'anime_munecos_nieve.jpg',
+    peliculas:'peliculas_santa.jpg',
+    series:'series_aurora.jpg',
+    musica:'musica_campanas.jpg',
+    novelas:'novelas_estrella_belen.jpg',
+    doramas:'doramas_dulces.jpg',
+    videojuegos:'videojuegos_burbujas_hielo.jpg',
+    caricaturas:'caricaturas_arboles.jpg'
+  };
+  const page=document.getElementById(target);
+  if(page){
+    const file=files[id]||files.menu;
+    page.style.backgroundImage="linear-gradient(180deg,rgba(12,38,29,.20),rgba(12,38,29,.34)),url('fondos_navidad/"+file+"')";
+  }
+}
+
+function renderRooms(){applyChristmasRoomBackground('menu','salas');
  const visibleRooms=[...rooms];
  const canSeeAdminRoom=chatRole==='owner'||(chatRole==='admin'&&chatPermissions.access_admin_room===true);
- if(canSeeAdminRoom){
-  visibleRooms.push({id:'admin',name:'Sala de Administración',icon:'🔐',desc:'Espacio privado del equipo administrativo.'});
- }
+ if(canSeeAdminRoom)visibleRooms.push({id:'admin',name:'Sala de Administración',icon:'🔐',desc:'Espacio privado del equipo administrativo.'});
  document.getElementById('roomGrid').innerHTML=visibleRooms.map(r=>`<button class="room" onclick="openRoom('${r.id}')"><div class="room-cover">${r.icon}</div><div class="room-body"><b>${r.name}</b><small>${r.desc}</small></div></button>`).join('');
 }
-function renderChats(){
+function renderChats(){applyChristmasRoomBackground('menu','chats');
  const visibleRooms=[...rooms];
  const canSeeAdminRoom=chatRole==='owner'||(chatRole==='admin'&&chatPermissions.access_admin_room===true);
  if(canSeeAdminRoom)visibleRooms.push({id:'admin',name:'Sala de Administración',icon:'🔐',desc:'Espacio privado del equipo administrativo.'});
  document.getElementById('chatList').innerHTML=visibleRooms.map(r=>`<div class="chat-row" data-search="${(r.name+' '+r.desc).toLowerCase()}" onclick="openRoom('${r.id}')"><div class="avatar">${r.icon}</div><div class="chat-info"><div class="chat-name">${r.name}</div><div class="preview">${r.desc}</div></div><span class="time">Sala</span></div>`).join('');
 }
-function filterChatList(q){document.querySelectorAll('.chat-row').forEach(x=>x.style.display=x.dataset.search.includes(q.toLowerCase())?'flex':'none')}
-function openRoom(id){
+function renderRoomSubrooms(id,target){
+ const parent=rooms.find(r=>r.id===id);
+ const children=roomSubrooms[id];
+ if(!parent||!children)return;
+ const isRooms=target==='salas';applyChristmasRoomBackground(id,target);
+ const container=document.getElementById(isRooms?'roomGrid':'chatList');
+ const back=isRooms
+  ?`<button class="secondary" style="grid-column:1/-1;width:100%" onclick="renderRooms()">← Volver a las salas</button>`
+  :`<div class="chat-row" onclick="renderChats()"><div class="avatar">←</div><div class="chat-info"><div class="chat-name">Volver a las salas</div></div></div>`;
+ const general=isRooms
+  ?`<button class="room" onclick="openRoom('${id}',true)"><div class="room-cover">${parent.icon}</div><div class="room-body"><b>💬 Chat general</b><small>Conversación general de ${parent.name}</small></div></button>`
+  :`<div class="chat-row" onclick="openRoom('${id}',true)"><div class="avatar">${parent.icon}</div><div class="chat-info"><div class="chat-name">Chat general</div><div class="preview">${parent.name}</div></div></div>`;
+ const items=children.map(c=>isRooms
+  ?`<button class="room" onclick="openRoom('${c[0]}',true)"><div class="room-cover">${c[1]}</div><div class="room-body"><b>${c[2]}</b><small>${parent.name} · Sub sala</small></div></button>`
+  :`<div class="chat-row" data-search="${(parent.name+' '+c[2]).toLowerCase()}" onclick="openRoom('${c[0]}',true)"><div class="avatar">${c[1]}</div><div class="chat-info"><div class="chat-name">${c[2]}</div><div class="preview">${parent.name} · Sub sala</div></div><span class="time">Sala</span></div>`
+ ).join('');
+ container.innerHTML=back+(isRooms?`<div style="grid-column:1/-1;padding:8px 2px"><h2>${parent.icon} ${parent.name}</h2><p class="hint">Elegí una comunidad o entrá al chat general.</p></div>`:`<div style="padding:12px 2px"><b>${parent.icon} ${parent.name}</b></div>`)+general+items;
+}
+function filterChatList(q){document.querySelectorAll('.chat-row').forEach(x=>x.style.display=!x.dataset.search||x.dataset.search.includes(q.toLowerCase())?'flex':'none')}
+function openRoom(id,direct=false){
  const canSeeAdminRoom=chatRole==='owner'||(chatRole==='admin'&&chatPermissions.access_admin_room===true);
- const r=id==='admin'?(canSeeAdminRoom?{id:'admin',name:'Sala de Administración',icon:'🔐'}:null):rooms.find(x=>x.id===id);
+ if(roomSubrooms[id]&&!direct){
+  const onRooms=document.getElementById('salas')?.classList.contains('active');
+  renderRoomSubrooms(id,onRooms?'salas':'chats');
+  return;
+ }
+ let r=id==='admin'?(canSeeAdminRoom?{id:'admin',name:'Sala de Administración',icon:'🔐'}:null):rooms.find(x=>x.id===id);
+ if(!r){
+  for(const children of Object.values(roomSubrooms)){
+   const child=children.find(c=>c[0]===id);
+   if(child){r={id:child[0],name:child[2],icon:child[1]};break;}
+  }
+ }
  if(!r)return;
+ window.chatReturnPage=document.getElementById('salas')?.classList.contains('active')?'salas':'chats';
  activeRoom=r.id;
  document.getElementById('chatListView').style.display='none';
  document.getElementById('chatView').style.display='block';
  document.getElementById('chatTitle').textContent=r.name;
  document.getElementById('chatIcon').textContent=r.icon;
- document.getElementById('messages').innerHTML='';
+ document.getElementById('messages').style.backgroundImage="linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.30)),url('fondos_navidad/chat_arbol.jpg')";document.getElementById('messages').innerHTML='';
  chatStatus('Conectando al servidor...');
  showPage('chats');
  ensureChatConnection();
@@ -3154,6 +3240,7 @@ function closeChat(){
  activeRoom='';
  document.getElementById('chatView').style.display='none';
  document.getElementById('chatListView').style.display='block';
+ showPage(window.chatReturnPage||'chats');
 }
 
 function closeStickerPanel(){

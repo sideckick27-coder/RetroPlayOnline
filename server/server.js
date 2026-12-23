@@ -25,9 +25,9 @@ const wss = new WebSocketServer({ server: httpServer });
 const rooms = new Map();
 
 const chatRooms = new Set([
-  "general", "peliculas", "series", "novelas",
-  "doramas", "anime", "caricaturas", "pokemon",
-  "videojuegos", "musica", "mundo", "ayuda"
+  "general", "peliculas", "series", "novelas", "doramas", "anime",
+  "caricaturas", "videojuegos", "musica", "mundo", "ayuda",
+  "anime_dragon_ball", "pokemon", "anime_naruto", "anime_one_piece", "anime_demon_slayer", "anime_jujutsu_kaisen", "anime_sailor_moon", "anime_caballeros_zodiaco", "peliculas_accion", "peliculas_terror", "peliculas_comedia", "peliculas_romance", "peliculas_ciencia_ficcion", "peliculas_animacion", "peliculas_fantasia", "series_ciencia_ficcion", "series_policiales", "series_misterio", "series_drama", "series_comedia", "series_fantasia", "novelas_turcas", "novelas_mexicanas", "novelas_argentinas", "novelas_colombianas", "novelas_brasilenas", "novelas_clasicas", "doramas_romance", "doramas_escolares", "doramas_historicos", "doramas_fantasia", "doramas_accion", "doramas_coreanos", "doramas_japoneses", "doramas_chinos", "caricaturas_el_chavo", "caricaturas_simpson", "caricaturas_bob_esponja", "caricaturas_tom_jerry", "caricaturas_disney", "caricaturas_cartoon_network", "caricaturas_clasicos", "videojuegos_playstation", "videojuegos_xbox", "videojuegos_nintendo", "videojuegos_pc", "videojuegos_retro", "videojuegos_moviles", "videojuegos_emuladores", "musica_pop", "musica_rock", "musica_cumbia", "musica_regueton", "musica_electronica", "musica_romanticas", "musica_80_90", "mundo_misterios", "mundo_animales", "mundo_espacio", "mundo_historia", "mundo_tecnologia", "mundo_leyendas", "general_presentaciones", "general_amistades", "general_conversaciones", "general_conocer_personas", "general_eventos", "ayuda_problemas_tecnicos", "ayuda_consultas", "ayuda_sugerencias"
 ]);
 
 function send(ws, data) {
@@ -281,7 +281,9 @@ async function joinChat(ws, msg) {
 
     const currentUser = await refreshChatSession(ws);
     if (!currentUser) return;
-    if (ws.chatRoomId !== roomId || !canAccessChatRoom(currentUser, roomId)) {
+    if (ws.chatRoomId !== roomId) return;
+
+    if (!canAccessChatRoom(currentUser, roomId)) {
       ws.chatRoomId = null;
       ws.chatUsername = null;
       return send(ws, { type: "error", message: "Tu permiso para acceder a esta sala fue revocado." });
