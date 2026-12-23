@@ -67,8 +67,8 @@ body.no-snow .snow{display:none}
 #salas .room-body{background:rgba(255,255,255,.94)}
 
 #salas,#chats{position:relative;isolation:isolate}
-body.krampus-red-snow #salas::after,body.krampus-red-snow #chats::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background-image:radial-gradient(circle,rgba(255,225,225,.95) 0 1.5px,transparent 2px),radial-gradient(circle,rgba(210,24,35,.9) 0 2px,transparent 2.8px),radial-gradient(circle,rgba(255,245,245,.8) 0 1px,transparent 1.8px);background-size:83px 97px,137px 151px,53px 71px;background-position:0 0,35px 20px,18px 42px;animation:krampusRedSnow 8s linear infinite}
-@keyframes krampusRedSnow{to{background-position:0 260px,35px 340px,18px 210px}}
+body.krampus-red-snow::after{content:"";position:fixed;inset:0;z-index:900;pointer-events:none;background-color:#8d10152b;background-image:linear-gradient(180deg,#8b101522,#c51b2433),radial-gradient(circle,#fff 0 2px,transparent 3px),radial-gradient(circle,#f7c5c5 0 2.5px,transparent 4px),radial-gradient(circle,#c51b24 0 3px,transparent 4.5px),radial-gradient(circle,#fff8 0 1.5px,transparent 3px);background-size:100% 100%,43px 51px,67px 73px,91px 83px,29px 37px;background-position:0 0,0 0,20px 15px,35px 25px,10px 8px;animation:krampusRedSnow 4s linear infinite}
+@keyframes krampusRedSnow{to{background-position:0 0,0 320px,20px 410px,35px 360px,10px 280px}}
 
 @media(min-width:600px){main{padding-left:18px;padding-right:18px}.room-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.post-art{min-height:220px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
@@ -137,7 +137,7 @@ body.krampus-mode.no-snow .snow{display:none}
 .krampus-powers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .krampus-power{min-width:0;padding:12px 5px;border:1px solid #d5bd91;border-radius:11px;color:white;font-weight:900;font-size:11px;box-shadow:0 3px 8px #0003;touch-action:manipulation}
 .krampus-power:disabled{opacity:.45;filter:grayscale(.6)}
-.krampus-power.power-fire{background:linear-gradient(145deg,#9d2028,#f07832)}
+.krampus-power.power-fire,.krampus-power.power-red{background:linear-gradient(145deg,#9d2028,#f07832)}\n.krampus-power.power-blue{background:linear-gradient(145deg,#12628b,#55c9e9)}\n.krampus-power.power-purple{background:linear-gradient(145deg,#7653a8,#bd6bc7)}\n.krampus-power.power-white{background:linear-gradient(145deg,#687b91,#dce8f3);color:#172b3d}
 .krampus-power.power-ice{background:linear-gradient(145deg,#12628b,#55c9e9)}
 .krampus-power.power-light{background:linear-gradient(145deg,#7653a8,#e0b93d)}
 .krampus-victory{text-align:center;background:linear-gradient(140deg,#153b2b,#765126);padding:16px}
@@ -529,11 +529,7 @@ function toggleChatAttachMenu(force){
    <div class="krampus-boss-bar"><span id="krampusBattleBar"></span></div>
    <p id="krampusBattleHealth">Conectando con la batalla...</p>
    <p id="krampusBattleStatus" class="hint">Cada ataque de un miembro reduce la vida compartida.</p>
-   <div class="krampus-powers">
-    <button class="krampus-power primary power-fire" id="krampusAttackButton" disabled onclick="attackKrampus('fuego')">🔥 Fuego</button>
-    <button class="krampus-power primary power-ice" disabled onclick="attackKrampus('hielo')">❄️ Hielo</button>
-    <button class="krampus-power primary power-light" disabled onclick="attackKrampus('rayo')">⚡ Rayo</button>
-   </div>
+   <div class="krampus-powers" id="krampusHeroPowers"></div>
    <p id="krampusAttackStatus" class="hint">Iniciá sesión para participar en la batalla.</p>
   </div>
   <div class="krampus-victory" id="krampusVictoryBox" hidden>
@@ -1450,6 +1446,12 @@ function krampusSpeak(){
  speechSynthesis.speak(u);
 }
 let krampusIntroDone=false;
+function krampusRenderPowers(){
+ const box=document.getElementById('krampusHeroPowers');
+ const ch=forestCharacters[forestSelectedCharacter];
+ if(!box||!ch)return;
+ box.innerHTML=ch.skills.map(sk=>`<button class="krampus-power primary power-${sk.kind}" disabled onclick="attackKrampus('${sk.kind}','${sk.name}')">${ch.emoji} ${sk.name}<small style="display:block">Poder de ${ch.name}</small></button>`).join('');
+}
 async function updateKrampusBattle(){
  const bar=document.getElementById('krampusBattleBar');
  const health=document.getElementById('krampusBattleHealth');
@@ -1478,7 +1480,7 @@ async function updateKrampusBattle(){
   if(health)health.textContent=hp.toLocaleString('es-AR')+' / '+max.toLocaleString('es-AR')+' puntos de vida';
   if(b.defeated){krampusMusicStop();if(window.speechSynthesis)speechSynthesis.cancel();}
   if(status)status.textContent=b.defeated?'¡Krampus fue derrotado por toda la comunidad!':!eventOpen?'🔒 Evento bloqueado hasta el 24 de diciembre a las 19:00.':'La vida se actualiza para todos los miembros.';
-  document.querySelectorAll('.krampus-power').forEach(x=>x.disabled=!!b.defeated||!eventOpen||!krampusIntroDone);
+  krampusRenderPowers();\n  document.querySelectorAll('.krampus-power').forEach(x=>x.disabled=!!b.defeated||!eventOpen||!krampusIntroDone);
   if(button){
    button.disabled=!!b.defeated||!eventOpen||!krampusIntroDone;
    button.textContent=b.defeated?'🎅 ¡VICTORIA!':krampusIntroDone?'⚡ ¡ATACAR A KRAMPUS!':'▶ Primero mirá la introducción';
@@ -1496,7 +1498,7 @@ async function updateKrampusBattle(){
   if(status)status.textContent=e.message||'Error de conexión con la batalla.';
  }
 }
-async function attackKrampus(power='fuego'){
+async function attackKrampus(power='red',skillName='poder del héroe'){
  const button=document.getElementById('krampusAttackButton');
  const status=document.getElementById('krampusAttackStatus');
  const powers=document.querySelectorAll('.krampus-power');
@@ -1509,7 +1511,7 @@ async function attackKrampus(power='fuego'){
  const arena=document.getElementById('krampusArenaEffects');
  if(arena){
   const shot=document.createElement('span');
-  shot.className='krampus-projectile '+(power==='hielo'?'power-ice':power==='rayo'?'power-light':'power-fire');
+  shot.className='krampus-projectile '+(power==='blue'?'power-ice':power==='purple'||power==='white'?'power-light':'power-fire');
   arena.appendChild(shot);
   setTimeout(()=>shot.remove(),850);
  }
@@ -1528,7 +1530,7 @@ async function attackKrampus(power='fuego'){
    if(health)health.textContent=Number(b.hp||0).toLocaleString('es-AR')+' / '+Number(b.max_hp||100000).toLocaleString('es-AR')+' puntos de vida';
   }
   if(!r.ok)throw new Error(data.error||'No se pudo lanzar el ataque.');
-  if(status)status.textContent='¡Impacto de '+power+'! Tu ataque hizo '+data.damage+' de daño.';
+  if(status)status.textContent='¡'+skillName+' impactó a Krampus! Tu ataque hizo '+data.damage+' de daño.';
   if(data.damage>0){
    const boss=document.querySelector('.krampus-boss-image');
    if(boss){boss.classList.remove('krampus-hit');void boss.offsetWidth;boss.classList.add('krampus-hit');}
