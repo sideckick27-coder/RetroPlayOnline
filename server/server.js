@@ -719,6 +719,57 @@ async function sendChat(ws, msg) {
       ? (reply.deleted_at ? "Este mensaje fue eliminado" : reply.message)
       : null;
 
+    if (roomId !== "admin" && chatRooms.has(roomId)) {
+      const notificationRecipients = await db.query(
+        `INSERT INTO user_notifications
+          (user_id, type, title, body, room_id, message_id)
+         SELECT u.id, 'room_message', $2, $3, $4, $5
+         FROM users u
+         WHERE u.status = 'approved'
+           AND u.id <> $1
+       AND EXISTS (
+         SELECT 1 FROM user_room_notification_preferences p
+         WHERE p.user_id = u.id
+           AND p.room_id = $4
+           AND p.enabled = TRUE
+       )
+           AND NOT EXISTS (
+             SELECT 1 FROM chat_room_clears c
+             WHERE c.user_id = u.id AND c.room_id = $4
+               AND c.last_message_id >= $5
+           )
+           AND NOT EXISTS (
+             SELECT 1 FROM chat_message_hidden h
+             WHERE h.message_id = $5 AND h.user_id = u.id
+           )
+           AND NOT EXISTS (
+             SELECT 1 FROM user_notifications n
+             WHERE n.user_id = u.id AND n.message_id = $5
+           )
+         RETURNING user_id`,
+        [user.id, "Nuevo mensaje en " + roomId, ws.chatUsername + ": " + (message || "Envió un archivo"), roomId, savedMessage.id]
+      );
+
+      const activeReaders = [...wss.clients]
+        .filter(c => c.readyState === 1 && c.chatRoomId === roomId && c.authUser?.id)
+        .map(c => c.authUser.id);
+
+      if (activeReaders.length) {
+        await db.query(
+          `DELETE FROM user_notifications
+           WHERE message_id = $1 AND user_id = ANY($2::bigint[])`,
+          [savedMessage.id, activeReaders]
+        );
+      }
+
+      const recipientIds = new Set(notificationRecipients.rows.map(r => String(r.user_id)));
+      for (const client of wss.clients) {
+        if (client.readyState === 1 && recipientIds.has(String(client.authUser?.id))) {
+          send(client, { type: "notifications-updated" });
+        }
+      }
+    }
+
     const data = {
       type: "chat-message",
       message: savedMessage,
@@ -1145,6 +1196,33 @@ async function startServer() {
       effects_enabled BOOLEAN NOT NULL DEFAULT TRUE,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
+  `);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS user_room_notification_preferences (
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      room_id VARCHAR(40) NOT NULL,
+      enabled BOOLEAN NOT NULL DEFAULT FALSE,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (user_id, room_id)
+    )
+  `);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS user_notifications (
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      type VARCHAR(30) NOT NULL DEFAULT 'room_message',
+      title VARCHAR(120) NOT NULL,
+      body TEXT NOT NULL,
+      room_id VARCHAR(40),
+      message_id BIGINT REFERENCES chat_messages(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      read_at TIMESTAMPTZ
+    )
+  `);
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS idx_user_notifications_unread
+    ON user_notifications(user_id, created_at DESC)
+    WHERE read_at IS NULL
   `);
   console.log("Preferencias de usuario preparadas");
   console.log("Sistema de cuentas preparado");

@@ -21,6 +21,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.Toast
 import android.webkit.WebViewClient
+import android.webkit.WebResourceRequest
 import android.webkit.URLUtil
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -57,8 +58,43 @@ class MainActivity : Activity() {
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.allowFileAccess = true
+        web.settings.allowFileAccessFromFileURLs = false
+        web.settings.allowUniversalAccessFromFileURLs = false
+        web.settings.javaScriptCanOpenWindowsAutomatically = false
         web.addJavascriptInterface(PageBridge(), "AmigoversoNative")
-        web.webViewClient = WebViewClient()
+        web.webViewClient = object : WebViewClient() {
+            private fun handleNavigation(url: String?): Boolean {
+                if (url.isNullOrBlank()) return true
+                val uri = Uri.parse(url)
+
+                if (uri.scheme == "file" &&
+                    uri.path?.startsWith("/android_asset/") == true) {
+                    return false
+                }
+
+                if (uri.scheme == "https") {
+                    return try {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        true
+                    } catch (_: Exception) {
+                        true
+                    }
+                }
+
+                return true
+            }
+
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest
+            ): Boolean = handleNavigation(request.url.toString())
+
+            @Deprecated("Deprecated in Android")
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                url: String?
+            ): Boolean = handleNavigation(url)
+        }
         web.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             try {
                 val downloadUri = Uri.parse(url)
@@ -406,7 +442,7 @@ class MainActivity : Activity() {
         val connection = URL(address).openConnection() as HttpsURLConnection
         connection.connectTimeout = 70000
         connection.readTimeout = 70000
-        connection.instanceFollowRedirects = true
+        connection.instanceFollowRedirects = false
 
         try {
             connection.connect()

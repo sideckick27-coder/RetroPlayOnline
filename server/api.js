@@ -970,6 +970,89 @@ if (req.method === "POST" && path === "/api/media/upload-file") {
       return send(res, 200, { message: "Sesión cerrada." });
     }
 
+    if (path === "/api/notifications" && ["GET", "POST"].includes(req.method)) {
+      const user = await auth.authenticate(getToken(req));
+      if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+
+      if (req.method === "GET") {
+        const result = await db.query(
+          `SELECT n.id, n.type, n.title, n.body, n.room_id,
+                  n.message_id, n.created_at, n.read_at
+           FROM user_notifications n
+           WHERE n.user_id = $1
+             AND NOT EXISTS (
+               SELECT 1 FROM chat_message_hidden h
+               WHERE h.message_id = n.message_id AND h.user_id = $1
+             )
+             AND NOT EXISTS (
+               SELECT 1 FROM chat_room_clears c
+               WHERE c.user_id = $1 AND c.room_id = n.room_id
+                 AND c.last_message_id >= COALESCE(n.message_id, 0)
+             )
+           ORDER BY n.created_at DESC
+           LIMIT 100`,
+          [user.id]
+        );
+        const count = await db.query(
+          `SELECT COUNT(*)::int AS unread
+           FROM user_notifications n
+           WHERE n.user_id = $1 AND n.read_at IS NULL
+             AND NOT EXISTS (
+               SELECT 1 FROM chat_message_hidden h
+               WHERE h.message_id = n.message_id AND h.user_id = $1
+             )
+             AND NOT EXISTS (
+               SELECT 1 FROM chat_room_clears c
+               WHERE c.user_id = $1 AND c.room_id = n.room_id
+                 AND c.last_message_id >= COALESCE(n.message_id, 0)
+             )`,
+          [user.id]
+        );
+        return send(res, 200, {
+          notifications: result.rows,
+          unread: count.rows[0].unread
+          ,roomPreferences: (await db.query(
+            `SELECT room_id, enabled
+             FROM user_room_notification_preferences
+             WHERE user_id = $1`,
+            [user.id]
+          )).rows
+        });
+      }
+
+      const body = await readBody(req);
+      if (typeof body.room_id === "string" &&
+          /^[a-z0-9_]{1,40}$/.test(body.room_id) &&
+          body.room_id !== "admin" &&
+          typeof body.enabled === "boolean") {
+        await db.query(
+          `INSERT INTO user_room_notification_preferences
+             (user_id, room_id, enabled, updated_at)
+           VALUES ($1, $2, $3, NOW())
+           ON CONFLICT (user_id, room_id)
+           DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = NOW()`,
+          [user.id, body.room_id, body.enabled]
+        );
+        return send(res, 200, { message: "Preferencia actualizada." });
+      }
+      if (body.all === true) {
+        await db.query(
+          `UPDATE user_notifications SET read_at = NOW()
+           WHERE user_id = $1 AND read_at IS NULL`,
+          [user.id]
+        );
+      } else if (/^[0-9]+$/.test(String(body.id || ""))) {
+        await db.query(
+          `UPDATE user_notifications SET read_at = NOW()
+           WHERE id = $1 AND user_id = $2 AND read_at IS NULL`,
+          [body.id, user.id]
+        );
+      } else {
+        return send(res, 400, { error: "Notificación no válida." });
+      }
+      return send(res, 200, { message: "Notificaciones actualizadas." });
+    }
+
     if (path === "/api/preferences" && ["GET", "POST"].includes(req.method)) {
     const user = await auth.authenticate(getToken(req));
     if (!user) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });

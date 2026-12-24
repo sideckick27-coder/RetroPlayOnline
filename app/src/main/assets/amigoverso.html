@@ -18,8 +18,10 @@ main{max-width:760px;margin:auto;padding:10px 12px 24px}.page{display:none}.page
 .section-title{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 10px}.section-title h2{font-size:17px;margin:0;color:var(--forest)}.hint{font-size:11px;color:var(--muted)}
 .panel{background:#fff;border:1px solid #e9ebe4;border-radius:17px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}.search{width:100%;padding:12px 14px;border-radius:13px;border:1px solid #e2e8df;background:#fff;font-size:14px}
 .chat-row{display:flex;align-items:center;gap:11px;padding:12px 2px;border-bottom:1px solid #edf0eb;cursor:pointer}.chat-row:last-child{border:0}.avatar{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:24px;flex:none;background:linear-gradient(145deg,#f8edcf,#e1eee3)}.chat-info{min-width:0;flex:1}.chat-name{font-weight:750;font-size:14px}.preview{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}.time{font-size:10px;color:#87948b}
+.room-wrap{position:relative;min-width:0}.room-wrap>.room{width:100%;height:100%}.room-bell{flex:none;border:1px solid #dce5dc;border-radius:12px;background:#f3f5f1;padding:7px 9px;font-size:17px;cursor:pointer;line-height:1}.room-wrap>.room-bell{position:absolute;top:7px;right:7px;background:#ffffffed;box-shadow:0 2px 8px #0002}.room-bell.is-active{background:#e4f5e8;border-color:#4b9b64}.room-bell:active{transform:scale(.94)}
 .room-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.room{border:1px solid #e6e9e0;border-radius:16px;background:white;overflow:hidden;text-align:left;padding:0;box-shadow:0 3px 12px #102d200b;color:var(--ink)}.room-cover{height:88px;display:flex;align-items:center;justify-content:center;font-size:40px;background:linear-gradient(140deg,#164b38,#36734e);position:relative}.room-cover:after{content:"✦  ❄  ✦";position:absolute;right:7px;bottom:5px;color:#ffffffa8;font-size:12px}.room:nth-child(3n+2) .room-cover{background:linear-gradient(140deg,#7d3036,#c47b4b)}.room:nth-child(3n) .room-cover{background:linear-gradient(140deg,#1c4665,#6e8f9b)}.room-body{padding:10px}.room-body b{font-size:13px;display:block}.room-body small{font-size:10px;color:var(--muted);display:block;margin-top:4px;line-height:1.3}
 .post{overflow:hidden;padding:0}.post-art{min-height:175px;display:flex;align-items:center;justify-content:center;position:relative;color:white;text-align:center;padding:20px;background:linear-gradient(135deg,#173e31,#377653)}.post-art:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 20%,#ffffff25,transparent 30%),radial-gradient(circle at 80% 70%,#eacb7c35,transparent 28%)}.post-art.red{background:linear-gradient(135deg,#682e36,#bd7650)}.post-art.blue{background:linear-gradient(135deg,#183e60,#7295a4)}.post-art.purple{background:linear-gradient(135deg,#49375e,#9877a5)}.post-art.gold{background:linear-gradient(135deg,#6b4b1d,#c79c48)}.post-emoji{font-size:62px;filter:drop-shadow(0 5px 5px #0004);z-index:1}.art-label{position:absolute;left:13px;top:12px;font-size:9px;letter-spacing:1px;font-weight:800;background:#ffffff25;padding:5px 8px;border-radius:20px;z-index:1}.post-content{padding:14px}.post-room{font-size:10px;color:#9a7737;font-weight:800;text-transform:uppercase;letter-spacing:.7px}.post h3{margin:5px 0 7px;font-size:17px;color:var(--forest)}.post p{font-size:13px;line-height:1.5;color:#59675f;margin:0 0 12px}.post-actions{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #edf0eb;padding-top:10px}.soft{background:#f0f5ef;color:#315b43;border-radius:20px;padding:7px 11px;font-size:12px;font-weight:700}.soft.liked{background:#fae8e6;color:#a13f3c}.commentbox{display:none;padding-top:10px}.commentbox.open{display:block}.comment{font-size:12px;padding:8px 0;border-bottom:1px solid #f0f0eb}.comment b{color:#315b43}.reply{margin:6px 0 0 14px;padding-left:9px;border-left:2px solid var(--gold);color:#65736b}.comment-input{display:flex;gap:6px;margin-top:9px}.comment-input input{min-width:0;flex:1;border:1px solid #e2e8df;border-radius:20px;padding:9px 12px;font-size:12px}.comment-input button{background:var(--forest);color:#fff;border-radius:20px;padding:8px 12px;font-size:12px}
+.notification-bell{position:relative}.notification-bell span{position:absolute;right:-5px;top:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:12px;background:#c62828;color:white;font-size:10px;font-weight:800;display:grid;place-items:center;border:2px solid #18533d}.notification-item{padding:11px 4px;border-bottom:1px solid #edf0eb;cursor:pointer}.notification-item:last-child{border:0}.notification-item.unread{background:#f2f7ef;border-radius:10px;padding:11px}.notification-item b{display:block;color:var(--forest);font-size:13px}.notification-item p{font-size:12px;margin:5px 0;color:#59675f}.notification-item small{font-size:10px;color:#87948b}
 .bottom{position:fixed;z-index:25;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:#fff;border-top:1px solid #e5e8e1;padding:8px 4px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -5px 18px #102d2010}.bottom button{background:none;color:#748078;display:grid;justify-items:center;align-content:center;gap:2px;font-size:9px;min-width:0;flex:1;padding:2px 0;white-space:nowrap}.bottom button strong{font-size:20px}.bottom button.active{color:var(--forest);font-weight:800}
 .bottom button[data-bottom="aventura"]{flex:1.25;min-width:0;color:#315b43;font-weight:800}
 .bottom button[data-bottom="aventura"] strong{font-size:22px}
@@ -331,7 +333,7 @@ body.krampus-mode #chatView .messages{
 </div></div>
 
 <div class="snow" id="snow" aria-hidden="true"></div>
-<header class="top"><div class="topline"><div class="brand">❄ Amigoverso<small>Un universo, miles de gustos y una sola comunidad ❤️</small></div><div class="top-actions"><button class="round" onclick="showPage('novedades')" aria-label="Notificaciones">🔔</button><button class="round" onclick="showPage('perfil')" aria-label="Perfil">👤</button></div></div><div class="lights"></div></header>
+<header class="top"><div class="topline"><div class="brand">❄ Amigoverso<small>Un universo, miles de gustos y una sola comunidad ❤️</small></div><div class="top-actions"><button class="round notification-bell" onclick="showPage('novedades')" aria-label="Notificaciones">🔔<span id="notificationBadge" hidden>0</span></button><button class="round" onclick="showPage('perfil')" aria-label="Perfil">👤</button></div></div><div class="lights"></div></header>
 <div class="tabs" id="tabs"><button class="tab active" data-page="chats" onclick="showPage('chats')">Chats</button><button class="tab" data-page="salas" onclick="showPage('salas')">Salas</button><button class="tab" data-page="evento-global" onclick="showPage('evento-global')">🎄 Evento global</button><button class="tab" data-page="novedades" onclick="showPage('novedades')">Novedades</button><button class="tab" data-page="perfil" onclick="showPage('perfil')">Perfil</button><button class="tab" data-page="aventura" onclick="showPage('aventura')">⚔️ Aventura</button>
 </div>
 <main>
@@ -545,6 +547,8 @@ function toggleChatAttachMenu(force){
 
 <section class="page" id="novedades">
 <div class="hero"><div class="eyebrow">El universo se mueve</div><h1>Novedades y descubrimientos 🎁</h1><p>Publicaciones, recomendaciones y temas para conversar con toda la comunidad.</p></div>
+<div class="section-title"><h2>🔔 Tus notificaciones</h2><button class="soft" onclick="markAllNotificationsRead()">Marcar todas leídas</button></div>
+<div id="notificationsList" class="panel"><p class="hint">Cargando notificaciones...</p></div>
 <div class="section-title"><h2>Publicaciones destacadas</h2><span class="hint">Contenido de muestra</span></div>
 <div id="feed"></div>
 </section>
@@ -576,6 +580,7 @@ function toggleChatAttachMenu(force){
 <div class="panel"><h3>🎨 Apariencia navideña</h3><div class="setting"><span>❄️ Nieve animada</span><input type="checkbox" id="snowToggle" checked onchange="toggleSnow()"></div><div class="setting"><span>✨ Reducir animaciones</span><input type="checkbox" id="motionToggle" onchange="toggleMotion()"></div><label class="hint">Fondo de las salas</label><select class="field" id="wallpaper" onchange="changeWallpaper()"><option value="village">Pueblo navideño</option><option value="sky">Cielo mágico</option><option value="ice">Burbujas de hielo</option></select><div class="hint">Los ajustes visuales se aplican en esta demostración.</div></div>
 <div class="panel"><h3>🔒 Privacidad y seguridad</h3><div class="setting"><span>Mostrar estado en línea</span><input type="checkbox" checked></div><div class="setting"><span>Mostrar última conexión</span><input type="checkbox"></div><div class="setting"><span>Confirmaciones de lectura</span><input type="checkbox" checked></div><div class="setting"><span>Mensajes privados</span><input type="checkbox" checked></div><p class="hint">La privacidad real requiere cuentas y controles del servidor.</p></div>
 <div class="panel"><h3>🛟 Ayuda y soporte</h3><textarea class="field" rows="3" placeholder="Contanos qué problema encontraste..."></textarea><button class="secondary" onclick="alert('El envío de reportes se conectará al servidor.')">Enviar reporte</button></div>
+<div class="panel"><h3>📢 Actualizaciones oficiales de Amigoverso</h3><p class="hint">Seguinos en nuestro canal de WhatsApp para enterarte de nuevas versiones, descargas, mantenimientos y soluciones si la aplicación presenta algún problema.</p><a class="goldbtn" href="https://whatsapp.com/channel/0029Vb9qDCiElah2EBHpPZ1s" style="display:block;text-align:center;text-decoration:none" rel="noopener">📲 Seguir canal oficial de WhatsApp</a><p class="hint">Descargá actualizaciones únicamente desde los enlaces oficiales de Amigoverso.</p></div>
 <div class="panel"><h3>🔐 Cuenta</h3><p class="hint">Podés cerrar tu sesión sin perder la experiencia ni los escenarios desbloqueados.</p><button class="secondary" type="button" onclick="logoutAccount()">🚪 Cerrar sesión</button></div>
 <div class="panel"><h3>⚙️ Acceso del propietario</h3><p class="hint">El panel real será exclusivo de la cuenta propietaria. Esta vista no concede permisos.</p><button class="goldbtn" onclick="showPage('owner')">Abrir panel de administración</button></div>
 </section>
@@ -633,6 +638,7 @@ let pendingChatFile=null;
 let activeRoom='';
 let lastMessage='';
 let replyingTo=null;
+let roomNotificationPreferences={};
 const rooms=[
 {id:'general',name:'General y amistad',icon:'🌎',desc:'Conversaciones, amistad y buena onda.'},
 {id:'peliculas',name:'Películas',icon:'🎬',desc:'Estrenos, recomendaciones y curiosidades.'},
@@ -943,8 +949,12 @@ function ensureChatConnection(){
    renderRooms();
    renderChats();
    chatStatus('🟢 Conectado · '+chatUsername);
+   loadNotifications();
+   if(window.notificationRefreshTimer)clearInterval(window.notificationRefreshTimer);
+   window.notificationRefreshTimer=setInterval(()=>{if(authToken)loadNotifications();},60000);
    if(activeRoom)socket.send(JSON.stringify({type:'chat-join',roomId:activeRoom}));
   }
+  if(data.type==='notifications-updated'){loadNotifications();}
   if(data.type==='chat-history'&&data.roomId===activeRoom){
    document.getElementById('messages').innerHTML='';
    data.messages.forEach(renderChatMessage);
@@ -3876,7 +3886,46 @@ function selectAdventureLevel(level){
  }
 }
 
-function showPage(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='salas'||id==='chats'){updateKrampusBattle();}if(id==='evento-global'){startKrampusBattlePolling();}if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){forestLevel2LoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
+
+
+async function loadNotifications(){
+  const list=document.getElementById('notificationsList');
+  if(!authToken){if(list)list.innerHTML='<p class="hint">Iniciá sesión para ver tus notificaciones.</p>';return;}
+  try{
+    const r=await fetch(API_SERVER+'/api/notifications',{headers:{Authorization:'Bearer '+authToken}});
+    if(!r.ok)throw new Error('No se pudieron cargar las notificaciones.');
+    const data=await r.json();roomNotificationPreferences=Object.fromEntries((data.roomPreferences||[]).map(p=>[p.room_id,!!p.enabled]));syncRoomNotificationBells();
+    const badge=document.getElementById('notificationBadge');
+    if(badge){badge.textContent=data.unread>99?'99+':String(data.unread||0);badge.hidden=!(data.unread>0);}
+    if(!list)return;
+    if(!data.notifications||!data.notifications.length){list.innerHTML='<p class="hint">Todavía no tenés notificaciones. Cuando haya actividad en tus salas, aparecerá acá. ❄️</p>';return;}
+    list.innerHTML=data.notifications.map(n=>{
+      const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const date=n.created_at?new Date(n.created_at).toLocaleString('es-AR'):'';
+      return `<div class="notification-item ${n.read_at?'':'unread'}" onclick="openNotification(${Number(n.id)})"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><small>${esc(date)}${n.read_at?' · Leída':' · Nueva'}</small></div>`;
+    }).join('');
+  }catch(e){if(list)list.innerHTML='<p class="hint">No se pudieron cargar las notificaciones. Revisá tu conexión e intentá de nuevo.</p>';console.error(e);}
+}
+async function openNotification(id){
+  try{
+    const r=await fetch(API_SERVER+'/api/notifications',{headers:{Authorization:'Bearer '+authToken}});
+    if(!r.ok)throw new Error('No se pudo abrir la notificación.');
+    const data=await r.json();
+    const notification=(data.notifications||[]).find(n=>Number(n.id)===Number(id));
+    await fetch(API_SERVER+'/api/notifications',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},body:JSON.stringify({id})});
+    await loadNotifications();
+    if(notification&&notification.room_id){
+      showPage('chats');
+      openRoom(notification.room_id,true);
+    }
+  }catch(e){console.error(e);loadNotifications();}
+}
+async function markAllNotificationsRead(){
+  try{await fetch(API_SERVER+'/api/notifications',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},body:JSON.stringify({all:true})});}
+  finally{loadNotifications();}
+}
+
+function showPage(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}if(id==='novedades'){loadNotifications();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='salas'||id==='chats'){updateKrampusBattle();}if(id==='evento-global'){startKrampusBattlePolling();}if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){forestLevel2LoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
 
 function applyChristmasRoomBackground(id,target){
   const files={
@@ -3900,17 +3949,44 @@ function applyChristmasRoomBackground(id,target){
   }
 }
 
-function renderRooms(){applyChristmasRoomBackground('menu','salas');
- const visibleRooms=[...rooms];
- const canSeeAdminRoom=chatRole==='owner'||(chatRole==='admin'&&chatPermissions.access_admin_room===true);
- if(canSeeAdminRoom)visibleRooms.push({id:'admin',name:'Sala de Administración',icon:'🔐',desc:'Espacio privado del equipo administrativo.'});
- document.getElementById('roomGrid').innerHTML=visibleRooms.map(r=>`<button class="room" onclick="openRoom('${r.id}')"><div class="room-cover">${r.icon}</div><div class="room-body"><b>${r.name}</b><small>${r.desc}</small></div></button>`).join('');
+function roomNotificationBell(id){
+ if(id==='admin')return '';
+ const active=!!roomNotificationPreferences[id];
+ return `<button type="button" class="room-bell ${active?'is-active':''}" data-room-bell="${id}" aria-label="${active?'Desactivar':'Activar'} notificaciones" title="${active?'Notificaciones activadas':'Notificaciones desactivadas'}" onclick="event.stopPropagation();toggleRoomNotification('${id}')">${active?'🔔':'🔕'}</button>`;
 }
-function renderChats(){applyChristmasRoomBackground('menu','chats');
+function syncRoomNotificationBells(){
+ document.querySelectorAll('[data-room-bell]').forEach(b=>{
+  const active=!!roomNotificationPreferences[b.dataset.roomBell];
+  b.classList.toggle('is-active',active);
+  b.textContent=active?'🔔':'🔕';
+  b.title=active?'Notificaciones activadas':'Notificaciones desactivadas';
+  b.setAttribute('aria-label',active?'Desactivar notificaciones':'Activar notificaciones');
+ });
+}
+async function toggleRoomNotification(id){
+ if(!authToken){alert('Iniciá sesión para configurar las notificaciones.');return;}
+ const enabled=!roomNotificationPreferences[id];
+ try{
+  const r=await fetch(API_SERVER+'/api/notifications',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},body:JSON.stringify({room_id:id,enabled})});
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||'No se pudo guardar la preferencia.');
+  roomNotificationPreferences[id]=enabled;
+  syncRoomNotificationBells();
+ }catch(e){alert(e.message||'No se pudo guardar la preferencia.');}
+}
+function renderRooms(){
+ applyChristmasRoomBackground('menu','salas');
  const visibleRooms=[...rooms];
  const canSeeAdminRoom=chatRole==='owner'||(chatRole==='admin'&&chatPermissions.access_admin_room===true);
  if(canSeeAdminRoom)visibleRooms.push({id:'admin',name:'Sala de Administración',icon:'🔐',desc:'Espacio privado del equipo administrativo.'});
- document.getElementById('chatList').innerHTML=visibleRooms.map(r=>`<div class="chat-row" data-search="${(r.name+' '+r.desc).toLowerCase()}" onclick="openRoom('${r.id}')"><div class="avatar">${r.icon}</div><div class="chat-info"><div class="chat-name">${r.name}</div><div class="preview">${r.desc}</div></div><span class="time">Sala</span></div>`).join('');
+ document.getElementById('roomGrid').innerHTML=visibleRooms.map(r=>`<div class="room-wrap"><button class="room" onclick="openRoom('${r.id}')"><div class="room-cover">${r.icon}</div><div class="room-body"><b>${r.name}</b><small>${r.desc}</small></div></button>${roomNotificationBell(r.id)}</div>`).join('');
+}
+function renderChats(){
+ applyChristmasRoomBackground('menu','chats');
+ const visibleRooms=[...rooms];
+ const canSeeAdminRoom=chatRole==='owner'||(chatRole==='admin'&&chatPermissions.access_admin_room===true);
+ if(canSeeAdminRoom)visibleRooms.push({id:'admin',name:'Sala de Administración',icon:'🔐',desc:'Espacio privado del equipo administrativo.'});
+ document.getElementById('chatList').innerHTML=visibleRooms.map(r=>`<div class="chat-row" data-search="${(r.name+' '+r.desc).toLowerCase()}" onclick="openRoom('${r.id}')"><div class="avatar">${r.icon}</div><div class="chat-info"><div class="chat-name">${r.name}</div><div class="preview">${r.desc}</div></div>${roomNotificationBell(r.id)}<span class="time">Sala</span></div>`).join('');
 }
 function renderRoomSubrooms(id,target){
  const parent=rooms.find(r=>r.id===id);
@@ -3919,14 +3995,14 @@ function renderRoomSubrooms(id,target){
  const isRooms=target==='salas';applyChristmasRoomBackground(id,target);
  const container=document.getElementById(isRooms?'roomGrid':'chatList');
  const back=isRooms
-  ?`<button class="secondary" style="grid-column:1/-1;width:100%" onclick="renderRooms()">← Volver a las salas</button>`
-  :`<div class="chat-row" onclick="renderChats()"><div class="avatar">←</div><div class="chat-info"><div class="chat-name">Volver a las salas</div></div></div>`;
+ ?`<button class="secondary" style="grid-column:1/-1;width:100%" onclick="renderRooms()">← Volver a las salas</button>`
+ :`<div class="chat-row" onclick="renderChats()"><div class="avatar">←</div><div class="chat-info"><div class="chat-name">Volver a las salas</div></div></div>`;
  const general=isRooms
-  ?`<button class="room" onclick="openRoom('${id}',true)"><div class="room-cover">${parent.icon}</div><div class="room-body"><b>💬 Chat general</b><small>Conversación general de ${parent.name}</small></div></button>`
-  :`<div class="chat-row" onclick="openRoom('${id}',true)"><div class="avatar">${parent.icon}</div><div class="chat-info"><div class="chat-name">Chat general</div><div class="preview">${parent.name}</div></div></div>`;
+ ?`<div class="room-wrap"><button class="room" onclick="openRoom('${id}',true)"><div class="room-cover">${parent.icon}</div><div class="room-body"><b>💬 Chat general</b><small>Conversación general de ${parent.name}</small></div></button>${roomNotificationBell(id)}</div>`
+ :`<div class="chat-row" onclick="openRoom('${id}',true)"><div class="avatar">${parent.icon}</div><div class="chat-info"><div class="chat-name">Chat general</div><div class="preview">${parent.name}</div></div>${roomNotificationBell(id)}</div>`;
  const items=children.map(c=>isRooms
-  ?`<button class="room" onclick="openRoom('${c[0]}',true)"><div class="room-cover">${c[1]}</div><div class="room-body"><b>${c[2]}</b><small>${parent.name} · Sub sala</small></div></button>`
-  :`<div class="chat-row" data-search="${(parent.name+' '+c[2]).toLowerCase()}" onclick="openRoom('${c[0]}',true)"><div class="avatar">${c[1]}</div><div class="chat-info"><div class="chat-name">${c[2]}</div><div class="preview">${parent.name} · Sub sala</div></div><span class="time">Sala</span></div>`
+ ?`<div class="room-wrap"><button class="room" onclick="openRoom('${c[0]}',true)"><div class="room-cover">${c[1]}</div><div class="room-body"><b>${c[2]}</b><small>${parent.name} · Sub sala</small></div></button>${roomNotificationBell(c[0])}</div>`
+ :`<div class="chat-row" data-search="${(parent.name+' '+c[2]).toLowerCase()}" onclick="openRoom('${c[0]}',true)"><div class="avatar">${c[1]}</div><div class="chat-info"><div class="chat-name">${c[2]}</div><div class="preview">${parent.name} · Sub sala</div></div>${roomNotificationBell(c[0])}<span class="time">Sala</span></div>`
  ).join('');
  container.innerHTML=back+(isRooms?`<div style="grid-column:1/-1;padding:8px 2px"><h2>${parent.icon} ${parent.name}</h2><p class="hint">Elegí una comunidad o entrá al chat general.</p></div>`:`<div style="padding:12px 2px"><b>${parent.icon} ${parent.name}</b></div>`)+general+items;
 }
