@@ -723,19 +723,19 @@ async function sendChat(ws, msg) {
       const notificationRecipients = await db.query(
         `INSERT INTO user_notifications
           (user_id, type, title, body, room_id, message_id)
-         SELECT u.id, 'room_message', $2, $3, $4, $5
+         SELECT u.id, 'room_message', $2, $3, $4::varchar(40), $5
          FROM users u
          WHERE u.status = 'approved'
            AND u.id <> $1
        AND EXISTS (
          SELECT 1 FROM user_room_notification_preferences p
          WHERE p.user_id = u.id
-           AND p.room_id = $4
+           AND p.room_id = $4::varchar(40)
            AND p.enabled = TRUE
        )
            AND NOT EXISTS (
              SELECT 1 FROM chat_room_clears c
-             WHERE c.user_id = u.id AND c.room_id = $4
+             WHERE c.user_id = u.id AND c.room_id = $4::varchar(40)
                AND c.last_message_id >= $5
            )
            AND NOT EXISTS (
