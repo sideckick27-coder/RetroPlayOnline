@@ -582,6 +582,10 @@ MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZfhCuBxAVmbwL7RY4Lh9EXEONwpw
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
-        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+        web.evaluateJavascript(
+            "if(typeof amigoversoHandleBack==='function'){amigoversoHandleBack()}else{'EXIT'}"
+        ) { result ->
+            if (result == "\"EXIT\"") finish()
+        }
     }
 }

@@ -3925,7 +3925,49 @@ async function markAllNotificationsRead(){
   finally{loadNotifications();}
 }
 
-function showPage(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}if(id==='novedades'){loadNotifications();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='salas'||id==='chats'){updateKrampusBattle();}if(id==='evento-global'){startKrampusBattlePolling();}if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){forestLevel2LoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
+window.__pageBackStack=[];
+window.__skipPageHistory=false;
+window.__roomSubroom=null;
+window.__lastBackAt=0;
+function showPage(id){
+ const current=document.querySelector('.page.active')?.id;
+ if(current && current!==id && !window.__skipPageHistory) window.__pageBackStack.push(current);
+ window.__skipPageHistory=false;
+ showPageInternal(id);
+}
+function amigoversoHandleBack(){
+ if(document.fullscreenElement){document.exitFullscreen?.();return true;}
+ const chat=document.getElementById('chatView');
+ if(chat && chat.style.display==='block'){closeChat();return true;}
+ const sticker=document.getElementById('stickerPanel');
+ if(sticker && sticker.style.display!=='none'){closeStickerPanel();return true;}
+ if(window.__roomSubroom){
+  const target=window.__roomSubroom.target;
+  window.__roomSubroom=null;
+  if(target==='salas')renderRooms();else renderChats();
+  return true;
+ }
+ const current=document.querySelector('.page.active')?.id;
+ while(window.__pageBackStack.length){
+  const previous=window.__pageBackStack.pop();
+  if(previous && previous!==current && document.getElementById(previous)){
+   window.__skipPageHistory=true;
+   showPage(previous);
+   return true;
+  }
+ }
+ if(current!=='chats'){
+  window.__skipPageHistory=true;
+  showPage('chats');
+  return true;
+ }
+ const now=Date.now();
+ if(now-window.__lastBackAt<2000)return 'EXIT';
+ window.__lastBackAt=now;
+ alert('Estás en el menú principal. Presioná Atrás otra vez para salir.');
+ return true;
+}
+function showPageInternal(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}if(id==='novedades'){loadNotifications();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='salas'||id==='chats'){updateKrampusBattle();}if(id==='evento-global'){startKrampusBattlePolling();}if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){forestLevel2LoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
 
 function applyChristmasRoomBackground(id,target){
   const files={
@@ -3975,6 +4017,7 @@ async function toggleRoomNotification(id){
  }catch(e){alert(e.message||'No se pudo guardar la preferencia.');}
 }
 function renderRooms(){
+ window.__roomSubroom=null;
  applyChristmasRoomBackground('menu','salas');
  const visibleRooms=[...rooms];
  const canSeeAdminRoom=chatRole==='owner'||(chatRole==='admin'&&chatPermissions.access_admin_room===true);
@@ -3982,6 +4025,7 @@ function renderRooms(){
  document.getElementById('roomGrid').innerHTML=visibleRooms.map(r=>`<div class="room-wrap"><button class="room" onclick="openRoom('${r.id}')"><div class="room-cover">${r.icon}</div><div class="room-body"><b>${r.name}</b><small>${r.desc}</small></div></button>${roomNotificationBell(r.id)}</div>`).join('');
 }
 function renderChats(){
+ window.__roomSubroom=null;
  applyChristmasRoomBackground('menu','chats');
  const visibleRooms=[...rooms];
  const canSeeAdminRoom=chatRole==='owner'||(chatRole==='admin'&&chatPermissions.access_admin_room===true);
@@ -3989,6 +4033,7 @@ function renderChats(){
  document.getElementById('chatList').innerHTML=visibleRooms.map(r=>`<div class="chat-row" data-search="${(r.name+' '+r.desc).toLowerCase()}" onclick="openRoom('${r.id}')"><div class="avatar">${r.icon}</div><div class="chat-info"><div class="chat-name">${r.name}</div><div class="preview">${r.desc}</div></div>${roomNotificationBell(r.id)}<span class="time">Sala</span></div>`).join('');
 }
 function renderRoomSubrooms(id,target){
+ window.__roomSubroom={id,target};
  const parent=rooms.find(r=>r.id===id);
  const children=roomSubrooms[id];
  if(!parent||!children)return;
@@ -4044,6 +4089,7 @@ function clearChatConversation(){
 }
 
 function closeChat(){
+ window.__skipPageHistory=true;
  if(chatSocket&&chatSocket.readyState===WebSocket.OPEN){
   chatSocket.send(JSON.stringify({type:'chat-leave'}));
  }
