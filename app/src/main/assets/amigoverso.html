@@ -823,7 +823,7 @@ function ensureChatConnection(){
   try{oldSocket.close();}catch(e){}
  }
  if(chatSocket&&chatSocket.readyState===WebSocket.OPEN){
-  socket.send(JSON.stringify({type:'chat-auth',token:authToken}));
+  chatSocket.send(JSON.stringify({type:'chat-auth',token:authToken}));
   return true;
  }
  if(chatSocket&&chatSocket.readyState===WebSocket.CONNECTING&&chatSocketSessionVersion===authSessionVersion)return true;
