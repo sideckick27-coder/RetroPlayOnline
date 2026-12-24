@@ -3989,7 +3989,7 @@ function showPage(id){
 function amigoversoHandleBack(){
  if(document.fullscreenElement){document.exitFullscreen?.();return true;}
  const chat=document.getElementById('chatView');
- if(chat && chat.style.display==='block'){closeChat();return true;}
+ if(chat && chat.style.display!=='none'){closeChat();return true;}
  const sticker=document.getElementById('stickerPanel');
  if(sticker && sticker.style.display!=='none'){closeStickerPanel();return true;}
  if(window.__roomSubroom){
@@ -4123,7 +4123,7 @@ function openRoom(id,direct=false){
  window.chatReturnPage=document.getElementById('salas')?.classList.contains('active')?'salas':'chats';
  activeRoom=r.id;
  document.getElementById('chatListView').style.display='none';
- document.getElementById('chatView').style.display='block';
+ document.getElementById('chatView').style.display='flex';
  document.getElementById('chatTitle').textContent=r.name;
  document.getElementById('chatIcon').textContent=r.icon;
  document.getElementById('messages').innerHTML='';
