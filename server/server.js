@@ -552,6 +552,10 @@ async function joinChat(ws, msg) {
   ws.chatRoomId = roomId;
   ws.chatUsername = username;
 
+  broadcastChatPresence(roomId).catch(err =>
+    console.error("Error actualizando presencia:", err.message)
+  );
+
   if (previousRoomId && previousRoomId !== roomId) {
     broadcastChatPresence(previousRoomId).catch(err =>
       console.error("Error actualizando presencia:", err.message)
