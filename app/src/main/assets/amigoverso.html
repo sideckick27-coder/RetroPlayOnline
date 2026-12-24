@@ -207,7 +207,7 @@ body.krampus-mode.no-snow .snow{display:none}
   flex-direction:column;
   overflow:hidden;
 }
-#chatView[style*="display: block"]{display:flex!important}
+#chats.active #chatView[style*="display: flex"]{display:flex!important}
 #chatView .chat-head{
   flex:none;
   min-height:64px;
@@ -4122,13 +4122,13 @@ function openRoom(id,direct=false){
  if(!r)return;
  window.chatReturnPage=document.getElementById('salas')?.classList.contains('active')?'salas':'chats';
  activeRoom=r.id;
+ showPage('chats');
  document.getElementById('chatListView').style.display='none';
  document.getElementById('chatView').style.display='flex';
  document.getElementById('chatTitle').textContent=r.name;
  document.getElementById('chatIcon').textContent=r.icon;
  document.getElementById('messages').innerHTML='';
  chatStatus('Conectando al servidor...');
- showPage('chats');
  ensureChatConnection();
 }
 function clearChatConversation(){
