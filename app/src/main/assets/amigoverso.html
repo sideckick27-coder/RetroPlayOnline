@@ -536,10 +536,10 @@ function toggleChatAttachMenu(force){
   <div class="krampus-victory" id="krampusVictoryBox" hidden>
    <h2>🎅 ¡KRAMPUS HA SIDO DERROTADO!</h2>
    <p>¡Toda la comunidad salvó la Navidad!</p>
-   <video id="krampusFinalVideo" controls playsinline preload="metadata">
-    <source src="krampus_final.mp4" type="video/mp4">
+   <video id="krampusFinalVideo" controls playsinline preload="metadata" onended="closeKrampusFinalVideo()">
+    <source src="amigoverso_final.mp4" type="video/mp4">
    </video>
-   <p class="hint">Video final de Santa: agregaremos aquí tu segundo video cuando esté listo.</p>
+   <p class="hint">¡La Navidad está a salvo en Amigoverso!</p>
   </div>
  </div>
 </section>
@@ -1586,6 +1586,13 @@ function krampusRenderPowers(){
  if(!box||!ch)return;
  box.innerHTML=ch.skills.map(sk=>`<button class="krampus-power primary power-${sk.kind}" disabled onclick="attackKrampus('${sk.kind}','${sk.name}')">${ch.emoji} ${sk.name}<small style="display:block">Poder de ${ch.name}</small></button>`).join('');
 }
+function closeKrampusFinalVideo(){
+ const video=document.getElementById('krampusFinalVideo');
+ const victory=document.getElementById('krampusVictoryBox');
+ if(video){video.pause();video.currentTime=0;video.dataset.finished='1';}
+ if(victory)victory.hidden=true;
+ showPageInternal('salas');
+}
 async function updateKrampusBattle(){
  const bar=document.getElementById('krampusBattleBar');
  const health=document.getElementById('krampusBattleHealth');
@@ -1621,12 +1628,14 @@ async function updateKrampusBattle(){
    button.textContent=b.defeated?'🎅 ¡VICTORIA!':krampusIntroDone?'⚡ ¡ATACAR A KRAMPUS!':'▶ Primero mirá la introducción';
   }
   if(b.defeated&&victory){
-   victory.hidden=false;
    const video=document.getElementById('krampusFinalVideo');
-   if(video&&!video.dataset.played){
-    video.dataset.played='1';
-    const play=video.play();
-    if(play&&play.catch)play.catch(()=>{});
+   if(video&&video.dataset.finished!=='1'){
+    victory.hidden=false;
+    if(!video.dataset.played){
+     video.dataset.played='1';
+     const play=video.play();
+     if(play&&play.catch)play.catch(()=>{video.dataset.played='';});
+    }
    }
   }
  }catch(e){
