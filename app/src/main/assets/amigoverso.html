@@ -333,7 +333,7 @@ body.krampus-mode #chatView .messages{
 
 <div class="snow" id="snow" aria-hidden="true"></div>
 <header class="top"><div class="topline"><div class="brand">❄ Amigoverso<small>Un universo, miles de gustos y una sola comunidad ❤️</small></div><div class="top-actions"><button class="round notification-bell" onclick="showPage('novedades')" aria-label="Notificaciones">🔔<span id="notificationBadge" hidden>0</span></button><button class="round" onclick="showPage('perfil')" aria-label="Perfil">👤</button></div></div><div class="lights"></div></header>
-<div class="tabs" id="tabs"><button class="tab active" data-page="chats" onclick="showPage('chats')">Chats</button><button class="tab" data-page="salas" onclick="showPage('salas')">Salas</button><button class="tab" data-page="evento-global" onclick="showPage('evento-global')">🎄 Evento global</button><button class="tab" data-page="novedades" onclick="showPage('novedades')">Novedades</button><button class="tab" data-page="perfil" onclick="showPage('perfil')">Perfil</button><button class="tab" data-page="aventura" onclick="showPage('aventura')">⚔️ Aventura</button>
+<div class="tabs" id="tabs"><button class="tab active" data-page="chats" onclick="showPage('chats')">Chats</button><button class="tab" data-page="salas" onclick="showPage('salas')">Salas</button><button class="tab" data-page="evento-global" onclick="showPage('evento-global')">🎄 Eventos</button><button class="tab" data-page="novedades" onclick="showPage('novedades')">Novedades</button><button class="tab" data-page="perfil" onclick="showPage('perfil')">Perfil</button><button class="tab" data-page="aventura" onclick="showPage('aventura')">⚔️ Aventura</button>
 </div>
 <main>
 <section class="page active" id="chats">
@@ -410,138 +410,34 @@ function toggleChatAttachMenu(force){
 
 
 <section class="page" id="aventura">
- <div class="hero"><div class="eyebrow">Aventura · Amigoverso</div><h1>⚔️ Elegí tu nivel</h1><p>Explorá nuevos mundos, superá desafíos y avanzá con tu héroe.</p></div>
- <div class="panel" id="adventureLevelSelector">
-  <b>🗺️ Mundos disponibles</b>
-  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px">
-   <button type="button" id="adventureLevel1Button" class="primary" onclick="selectAdventureLevel(1)">🌲 Nivel 1<br><small>Bosque Encantado</small></button>
-   <button type="button" id="adventureLevel2Button" class="secondary" onclick="selectAdventureLevel(2)">🌍 Nivel 2<br><small>Nuevo mundo</small></button>
-  </div>
- </div>
- <div id="level1Content">
-<div class="panel" id="forestCharacterPanel">
- <b>🧑‍🚀 Elegí tu personaje</b>
- <div id="forestCharacters" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px"></div>
- <div style="display:flex;gap:7px;margin-top:12px">
-  <button id="forestTestMode" class="primary" style="flex:1" onclick="forestSetMode('test')">🧪 Probar todos</button>
-  <button id="forestAdventureMode" class="secondary" style="flex:1" onclick="forestSetMode('adventure')">⭐ Aventura</button>
- </div>
- <p id="forestModeInfo" class="hint">Modo de prueba: las 20 habilidades están disponibles sin gastar puntos.</p>
+<div class="hero">
+ <div class="eyebrow">El futuro de los juegos de Amigoverso</div>
+ <h1>⚔️ Aventura</h1>
+ <p>Un espacio para imaginar y proponer juegos originales que formen parte del universo Amigoverso.</p>
 </div>
-
- <div class="panel">
-  <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>❤️ Vida: <span id="forestLife">100</span></b><b>⭐ Jefes: <span id="forestBosses">0/3</span></b></div>
-  <div style="height:9px;background:#e8eee8;border-radius:10px;margin-top:8px;overflow:hidden"><div id="forestLifeBar" style="height:100%;width:100%;background:#3c9b63"></div></div>
- </div>
- <div class="panel" style="padding:7px">
-  <canvas id="forestCanvas" aria-label="Mapa jugable del bosque encantado" style="display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:12px;background:#dcecf0;touch-action:none"></canvas>
-  <div class="hint" style="padding:7px 3px">Movete con el joystick. Acercate a los enemigos y atacá.</div>
- </div>
- <div class="panel">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🕹️ Controles</b><button class="secondary" onclick="forestReset()">Reiniciar misión</button></div>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px">
-   <div id="forestStick" style="width:124px;height:124px;border-radius:50%;background:#dce9df;border:3px solid #a9c4ae;position:relative;touch-action:none;flex:none">
-    <div id="forestKnob" style="position:absolute;width:48px;height:48px;left:35px;top:35px;border-radius:50%;background:#276447;border:3px solid #fff;box-shadow:0 2px 7px #0003"></div>
-   </div>
-   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:1">
-    <button class="primary" onclick="forestAttack('red')">🍪 Galleta</button>
-    <button class="primary" onclick="forestAttack('blue')">❄️ Copos</button>
-    <button class="primary" onclick="forestAttack('purple')">🍭 Bastón</button>
-    <button class="primary" onclick="forestAttack('white')">🎄 Esfera</button>
-   </div>
-  </div>
-  <b id="forestSkillTitle" style="display:block;margin-top:14px">⚡ Habilidades</b>
-<div id="forestSkills" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:9px"></div>
-<p id="forestMessage" class="notice" style="margin:12px 0 0">La misión comienza. ¡Encontrá a los tres guardianes!</p>
- </div>
-<div class="panel" id="forestSoundSettings">
-  <b>🔊 Sonido de la aventura</b>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px">
-    <label for="forestMusicToggle">🎵 Música de fondo</label>
-    <input id="forestMusicToggle" type="checkbox" checked onchange="forestSetMusic(this.checked)">
-  </div>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px">
-    <label for="forestEffectsToggle">⚔️ Efectos de sonido</label>
-    <input id="forestEffectsToggle" type="checkbox" checked onchange="forestSetEffects(this.checked)">
-  </div>
-  <p class="hint" style="margin-bottom:0">Tus preferencias se guardarán en tu cuenta.</p>
+<div class="panel">
+ <h2>🎮 ¿Qué podremos crear?</h2>
+ <p>Juegos 2D con personajes propios, mundos y escenarios, historias, misiones, enemigos, jefes, poderes, habilidades y recompensas.</p>
+ <p>También podremos desarrollar experiencias comunitarias y multijugador por etapas, con su correspondiente desarrollo y pruebas.</p>
+ <p>Las aventuras 3D y los proyectos más grandes serán objetivos para futuras etapas.</p>
+ <p>💡 Podés proponer una idea o pedir que creemos un juego que represente a Amigoverso. Las propuestas podrán desarrollarse progresivamente.</p>
+ <p class="notice">🔒 La sección está en preparación. Por el momento no hay juegos activos.</p>
 </div>
- </div>
- <div id="level2Content" style="display:none">
-  <div class="panel" id="level2UnlockPanel">
-   <h2>🔐 Acceso al Nivel 2</h2>
-   <p class="hint">Ingresá el código para desbloquear los niveles restantes.</p>
-   <input id="level2AccessCode" type="password" inputmode="numeric" maxlength="4" placeholder="Código de 4 números">
-   <button type="button" class="primary" id="level2UnlockButton" onclick="unlockLevel2Access()">Desbloquear Nivel 2</button>
-   <p id="level2AccessMessage" class="notice"></p>
-  </div>
-  <div id="level2GameContent" style="display:none">
-
-  <div class="panel" id="level2HeroPanel">
-   <h2>🧑‍🚀 Elegí tu héroe para toda la campaña</h2>
-   <p class="hint">Elegí entre los cinco personajes. Cuando confirmes, conservarás ese personaje durante los niveles 2, 3 y 4.</p>
-   <div id="level2HeroChoices" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px"></div>
-   <p id="level2HeroInfo" class="notice">Elegí tu personaje para continuar.</p>
-   <button type="button" class="primary" id="level2HeroConfirmButton" onclick="confirmLevel2Hero()">🔒 Confirmar mi personaje</button>
-  </div>
-  <div id="level2ScenarioPanel" style="display:none">
-   <div class="panel">
-    <h2>🗺️ Tu aventura continúa</h2>
-    <p class="hint">Tu personaje quedó bloqueado. Lo conservarás durante los niveles 2 y 3.</p>
-    <div style="display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px">
-     <button type="button" class="primary" id="forestLevel2Scene0" onclick="forestSelectLevel2Scene(0)">🌲 Bosque Encantado</button>
-     <button type="button" class="secondary" id="forestLevel2Scene1" onclick="forestSelectLevel2Scene(1)">❄️ Región Helada</button>
-     <button type="button" class="secondary" id="forestLevel2Scene2" onclick="forestSelectLevel2Scene(2)">🏔️ Tierras Ancestrales</button>
-     <button type="button" class="secondary" id="campaignLevel3Button" onclick="selectAdventureLevel(3)">🔥 Nivel 3 · Reino de Krampus</button>
-    </div>
-    <p id="iceMessage" class="notice">🔒 Tu personaje está confirmado para toda la campaña.</p>
-   </div>
-  </div>
- </div>
-  </div>
 </section>
 
 
 <section class="page" id="evento-global">
- <div class="krampus-battle">
-  <div class="krampus-battle-heading">
-   <div class="eyebrow">⚔️ Evento mundial de Amigoverso</div>
-   <h1>🎄 TODOS CONTRA KRAMPUS</h1>
-   <p>¡Toda la comunidad unida para salvar la Navidad!</p>
-  </div>
-  <button type="button" class="primary" id="krampusIntroOpen" onclick="openKrampusIntro()">🎬 Ver introducción de Krampus</button>
-  <div class="krampus-video-box" id="krampusIntroBox" hidden>
-   <button type="button" class="krampus-intro-close" aria-label="Cerrar video" onclick="closeKrampusIntro()">✕</button>
-   <video id="krampusIntroVideo" controls playsinline preload="metadata">
-    <source src="krampus_intro.mp4" type="video/mp4">
-   </video>
-   <p class="hint">Introducción de la batalla mundial</p>
-  </div>
-  <div class="krampus-boss-stage">
-   <div class="krampus-boss-visual krampus-arena">
-    <div class="krampus-arena-effects" id="krampusArenaEffects"></div>
-    <img class="krampus-boss-image" src="krampus_personaje.jpg" alt="Krampus">
-    <b>KRAMPUS</b>
-    <span>El enemigo de la Navidad</span>
-   </div>
-  </div>
-  <div class="krampus-boss-stats">
-   <div class="section-title"><h2>❤️ Vida de Krampus</h2><span class="tag">Mundial</span></div>
-   <div class="krampus-boss-bar"><span id="krampusBattleBar"></span></div>
-   <p id="krampusBattleHealth">Conectando con la batalla...</p>
-   <p id="krampusBattleStatus" class="hint">Cada ataque de un miembro reduce la vida compartida.</p>
-   <div class="krampus-powers" id="krampusHeroPowers"></div>
-   <p id="krampusAttackStatus" class="hint">Iniciá sesión para participar en la batalla.</p>
-  </div>
-  <div class="krampus-victory" id="krampusVictoryBox" hidden>
-   <h2>🎅 ¡KRAMPUS HA SIDO DERROTADO!</h2>
-   <p>¡Toda la comunidad salvó la Navidad!</p>
-   <video id="krampusFinalVideo" controls playsinline preload="metadata" onended="closeKrampusFinalVideo()">
-    <source src="amigoverso_final.mp4" type="video/mp4">
-   </video>
-   <p class="hint">¡La Navidad está a salvo en Amigoverso!</p>
-  </div>
- </div>
+<div class="hero">
+ <div class="eyebrow">Celebraciones de la comunidad</div>
+ <h1>🎄 Eventos</h1>
+ <p>Un espacio para compartir fechas especiales y celebrar juntos en Amigoverso.</p>
+</div>
+<div class="panel">
+ <h2>🎉 ¿Qué habrá en esta sección?</h2>
+ <p>Eventos de temporada como Navidad y Halloween, celebraciones especiales, concursos, desafíos y actividades para toda la comunidad.</p>
+ <p>La idea es que podamos participar, compartir y disfrutar de propuestas especiales durante el año.</p>
+ <p class="notice">✨ Actualmente no hay eventos activos. Estamos preparando las próximas actividades.</p>
+</div>
 </section>
 
 <section class="page" id="novedades">
@@ -616,7 +512,7 @@ function toggleChatAttachMenu(force){
 </div>
 </section>
 </main>
-<nav class="bottom" aria-label="Navegación principal"><button class="active" data-bottom="chats" onclick="showPage('chats')"><strong>💬</strong>Chats</button><button data-bottom="salas" onclick="showPage('salas')"><strong>🎄</strong>Salas</button><button data-bottom="evento-global" onclick="showPage('evento-global')"><strong>👹</strong>Evento</button><button data-bottom="novedades" onclick="showPage('novedades')"><strong>✨</strong>Novedades</button><button data-bottom="perfil" onclick="showPage('perfil')"><strong>👤</strong>Perfil</button><button data-bottom="aventura" onclick="showPage('aventura')"><strong>⚔️</strong>Aventura</button>
+<nav class="bottom" aria-label="Navegación principal"><button class="active" data-bottom="chats" onclick="showPage('chats')"><strong>💬</strong>Chats</button><button data-bottom="salas" onclick="showPage('salas')"><strong>🎄</strong>Salas</button><button data-bottom="evento-global" onclick="showPage('evento-global')"><strong>🎄</strong>Evento</button><button data-bottom="novedades" onclick="showPage('novedades')"><strong>✨</strong>Novedades</button><button data-bottom="perfil" onclick="showPage('perfil')"><strong>👤</strong>Perfil</button><button data-bottom="aventura" onclick="showPage('aventura')"><strong>⚔️</strong>Aventura</button>
 </nav>
 <script>
 const API_SERVER='https://retroplay-online-server.onrender.com';
@@ -1593,7 +1489,10 @@ function closeKrampusFinalVideo(){
  if(victory)victory.hidden=true;
  showPageInternal('salas');
 }
+const AMIGOVERSO_ADVENTURE_ENABLED=false;
+const AMIGOVERSO_EVENT_ENABLED=false;
 async function updateKrampusBattle(){
+ if(!AMIGOVERSO_EVENT_ENABLED){document.body.classList.remove('krampus-red-snow');return;}
  const bar=document.getElementById('krampusBattleBar');
  const health=document.getElementById('krampusBattleHealth');
  const status=document.getElementById('krampusBattleStatus');
@@ -1709,6 +1608,7 @@ function closeKrampusIntro(){
  updateKrampusBattle();
 }
 function startKrampusBattlePolling(){
+ if(!AMIGOVERSO_EVENT_ENABLED)return;
  const intro=document.getElementById('krampusIntroVideo');
  const introBox=document.getElementById('krampusIntroBox');
  const button=document.getElementById('krampusAttackButton');
@@ -4101,7 +4001,7 @@ function amigoversoHandleBack(){
 }
 function canManageReports(){return chatRole==='owner'||(chatRole==='admin'&&chatPermissions.manage_reports===true);}
 function syncReportsAccess(){const access=document.getElementById('reportsAccess');if(access)access.style.display=canManageReports()?'block':'none';}
-function showPageInternal(id){if(id!=='aventura')if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='reports'&&!canManageReports()){alert('No tenés permiso para acceder a las denuncias.');return;}if(id==='perfil')syncReportsAccess();if(id==='reports')loadReports();if(id==='owner'){loadPendingUsers();loadAdmins();}if(id==='novedades'){loadNotifications();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='salas'||id==='chats'){updateKrampusBattle();}if(id==='evento-global'){startKrampusBattlePolling();}if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){forestLevel2LoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
+function showPageInternal(id){if(id!=='aventura')if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='reports'&&!canManageReports()){alert('No tenés permiso para acceder a las denuncias.');return;}if(id==='perfil')syncReportsAccess();if(id==='reports')loadReports();if(id==='owner'){loadPendingUsers();loadAdmins();}if(id==='novedades'){loadNotifications();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='salas'||id==='chats'){if(AMIGOVERSO_EVENT_ENABLED)updateKrampusBattle();}if(id==='evento-global'&&AMIGOVERSO_EVENT_ENABLED){startKrampusBattlePolling();}if(id==='aventura'&&AMIGOVERSO_ADVENTURE_ENABLED){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){forestLevel2LoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
 
 function applyChristmasRoomBackground(id,target){
   const files={

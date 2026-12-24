@@ -686,7 +686,7 @@ async function sendChat(ws, msg) {
        RETURNING id, room_id, username, message, created_at,
                  user_id, deleted_at, reply_to_id, media_path, media_mime, media_kind, media_name, media_expires_at`,
       [roomId, ws.chatUsername, message, ws.authUser.id,
-       reply ? reply.id : null, mediaPath || null, mediaMime, mediaKind, mediaName, ["video", "document", "audio"].includes(mediaKind) ? new Date(Date.now() + 24 * 60 * 60 * 1000) : null]
+       reply ? reply.id : null, mediaPath || null, mediaMime, mediaKind, mediaName, ["video", "document", "audio"].includes(mediaKind) ? new Date(Date.now() + 15 * 24 * 60 * 60 * 1000) : null]
     );
 
     const savedMessage = result.rows[0];
