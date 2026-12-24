@@ -859,7 +859,8 @@ function ensureChatConnection(){
    const presence=document.getElementById('chatPresence');
    if(presence){
     const count=Number(data.count)||0;
-    presence.textContent='🟢 '+count+' conectado'+(count===1?'':'s');
+    const users=Array.isArray(data.users)?data.users:[];
+    presence.textContent='🟢 '+count+' conectado'+(count===1?'':'s')+(users.length?' · '+users.join(', '):'');
     presence.title=(data.users||[]).join(', ');
    }
   }
