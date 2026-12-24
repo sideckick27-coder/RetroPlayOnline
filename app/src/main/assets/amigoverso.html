@@ -1270,26 +1270,71 @@ function renderChatMessage(m){
  box.scrollTop=box.scrollHeight;
 }
 async function reportChatMessage(m){
- const choices='Motivo de la denuncia:\\n1. Spam\\n2. Acoso o amenazas\\n3. Contenido sexual\\n4. Seguridad infantil\\n5. Violencia\\n6. Otro';
- const choice=prompt(choices);
- if(choice===null)return;
- const reasons={'1':'spam','2':'harassment','3':'sexual','4':'child_safety','5':'violence','6':'other'};
- const reason=reasons[choice.trim()];
- if(!reason){alert('Elegí un motivo válido del 1 al 6.');return;}
- const details=prompt('Contanos brevemente qué pasó (opcional, máximo 500 caracteres).')||'';
- if(details.length>500){alert('La explicación no puede superar los 500 caracteres.');return;}
- try{
-  const response=await fetch(API_SERVER+'/api/chat/reports',{
-   method:'POST',
-   headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},
-   body:JSON.stringify({messageId:m.id,roomId:activeRoom,reason,details})
-  });
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||'No se pudo enviar la denuncia.');
-  alert(data.message||'Denuncia enviada correctamente.');
- }catch(error){alert(error.message||'No se pudo conectar con el servidor.');}
+ const reasons=[
+  ['spam','🚫 Spam','Publicidad o mensajes repetidos'],
+  ['harassment','⚠️ Acoso o amenazas','Insultos, intimidación o amenazas'],
+  ['sexual','🔞 Contenido sexual','Contenido sexual inapropiado'],
+  ['child_safety','🛡️ Seguridad infantil','Riesgo o contenido que involucra menores'],
+  ['violence','🩸 Violencia','Amenazas o contenido violento'],
+  ['other','❓ Otro','Otro problema que querés informar']
+ ];
+ const overlay=document.createElement('div');
+ overlay.style.cssText='position:fixed;inset:0;z-index:10050;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;';
+ const panel=document.createElement('div');
+ panel.style.cssText='background:var(--panel,#17251f);color:var(--text,#fff);width:100%;max-width:440px;max-height:90vh;overflow:auto;border-radius:18px;padding:20px;box-shadow:0 12px 40px #0009;';
+ const heading=document.createElement('h3');
+ heading.textContent='🚩 ¿Por qué denunciás este mensaje?';
+ panel.appendChild(heading);
+ const hint=document.createElement('p');
+ hint.textContent='Seleccioná el motivo que mejor describe el problema.';
+ hint.className='hint';
+ panel.appendChild(hint);
+ let selected='';
+ const buttons=[];
+ reasons.forEach(([value,label,description])=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.style.cssText='display:block;width:100%;text-align:left;margin:8px 0;padding:13px;border:2px solid #718078;border-radius:12px;background:transparent;color:inherit;';
+  const strong=document.createElement('strong');strong.textContent=label;
+  const small=document.createElement('small');small.textContent=description;small.style.cssText='display:block;opacity:.8;margin-top:4px;';
+  button.append(strong,small);
+  button.onclick=()=>{
+   selected=value;
+   buttons.forEach(b=>{b.style.borderColor='#718078';b.style.background='transparent';});
+   button.style.borderColor='#d6ad55';button.style.background='#b58b2922';
+   send.disabled=false;
+  };
+  buttons.push(button);panel.appendChild(button);
+ });
+ const details=document.createElement('textarea');
+ details.maxLength=500;details.rows=3;details.placeholder='Detalles adicionales (opcional)';
+ details.className='field';details.style.cssText='width:100%;margin-top:10px;box-sizing:border-box;';
+ panel.appendChild(details);
+ const actions=document.createElement('div');
+ actions.style.cssText='display:flex;gap:10px;margin-top:14px;';
+ const cancel=document.createElement('button');
+ cancel.type='button';cancel.className='secondary';cancel.textContent='Cancelar';cancel.style.flex='1';
+ const send=document.createElement('button');
+ send.type='button';send.className='goldbtn';send.textContent='Enviar denuncia';send.disabled=true;send.style.flex='1';
+ actions.append(cancel,send);panel.appendChild(actions);overlay.appendChild(panel);document.body.appendChild(overlay);
+ const close=()=>overlay.remove();
+ cancel.onclick=close;
+ overlay.onclick=e=>{if(e.target===overlay)close();};
+ send.onclick=async()=>{
+  if(!selected)return;
+  send.disabled=true;send.textContent='Enviando...';
+  try{
+   const response=await fetch(API_SERVER+'/api/chat/reports',{
+    method:'POST',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},
+    body:JSON.stringify({messageId:m.id,roomId:activeRoom,reason:selected,details:details.value.trim()})
+   });
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'No se pudo enviar la denuncia.');
+   close();alert(data.message||'Denuncia enviada correctamente.');
+  }catch(error){send.disabled=false;send.textContent='Enviar denuncia';alert(error.message||'No se pudo conectar con el servidor.');}
+ };
 }
-
 async function loadReports(){
  const box=document.getElementById('reportsList');
  if(!box)return;
@@ -2501,7 +2546,7 @@ function forestLoop(t){
   for(let i=p.enemyShots.length-1;i>=0;i--){
    const shot=p.enemyShots[i];
    shot.x+=shot.vx*dt;shot.y+=shot.vy*dt;shot.life-=dt;
-   const hit=Math.hypot(shot.x-p.x,shot.y-p.y)<(shot.radius||10*D)+18*D;
+   const hit=Math.hypot(shot.x-p.x,shot.y-p.y)<(shot.radius||10*devicePixelRatio)+18*devicePixelRatio;
    if(hit){
     p.life=Math.max(0,p.life-(shot.damage||16));
     forestBurst(p,p.x,p.y,shot.color||'#ff4b24',true);
@@ -2929,7 +2974,7 @@ function forestDraw(){
   const a=e.x/S,b=e.y/S;
   if(e.bossType==='krampus'){
    x.save();x.translate(a,b);
-   x.shadowColor='#ff241c';x.shadowBlur=22;
+   x.shadowColor='#ff241c';x.shadowBlur=0;
    x.fillStyle='#24131c';
    x.beginPath();x.moveTo(-27,5);x.lineTo(-39,39);x.lineTo(-18,31);x.lineTo(0,43);x.lineTo(18,31);x.lineTo(39,39);x.lineTo(27,5);x.closePath();x.fill();
    x.fillStyle='#651d28';
@@ -3930,7 +3975,6 @@ function selectAdventureLevel(level){
  if(n===2&&previous!==2){
   if(previous===3&&forestState)forestLevel3SavedState=forestState;
   if(previous===1)forestLevel1SavedState=forestState;
-  if(previous===3&&forestState)forestLevel3SavedState=forestState;
   if(forestLevel2SavedState)forestState=forestLevel2SavedState;
  }
  if(n===1&&previous!==1){
@@ -4049,7 +4093,7 @@ function amigoversoHandleBack(){
 }
 function canManageReports(){return chatRole==='owner'||(chatRole==='admin'&&chatPermissions.manage_reports===true);}
 function syncReportsAccess(){const access=document.getElementById('reportsAccess');if(access)access.style.display=canManageReports()?'block':'none';}
-function showPageInternal(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='reports'&&!canManageReports()){alert('No tenés permiso para acceder a las denuncias.');return;}if(id==='perfil')syncReportsAccess();if(id==='reports')loadReports();if(id==='owner'){loadPendingUsers();loadAdmins();}if(id==='novedades'){loadNotifications();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='salas'||id==='chats'){updateKrampusBattle();}if(id==='evento-global'){startKrampusBattlePolling();}if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){forestLevel2LoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
+function showPageInternal(id){if(id!=='aventura')if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='reports'&&!canManageReports()){alert('No tenés permiso para acceder a las denuncias.');return;}if(id==='perfil')syncReportsAccess();if(id==='reports')loadReports();if(id==='owner'){loadPendingUsers();loadAdmins();}if(id==='novedades'){loadNotifications();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='salas'||id==='chats'){updateKrampusBattle();}if(id==='evento-global'){startKrampusBattlePolling();}if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){forestLevel2LoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
 
 function applyChristmasRoomBackground(id,target){
   const files={
