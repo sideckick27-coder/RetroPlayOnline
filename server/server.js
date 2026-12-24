@@ -1235,6 +1235,26 @@ async function startServer() {
       ADD COLUMN IF NOT EXISTS media_mime VARCHAR(50)
   `);
   await db.query(`
+    CREATE TABLE IF NOT EXISTS chat_message_reports (
+      id BIGSERIAL PRIMARY KEY,
+      reporter_user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      message_id BIGINT NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+      room_id VARCHAR(40) NOT NULL,
+      reported_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+      reason VARCHAR(30) NOT NULL CHECK (reason IN ('spam','harassment','sexual','child_safety','violence','other')),
+      details VARCHAR(500),
+      status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','reviewing','resolved','dismissed')),
+      reviewed_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+      reviewed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (reporter_user_id, message_id)
+    )
+  `);
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS idx_chat_message_reports_status
+    ON chat_message_reports(status, created_at DESC)
+  `);
+  await db.query(`
     CREATE TABLE IF NOT EXISTS chat_message_hidden (
       message_id BIGINT NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
       user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

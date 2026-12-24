@@ -980,15 +980,17 @@ if (req.method === "POST" && path === "/api/media/upload-file") {
                   n.message_id, n.created_at, n.read_at
            FROM user_notifications n
            WHERE n.user_id = $1
-             AND NOT EXISTS (
-               SELECT 1 FROM chat_message_hidden h
-               WHERE h.message_id = n.message_id AND h.user_id = $1
-             )
-             AND NOT EXISTS (
-               SELECT 1 FROM chat_room_clears c
-               WHERE c.user_id = $1 AND c.room_id = n.room_id
-                 AND c.last_message_id >= COALESCE(n.message_id, 0)
-             )
+             AND (n.type <> 'room_message' OR (
+               NOT EXISTS (
+                 SELECT 1 FROM chat_message_hidden h
+                 WHERE h.message_id = n.message_id AND h.user_id = $1
+               )
+               AND NOT EXISTS (
+                 SELECT 1 FROM chat_room_clears c
+                 WHERE c.user_id = $1 AND c.room_id = n.room_id
+                   AND c.last_message_id >= COALESCE(n.message_id, 0)
+               )
+             ))
            ORDER BY n.created_at DESC
            LIMIT 100`,
           [user.id]
@@ -997,15 +999,17 @@ if (req.method === "POST" && path === "/api/media/upload-file") {
           `SELECT COUNT(*)::int AS unread
            FROM user_notifications n
            WHERE n.user_id = $1 AND n.read_at IS NULL
-             AND NOT EXISTS (
-               SELECT 1 FROM chat_message_hidden h
-               WHERE h.message_id = n.message_id AND h.user_id = $1
-             )
-             AND NOT EXISTS (
-               SELECT 1 FROM chat_room_clears c
-               WHERE c.user_id = $1 AND c.room_id = n.room_id
-                 AND c.last_message_id >= COALESCE(n.message_id, 0)
-             )`,
+             AND (n.type <> 'room_message' OR (
+               NOT EXISTS (
+                 SELECT 1 FROM chat_message_hidden h
+                 WHERE h.message_id = n.message_id AND h.user_id = $1
+               )
+               AND NOT EXISTS (
+                 SELECT 1 FROM chat_room_clears c
+                 WHERE c.user_id = $1 AND c.room_id = n.room_id
+                   AND c.last_message_id >= COALESCE(n.message_id, 0)
+               )
+             ))`,
           [user.id]
         );
         return send(res, 200, {
@@ -1369,6 +1373,96 @@ if (req.method === "POST" && path === "/api/media/upload-file") {
           ? "¡Reclamaste 10 puntos!"
           : "Ya reclamaste los puntos de hoy."
       });
+    }
+
+    if (req.method === "POST" && path === "/api/chat/reports") {
+      const reporter = await auth.authenticate(getToken(req));
+      if (!reporter) return send(res, 401, { error: "Iniciá sesión con una cuenta aprobada." });
+      const body = await readBody(req);
+      const messageId = Number(body.messageId);
+      const roomId = String(body.roomId || "");
+      const reason = String(body.reason || "");
+      const details = String(body.details || "").trim();
+      const validRooms = new Set(["general","peliculas","series","novelas","doramas","anime","caricaturas","pokemon","videojuegos","musica","mundo","ayuda"]);
+      const validReasons = new Set(["spam","harassment","sexual","child_safety","violence","other"]);
+      if (!Number.isSafeInteger(messageId) || messageId <= 0 || !validRooms.has(roomId) || !validReasons.has(reason) || details.length > 500) {
+        return send(res, 400, { error: "Los datos de la denuncia no son válidos." });
+      }
+      const target = await db.query(
+        "SELECT id, user_id FROM chat_messages WHERE id = $1 AND room_id = $2 AND deleted_at IS NULL",
+        [messageId, roomId]
+      );
+      if (!target.rows.length || !target.rows[0].user_id) {
+        return send(res, 404, { error: "El mensaje ya no está disponible para denunciar." });
+      }
+      if (String(target.rows[0].user_id) === String(reporter.id)) {
+        return send(res, 400, { error: "No podés denunciar tus propios mensajes." });
+      }
+      const saved = await db.query(
+        `INSERT INTO chat_message_reports
+          (reporter_user_id, message_id, room_id, reported_user_id, reason, details)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (reporter_user_id, message_id) DO NOTHING
+         RETURNING id`,
+        [reporter.id, messageId, roomId, target.rows[0].user_id, reason, details || null]
+      );
+      if (!saved.rows.length) return send(res, 409, { error: "Ya denunciaste este mensaje." });
+      return send(res, 201, { success: true, message: "Denuncia enviada. Gracias por ayudar a cuidar Amigoverso." });
+    }
+
+    if (req.method === "GET" && path === "/api/admin/reports") {
+      await requirePermission(req, "manage_reports");
+      const requestedStatus = url.searchParams.get("status") || "pending";
+      const validStatuses = new Set(["pending","reviewing","resolved","dismissed","all"]);
+      if (!validStatuses.has(requestedStatus)) return send(res, 400, { error: "Estado de denuncia inválido." });
+      const result = await db.query(
+        `SELECT r.id, r.room_id, r.message_id, r.reason, r.details, r.status,
+                r.created_at, r.reviewed_at,
+                reporter.username AS reporter_username,
+                reported.username AS reported_username,
+                reviewer.username AS reviewer_username,
+                m.message AS message_text, m.deleted_at
+         FROM chat_message_reports r
+         JOIN users reporter ON reporter.id = r.reporter_user_id
+         LEFT JOIN users reported ON reported.id = r.reported_user_id
+         LEFT JOIN users reviewer ON reviewer.id = r.reviewed_by
+         LEFT JOIN chat_messages m ON m.id = r.message_id
+         WHERE ($1 = 'all' OR r.status = $1)
+         ORDER BY r.created_at DESC
+         LIMIT 100`,
+        [requestedStatus]
+      );
+      return send(res, 200, { reports: result.rows });
+    }
+
+    const reportStatus = path.match(/^\/api\/admin\/reports\/(\d+)\/status$/);
+    if (req.method === "POST" && reportStatus) {
+      const actor = await requirePermission(req, "manage_reports");
+      const body = await readBody(req);
+      const status = String(body.status || "");
+      if (!["reviewing","resolved","dismissed"].includes(status)) {
+        return send(res, 400, { error: "Estado de revisión inválido." });
+      }
+      const result = await db.query(
+        `UPDATE chat_message_reports
+         SET status = $1, reviewed_by = $2, reviewed_at = NOW()
+         WHERE id = $3
+         RETURNING id, status, reviewed_at, reporter_user_id`,
+        [status, actor.id, reportStatus[1]]
+      );
+      if (!result.rows.length) return send(res, 404, { error: "No se encontró esa denuncia." });
+      const report = result.rows[0];
+      const labels = { reviewing: "En revisión", resolved: "Resuelta", dismissed: "Desestimada" };
+      await db.query(
+        `INSERT INTO user_notifications (user_id, type, title, body)
+         VALUES ($1, 'report_status', $2, $3)`,
+        [
+          report.reporter_user_id,
+          "Actualización de tu denuncia",
+          `La denuncia #${report.id} ahora figura como: ${labels[status]}. Revisó: ${actor.username || "Administración"}.`
+        ]
+      );
+      return send(res, 200, { report: { id: report.id, status: report.status, reviewed_at: report.reviewed_at } });
     }
 
     if (req.method === "GET" && path === "/api/admin/pending") {

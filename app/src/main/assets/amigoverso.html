@@ -580,9 +580,14 @@ function toggleChatAttachMenu(force){
 <div class="panel"><h3>🎨 Apariencia navideña</h3><div class="setting"><span>❄️ Nieve animada</span><input type="checkbox" id="snowToggle" checked onchange="toggleSnow()"></div><div class="setting"><span>✨ Reducir animaciones</span><input type="checkbox" id="motionToggle" onchange="toggleMotion()"></div><label class="hint">Fondo de las salas</label><select class="field" id="wallpaper" onchange="changeWallpaper()"><option value="village">Pueblo navideño</option><option value="sky">Cielo mágico</option><option value="ice">Burbujas de hielo</option></select><div class="hint">Los ajustes visuales se aplican en esta demostración.</div></div>
 <div class="panel"><h3>🔒 Privacidad y seguridad</h3><div class="setting"><span>Mostrar estado en línea</span><input type="checkbox" checked></div><div class="setting"><span>Mostrar última conexión</span><input type="checkbox"></div><div class="setting"><span>Confirmaciones de lectura</span><input type="checkbox" checked></div><div class="setting"><span>Mensajes privados</span><input type="checkbox" checked></div><p class="hint">La privacidad real requiere cuentas y controles del servidor.</p></div>
 <div class="panel"><h3>🛟 Ayuda y soporte</h3><textarea class="field" rows="3" placeholder="Contanos qué problema encontraste..."></textarea><button class="secondary" onclick="alert('El envío de reportes se conectará al servidor.')">Enviar reporte</button></div>
+<div class="panel" id="reportsAccess" style="display:none"><h3>🚩 Centro de denuncias</h3><p class="hint">Revisá los mensajes denunciados por la comunidad.</p><button class="goldbtn" onclick="showPage('reports')">Abrir centro de denuncias</button></div>
 <div class="panel"><h3>📢 Actualizaciones oficiales de Amigoverso</h3><p class="hint">Seguinos en nuestro canal de WhatsApp para enterarte de nuevas versiones, descargas, mantenimientos y soluciones si la aplicación presenta algún problema.</p><a class="goldbtn" href="https://whatsapp.com/channel/0029Vb9qDCiElah2EBHpPZ1s" style="display:block;text-align:center;text-decoration:none" rel="noopener">📲 Seguir canal oficial de WhatsApp</a><p class="hint">Descargá actualizaciones únicamente desde los enlaces oficiales de Amigoverso.</p></div>
 <div class="panel"><h3>🔐 Cuenta</h3><p class="hint">Podés cerrar tu sesión sin perder la experiencia ni los escenarios desbloqueados.</p><button class="secondary" type="button" onclick="logoutAccount()">🚪 Cerrar sesión</button></div>
 <div class="panel"><h3>⚙️ Acceso del propietario</h3><p class="hint">El panel real será exclusivo de la cuenta propietaria. Esta vista no concede permisos.</p><button class="goldbtn" onclick="showPage('owner')">Abrir panel de administración</button></div>
+</section>
+<section class="page" id="reports">
+<div class="section-title"><h2>🚩 Centro de denuncias</h2><button class="back" onclick="showPage('perfil')">← Perfil</button></div>
+<div class="panel"><p class="hint">Revisá cada caso y elegí cómo resolverlo.</p><button class="secondary" onclick="loadReports()">🔄 Actualizar denuncias</button><div id="reportsList">Cargando denuncias...</div></div>
 </section>
 <section class="page" id="owner">
 <div class="section-title"><h2>⚙️ Administración</h2><button class="back" onclick="showPage('perfil')">← Perfil</button></div>
@@ -1237,6 +1242,9 @@ function renderChatMessage(m){
   const canDeleteEveryone=mine||chatRole==='owner'||(chatRole==='admin'&&chatPermissions.moderate_messages===true);
 
   addOption('↩ Responder',()=>startChatReply(m));
+  if(!mine&&!m.deleted_at){
+   addOption('🚩 Denunciar mensaje',()=>reportChatMessage(m));
+  }
   if(m.media_kind==='sticker'&&!mine){
     addOption('🎨 Guardar en mis stickers',()=>saveReceivedSticker(m));
   }
@@ -1261,6 +1269,78 @@ function renderChatMessage(m){
  }
  box.scrollTop=box.scrollHeight;
 }
+async function reportChatMessage(m){
+ const choices='Motivo de la denuncia:\\n1. Spam\\n2. Acoso o amenazas\\n3. Contenido sexual\\n4. Seguridad infantil\\n5. Violencia\\n6. Otro';
+ const choice=prompt(choices);
+ if(choice===null)return;
+ const reasons={'1':'spam','2':'harassment','3':'sexual','4':'child_safety','5':'violence','6':'other'};
+ const reason=reasons[choice.trim()];
+ if(!reason){alert('Elegí un motivo válido del 1 al 6.');return;}
+ const details=prompt('Contanos brevemente qué pasó (opcional, máximo 500 caracteres).')||'';
+ if(details.length>500){alert('La explicación no puede superar los 500 caracteres.');return;}
+ try{
+  const response=await fetch(API_SERVER+'/api/chat/reports',{
+   method:'POST',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},
+   body:JSON.stringify({messageId:m.id,roomId:activeRoom,reason,details})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'No se pudo enviar la denuncia.');
+  alert(data.message||'Denuncia enviada correctamente.');
+ }catch(error){alert(error.message||'No se pudo conectar con el servidor.');}
+}
+
+async function loadReports(){
+ const box=document.getElementById('reportsList');
+ if(!box)return;
+ if(!authToken){box.textContent='Iniciá sesión nuevamente.';return;}
+ box.textContent='Consultando denuncias...';
+ try{
+  const response=await fetch(API_SERVER+'/api/admin/reports?status=all',{headers:{Authorization:'Bearer '+authToken}});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'No se pudieron cargar las denuncias.');
+  if(!data.reports?.length){box.textContent='No hay denuncias registradas.';return;}
+  box.innerHTML='';
+  data.reports.forEach(report=>{
+   const card=document.createElement('div');
+   card.className='panel';
+   const title=document.createElement('h3');
+   const reasons={spam:'Spam',harassment:'Acoso o amenazas',sexual:'Contenido sexual',child_safety:'Seguridad infantil',violence:'Violencia',other:'Otro'};
+   const statuses={pending:'Pendiente',reviewing:'En revisión',resolved:'Resuelta',dismissed:'Descartada'};
+   title.textContent='Denuncia #'+report.id+' · '+(reasons[report.reason]||report.reason);
+   const info=document.createElement('p');
+   info.className='hint';
+   info.textContent='Sala: '+report.room_id+' · Mensaje: #'+report.message_id+' · Estado: '+(statuses[report.status]||report.status)+' · Denunciante: '+(report.reporter_username||'Cuenta eliminada')+' · Usuario denunciado: '+(report.reported_username||'Cuenta eliminada')+' · Revisó: '+(report.reviewer_username||'Sin revisar')+(report.reviewed_at?' · Fecha: '+new Date(report.reviewed_at).toLocaleString('es-AR'):'');
+   const message=document.createElement('p');
+   message.textContent='Mensaje denunciado: '+(report.message_text||'No disponible');
+   const details=document.createElement('p');
+   details.textContent='Detalle: '+(report.details||'Sin detalles adicionales');
+   card.append(title,info,message,details);
+   [['En revisión','reviewing'],['Resuelta','resolved'],['Descartada','dismissed']].forEach(([label,status])=>{
+    const button=document.createElement('button');
+    button.className='secondary';
+    button.textContent=label;
+    button.style.margin='4px';
+    button.onclick=()=>updateReportStatus(report.id,status);
+    card.appendChild(button);
+   });
+   box.appendChild(card);
+  });
+ }catch(error){box.textContent=error.message||'Error al cargar denuncias.';}
+}
+async function updateReportStatus(id,status){
+ try{
+  const response=await fetch(API_SERVER+'/api/admin/reports/'+id+'/status',{
+   method:'POST',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},
+   body:JSON.stringify({status})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'No se pudo actualizar el estado.');
+  await loadReports();
+ }catch(error){alert(error.message||'Error al actualizar la denuncia.');}
+}
+
 function requestDeleteChatMessage(messageId,mode){
  const question=mode==='me'
   ?'¿Eliminar este mensaje solamente para vos?'
@@ -3967,7 +4047,9 @@ function amigoversoHandleBack(){
  alert('Estás en el menú principal. Presioná Atrás otra vez para salir.');
  return true;
 }
-function showPageInternal(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='owner'){loadPendingUsers();loadAdmins();}if(id==='novedades'){loadNotifications();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='salas'||id==='chats'){updateKrampusBattle();}if(id==='evento-global'){startKrampusBattlePolling();}if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){forestLevel2LoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
+function canManageReports(){return chatRole==='owner'||(chatRole==='admin'&&chatPermissions.manage_reports===true);}
+function syncReportsAccess(){const access=document.getElementById('reportsAccess');if(access)access.style.display=canManageReports()?'block':'none';}
+function showPageInternal(id){if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='reports'&&!canManageReports()){alert('No tenés permiso para acceder a las denuncias.');return;}if(id==='perfil')syncReportsAccess();if(id==='reports')loadReports();if(id==='owner'){loadPendingUsers();loadAdmins();}if(id==='novedades'){loadNotifications();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='salas'||id==='chats'){updateKrampusBattle();}if(id==='evento-global'){startKrampusBattlePolling();}if(id==='aventura'){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){forestLevel2LoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
 
 function applyChristmasRoomBackground(id,target){
   const files={
