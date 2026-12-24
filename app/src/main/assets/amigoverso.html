@@ -69,8 +69,7 @@ body.no-snow .snow{display:none}
 #salas .room-body{background:rgba(255,255,255,.94)}
 
 #salas,#chats{position:relative;isolation:isolate}
-body.krampus-red-snow::after{content:"";position:fixed;inset:0;z-index:900;pointer-events:none;background-color:#8d10152b;background-image:linear-gradient(180deg,#8b101522,#c51b2433),radial-gradient(circle,#fff 0 2px,transparent 3px),radial-gradient(circle,#f7c5c5 0 2.5px,transparent 4px),radial-gradient(circle,#c51b24 0 3px,transparent 4.5px),radial-gradient(circle,#fff8 0 1.5px,transparent 3px);background-size:100% 100%,43px 51px,67px 73px,91px 83px,29px 37px;background-position:0 0,0 0,20px 15px,35px 25px,10px 8px;animation:krampusRedSnow 4s linear infinite}
-@keyframes krampusRedSnow{to{background-position:0 0,0 320px,20px 410px,35px 360px,10px 280px}}
+
 
 @media(min-width:600px){main{padding-left:18px;padding-right:18px}.room-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.post-art{min-height:220px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
@@ -105,7 +104,7 @@ body.krampus-mode .tab.active{background:#9b3038;color:white}
 body.krampus-mode .bottom{background:#21191d;border-color:#58353c}
 body.krampus-mode .bottom button{color:#d9bfc0}
 body.krampus-mode .bottom button.active{color:#ffb6a0}
-body.krampus-mode:not(.no-snow) .snow .flake{color:#ff7777;text-shadow:0 0 8px #ff1e24}
+body.krampus-red-snow:not(.no-snow) .snow .flake{color:#ff7777;text-shadow:0 0 3px #ff1e24}
 body.krampus-mode:before{content:"";position:fixed;inset:0;z-index:19;pointer-events:none;background:radial-gradient(ellipse at 50% 0,#9e252522,transparent 55%),linear-gradient(115deg,transparent 48%,#ff34340c 49%,transparent 51%)}
 body.krampus-mode .messages{background:linear-gradient(145deg,#35272b,#25252b);border-color:#69434a}
 body.krampus-mode .bubble{background:#49383b;color:#fff0e9;border-color:#69434a}
