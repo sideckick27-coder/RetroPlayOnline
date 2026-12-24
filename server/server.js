@@ -212,6 +212,57 @@ async function broadcastChatRoom(roomId, data) {
 }
 
 
+async function broadcastChatPresence(roomId) {
+  const clients = [...wss.clients].filter(
+    client => client.readyState === 1 && client.chatRoomId === roomId
+  );
+  const allowed = [];
+
+  for (const client of clients) {
+    if (roomId === "admin") {
+      try {
+        const recipient = await auth.authenticate(client.authToken);
+        if (!recipient || !canAccessChatRoom(recipient, roomId)) {
+          client.authUser = null;
+          client.authToken = null;
+          client.chatRoomId = null;
+          client.chatUsername = null;
+          send(client, {
+            type: "error",
+            message: "Tu permiso para acceder a esta sala fue revocado."
+          });
+          continue;
+        }
+        client.authUser = recipient;
+      } catch (err) {
+        client.chatRoomId = null;
+        client.chatUsername = null;
+        continue;
+      }
+    }
+
+    if (client.authUser?.id) allowed.push(client);
+  }
+
+  const users = new Map();
+  for (const client of allowed) {
+    const id = String(client.authUser.id);
+    if (!users.has(id)) {
+      users.set(id, client.chatUsername || client.authUser.username || "Usuario");
+    }
+  }
+
+  const data = {
+    type: "chat-presence",
+    roomId,
+    count: users.size,
+    users: [...users.values()]
+  };
+
+  for (const client of allowed) send(client, data);
+}
+
+
 const automaticChatPrompts = {
   general: [
     "¿Qué momento divertido de esta comunidad te gustaría que se repitiera?",
@@ -497,8 +548,15 @@ async function joinChat(ws, msg) {
     return send(ws, { type: "error", message: "Escribí un nombre." });
   }
 
+  const previousRoomId = ws.chatRoomId;
   ws.chatRoomId = roomId;
   ws.chatUsername = username;
+
+  if (previousRoomId && previousRoomId !== roomId) {
+    broadcastChatPresence(previousRoomId).catch(err =>
+      console.error("Error actualizando presencia:", err.message)
+    );
+  }
 
   try {
     const result = await db.query(
@@ -569,6 +627,10 @@ async function joinChat(ws, msg) {
           : null
       })))
     });
+
+    broadcastChatPresence(roomId).catch(err =>
+      console.error("Error actualizando presencia:", err.message)
+    );
   } catch (err) {
     console.error("Error cargando mensajes:", err.message);
     send(ws, {
@@ -1079,6 +1141,20 @@ wss.on("connection", ws => {
       }).catch(() => send(ws, { type: "error", message: "No se pudo validar la sesión." }));
       return;
     }
+    if (msg.type === "chat-typing") {
+      refreshChatSession(ws).then(user => {
+        const roomId = ws.chatRoomId;
+        if (!user || !roomId || !canAccessChatRoom(user, roomId)) return;
+        broadcastChatRoom(roomId, {
+          type: "chat-typing",
+          roomId,
+          username: ws.chatUsername || user.username,
+          isTyping: msg.isTyping === true
+        }).catch(err => console.error("Error enviando indicador de escritura:", err.message));
+      }).catch(() => send(ws, { type: "error", message: "No se pudo validar la sesión." }));
+      return;
+    }
+
     if (msg.type === "chat-delete") {
       refreshChatSession(ws).then(user => {
         if (user) deleteChatMessage(ws, msg);
@@ -1101,8 +1177,14 @@ wss.on("connection", ws => {
     }
 
     if (msg.type === "chat-leave") {
+      const previousRoomId = ws.chatRoomId;
       ws.chatRoomId = null;
       ws.chatUsername = null;
+      if (previousRoomId) {
+        broadcastChatPresence(previousRoomId).catch(err =>
+          console.error("Error actualizando presencia:", err.message)
+        );
+      }
       return;
     }
 
@@ -1176,12 +1258,26 @@ wss.on("connection", ws => {
 
   ws.on("close", () => {
     leave(ws);
+    const previousRoomId = ws.chatRoomId;
     ws.chatRoomId = null;
+    ws.chatUsername = null;
+    if (previousRoomId) {
+      broadcastChatPresence(previousRoomId).catch(err =>
+        console.error("Error actualizando presencia:", err.message)
+      );
+    }
   });
 
   ws.on("error", () => {
     leave(ws);
+    const previousRoomId = ws.chatRoomId;
     ws.chatRoomId = null;
+    ws.chatUsername = null;
+    if (previousRoomId) {
+      broadcastChatPresence(previousRoomId).catch(err =>
+        console.error("Error actualizando presencia:", err.message)
+      );
+    }
   });
 });
 

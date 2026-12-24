@@ -344,7 +344,7 @@ body.krampus-mode #chatView .messages{
 <div class="panel" id="chatList"></div>
 <div class="notice">💬 Las conversaciones de Amigoverso están conectadas. Elegí una sala y conversá con la comunidad.</div>
 </div>
-<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div></div><button class="secondary" onclick="clearChatConversation()">⋮ Borrar</button></div><div class="messages" id="messages"></div><div id="stickerPanel" style="display:none;padding:12px;background:rgba(120,150,190,.12);border-radius:12px;margin:8px 10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🎨 Mis stickers</b><button type="button" class="secondary" onclick="closeStickerPanel()">Cerrar</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div><div class="hint" id="chatPresence">🟢 0 conectados</div><div class="hint" id="chatTyping"></div></div><button class="secondary" onclick="clearChatConversation()">⋮ Borrar</button></div><div class="messages" id="messages"></div><div id="stickerPanel" style="display:none;padding:12px;background:rgba(120,150,190,.12);border-radius:12px;margin:8px 10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🎨 Mis stickers</b><button type="button" class="secondary" onclick="closeStickerPanel()">Cerrar</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
 <button type="button" class="secondary" onclick="document.getElementById('stickerInput').click()">🖼️ Importar imágenes</button>
 <button type="button" class="secondary" onclick="document.getElementById('stickerZipInput').click()">📦 Importar paquete ZIP</button>
 </div>
@@ -355,7 +355,7 @@ body.krampus-mode #chatView .messages{
 </div>
 <input id="stickerInput" type="file" accept="image/jpeg,image/png,image/webp" multiple style="display:none" onchange="uploadStickerImage(this)">
 <input id="stickerZipInput" type="file" accept=".zip,application/zip,application/x-zip-compressed" style="display:none" onchange="uploadStickerZip(this)"><div id="stickerCollection" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div></div><div id="replyPreview" style="display:none;padding:9px 12px;background:rgba(120,150,190,.15);border-left:3px solid #8b9ee8;border-radius:8px;margin:6px 10px"></div><div class="compose">
-<input id="messageInput" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMessage()">
+<input id="messageInput" placeholder="Escribí un mensaje..." oninput="notifyChatTyping()" onkeydown="if(event.key==='Enter')sendMessage()">
 <div style="position:relative;display:inline-flex">
 <button class="send" type="button" title="Adjuntar archivos" onclick="toggleChatAttachMenu()">📎</button>
 <div id="chatAttachMenu" style="display:none;position:absolute;bottom:60px;left:0;z-index:1000;min-width:165px;padding:9px;background:#fffdf4;border:1px solid #d8e4d8;border-radius:14px;box-shadow:0 5px 20px #0002;gap:7px;flex-direction:column">
@@ -855,6 +855,24 @@ function ensureChatConnection(){
    if(activeRoom)socket.send(JSON.stringify({type:'chat-join',roomId:activeRoom}));
   }
   if(data.type==='notifications-updated'){loadNotifications();}
+  if(data.type==='chat-presence'&&data.roomId===activeRoom){
+   const presence=document.getElementById('chatPresence');
+   if(presence){
+    const count=Number(data.count)||0;
+    presence.textContent='🟢 '+count+' conectado'+(count===1?'':'s');
+    presence.title=(data.users||[]).join(', ');
+   }
+  }
+  if(data.type==='chat-typing'&&data.roomId===activeRoom&&data.username!==chatUsername){
+   const typing=document.getElementById('chatTyping');
+   if(typing){
+    clearTimeout(window.chatTypingTimeout);
+    typing.textContent=data.isTyping?data.username+' está escribiendo…':'';
+    if(data.isTyping){
+     window.chatTypingTimeout=setTimeout(()=>{typing.textContent='';},2500);
+    }
+   }
+  }
   if(data.type==='chat-history'&&data.roomId===activeRoom){
    document.getElementById('messages').innerHTML='';
    data.messages.forEach(renderChatMessage);
@@ -4123,6 +4141,7 @@ function clearChatConversation(){
 }
 
 function closeChat(){
+ stopChatTyping();
  window.__skipPageHistory=true;
  if(chatSocket&&chatSocket.readyState===WebSocket.OPEN){
   chatSocket.send(JSON.stringify({type:'chat-leave'}));
@@ -4754,7 +4773,31 @@ async function uploadStickerZip(input){
   if(isCurrent())input.value='';
  }
 }
+function notifyChatTyping(){
+ const socket=chatSocket;
+ const room=activeRoom;
+ if(!socket||socket.readyState!==WebSocket.OPEN||!room)return;
+ if(!window.chatTypingActive){
+  socket.send(JSON.stringify({type:'chat-typing',isTyping:true}));
+  window.chatTypingActive=true;
+ }
+ clearTimeout(window.chatTypingTimer);
+ window.chatTypingTimer=setTimeout(()=>{
+  if(chatSocket===socket&&socket.readyState===WebSocket.OPEN&&activeRoom===room){
+   socket.send(JSON.stringify({type:'chat-typing',isTyping:false}));
+  }
+  window.chatTypingActive=false;
+ },1800);
+}
+function stopChatTyping(){
+ clearTimeout(window.chatTypingTimer);
+ if(window.chatTypingActive&&chatSocket&&chatSocket.readyState===WebSocket.OPEN){
+  chatSocket.send(JSON.stringify({type:'chat-typing',isTyping:false}));
+ }
+ window.chatTypingActive=false;
+}
 function sendMessage(){
+ stopChatTyping();
  const input=document.getElementById('messageInput');
  const v=input.value.trim();
  if(!v)return;
