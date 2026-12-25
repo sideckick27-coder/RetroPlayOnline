@@ -219,6 +219,14 @@ body.krampus-mode.no-snow .snow{display:none}
 }
 #chatView .chat-head b{color:#ffe5a3;font-size:15px}
 #chatView .chat-head .hint{color:#e1eee4}
+#chatView .chat-head>div[style*="flex:1"]{flex:1 1 0!important;min-width:0}
+#chatView .chat-head .hint{font-size:12px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+#chatView .chat-head #chatStatus{font-weight:600}
+#chatView .chat-head #chatTransferStatus:empty,
+#chatView .chat-head #chatTyping:empty{display:none}
+#chatView .chat-head .avatar,
+#chatView .chat-head .back,
+#chatView .chat-head .secondary{flex-shrink:0}
 #chatView .chat-head .avatar{width:42px;height:42px}
 #chatView .chat-head .back{
   color:#fff;
