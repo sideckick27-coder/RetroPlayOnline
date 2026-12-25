@@ -524,7 +524,7 @@ function toggleChatAttachMenu(force){
 <div class="panel" id="reportsAccess" style="display:none"><h3>🚩 Centro de denuncias</h3><p class="hint">Revisá los mensajes denunciados por la comunidad.</p><button class="goldbtn" onclick="showPage('reports')">Abrir centro de denuncias</button></div>
 <div class="panel"><h3>📢 Actualizaciones oficiales de Amigoverso</h3><p class="hint">Seguinos en nuestro canal de WhatsApp para enterarte de nuevas versiones, descargas, mantenimientos y soluciones si la aplicación presenta algún problema.</p><a class="goldbtn" href="https://whatsapp.com/channel/0029Vb9qDCiElah2EBHpPZ1s" style="display:block;text-align:center;text-decoration:none" rel="noopener">📲 Seguir canal oficial de WhatsApp</a><p class="hint">Descargá actualizaciones únicamente desde los enlaces oficiales de Amigoverso.</p></div>
 <div class="panel"><h3>🔐 Cuenta</h3><p class="hint">Podés cerrar tu sesión sin perder la experiencia ni los escenarios desbloqueados.</p><button class="secondary" type="button" onclick="logoutAccount()">🚪 Cerrar sesión</button></div>
-<div class="panel"><h3>⚙️ Acceso del propietario</h3><p class="hint">El panel real será exclusivo de la cuenta propietaria. Esta vista no concede permisos.</p><button class="goldbtn" onclick="showPage('owner')">Abrir panel de administración</button></div>
+<div class="panel"><h3>⚙️ Administración</h3><p class="hint">El acceso y las funciones disponibles dependen de tu rol y los permisos asignados.</p><button class="goldbtn" onclick="showPage('owner')">Abrir panel de administración</button></div>
 </section>
 <section class="page" id="reports">
 <div class="section-title"><h2>🚩 Centro de denuncias</h2><button class="back" onclick="showPage('perfil')">← Perfil</button></div>
@@ -544,7 +544,7 @@ function toggleChatAttachMenu(force){
 <div class="panel">
 <h3>👥 Todos los miembros</h3>
 <input class="field" id="userSearch" placeholder="Buscar por nombre..." oninput="filterAdminUsers()">
-<div class="panel">
+<div class="panel" id="adminManagement">
 <h3>🛡️ Administradores secundarios</h3>
 <p class="hint">Solo el propietario puede nombrar administradores y modificar sus permisos.</p>
 <button class="secondary" onclick="loadAdmins()">🔄 Actualizar administradores</button>
@@ -758,7 +758,7 @@ async function checkAccountSession(){
   }
   document.getElementById('authGate').style.display='none';
   const identity=document.getElementById('adminIdentity');
-  if(identity)identity.textContent=data.user.username+(data.user.role==='owner'?' · Administrador principal':data.user.role==='admin'?' · Administrador secundario':' · Miembro');
+  if(identity)identity.textContent=data.user.username+(data.user.role==='owner'?' · 👑 Propietario principal · Administrador':data.user.role==='admin'?' · 🛡️ Administrador':' · Miembro');
   try{
    await updateKrampusBattle();
   }catch(e){
@@ -1080,6 +1080,116 @@ function updateChatMediaCountdowns(){
  });
 }
 
+
+const publicProfileCache = new Map();
+
+async function getPublicProfile(userId) {
+ if(!userId || !authToken)return null;
+ if(publicProfileCache.has(String(userId)))return publicProfileCache.get(String(userId));
+ const request=fetch(API_SERVER+'/api/profile/'+encodeURIComponent(userId),{
+  headers:{Authorization:'Bearer '+authToken}
+ }).then(async response=>{
+  if(!response.ok)throw new Error('No se pudo cargar el perfil.');
+  const data=await response.json();
+  return data.profile||null;
+ }).catch(error=>{
+  publicProfileCache.delete(String(userId));
+  console.warn('Perfil público:',error);
+  return null;
+ });
+ publicProfileCache.set(String(userId),request);
+ return request;
+}
+
+async function openPublicProfile(userId) {
+ if(!userId)return;
+ const old=document.getElementById('publicProfileModal');
+ if(old)old.remove();
+
+ const modal=document.createElement('div');
+ modal.id='publicProfileModal';
+ modal.style.cssText='position:fixed;inset:0;z-index:100000;background:#101820bb;display:flex;align-items:center;justify-content:center;padding:18px;';
+
+ const card=document.createElement('div');
+ card.style.cssText='width:min(390px,100%);max-height:85vh;overflow:auto;border-radius:22px;background:#fff;box-shadow:0 15px 50px #0006;text-align:center;color:#24352b;position:relative;';
+
+ const close=document.createElement('button');
+ close.type='button';
+ close.textContent='✕';
+ close.setAttribute('aria-label','Cerrar perfil');
+ close.style.cssText='position:absolute;right:12px;top:12px;z-index:2;border:0;border-radius:50%;width:36px;height:36px;background:#ffffffdf;font-size:19px;cursor:pointer;';
+ close.onclick=()=>modal.remove();
+
+ const cover=document.createElement('div');
+ cover.style.cssText='height:125px;background:linear-gradient(135deg,#dcebdc,#8fb7a0);';
+
+ const body=document.createElement('div');
+ body.style.cssText='padding:0 22px 24px;position:relative;';
+
+ const avatar=document.createElement('div');
+ avatar.textContent='👤';
+ avatar.style.cssText='width:108px;height:108px;margin:-55px auto 10px;border:5px solid white;border-radius:50%;background:#e9eee9;display:flex;align-items:center;justify-content:center;font-size:42px;overflow:hidden;position:relative;';
+
+ const name=document.createElement('h2');
+ name.textContent='Cargando perfil...';
+ name.style.cssText='margin:8px 0 3px;font-size:22px;';
+
+ const username=document.createElement('div');
+ username.style.cssText='color:#718078;font-size:13px;';
+
+ const role=document.createElement('div');
+ role.style.cssText='margin:9px auto 0;font-size:12px;font-weight:700;color:#52704e;';
+
+ const bioTitle=document.createElement('div');
+ bioTitle.textContent='Un poco de vos';
+ bioTitle.style.cssText='font-weight:800;margin:20px 0 7px;text-align:left;';
+
+ const bio=document.createElement('div');
+ bio.textContent='Todavía no agregó una descripción.';
+ bio.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;line-height:1.5;color:#43534a;background:#f3f6f3;padding:13px;border-radius:12px;';
+
+ body.append(avatar,name,username,role,bioTitle,bio);
+ card.append(close,cover,body);
+ modal.appendChild(card);
+ modal.addEventListener('click',event=>{if(event.target===modal)modal.remove();});
+ document.body.appendChild(modal);
+
+ const profile=await getPublicProfile(userId);
+ if(!modal.isConnected)return;
+ if(!profile){
+  name.textContent='Perfil no disponible';
+  username.textContent='';
+  return;
+ }
+
+ const backgrounds={
+  village:'linear-gradient(135deg,#d9e8c9,#82ad78,#e9d7ad)',
+  sky:'linear-gradient(135deg,#9bd8ed,#7399d0,#d9e8fa)',
+  ice:'linear-gradient(135deg,#d7f5fa,#8fc8df,#e8f8ff)'
+ };
+ cover.style.background=backgrounds[profile.profile_background]||backgrounds.village;
+
+ name.textContent=profile.display_name||profile.username||'Usuario';
+ username.textContent='@'+(profile.username||'usuario');
+ bio.textContent=profile.bio||'Todavía no agregó una descripción.';
+
+ if(profile.avatar_url){
+  const photo=document.createElement('img');
+  photo.src=profile.avatar_url;
+  photo.alt='Foto de perfil';
+  photo.style.cssText='width:100%;height:100%;object-fit:cover;';
+  photo.onerror=()=>{photo.remove();avatar.textContent='👤';};
+  avatar.textContent='';
+  avatar.appendChild(photo);
+ }else{
+  avatar.textContent=(profile.display_name||profile.username||'U').trim().charAt(0).toUpperCase()||'👤';
+ }
+
+ if(profile.role==='owner'||profile.role==='admin'){
+  role.textContent=profile.role==='owner'?'👑 Propietario':'🛡️ Administrador';
+ }
+}
+
 function renderChatMessage(m){
  const box=document.getElementById('messages');
  const existing=box.querySelector('[data-message-id="'+String(m.id)+'"]');
@@ -1089,8 +1199,53 @@ function renderChatMessage(m){
  b.className='bubble'+(m.username===chatUsername?' mine':'');
  if(m.id!==undefined)b.dataset.messageId=String(m.id);
 
- const name=document.createElement('b');
- name.textContent=m.username||'Usuario';
+ const sender=document.createElement('div');
+ sender.style.cssText='display:flex;align-items:center;gap:8px;margin-bottom:5px;';
+
+ const avatarButton=document.createElement('button');
+ avatarButton.type='button';
+ avatarButton.textContent=(m.username||'U').trim().charAt(0).toUpperCase()||'👤';
+ avatarButton.style.cssText='width:32px;height:32px;min-width:32px;border:0;border-radius:50%;background:#e4eee5;color:#315b35;font-weight:800;overflow:hidden;padding:0;cursor:pointer;';
+
+ const name=document.createElement('button');
+ name.type='button';
+ const nameText=document.createElement('span');
+ nameText.textContent=m.username||'Usuario';
+ name.appendChild(nameText);
+ name.style.cssText='border:0;background:transparent;padding:3px 0;color:inherit;font-weight:800;font-size:inherit;cursor:pointer;text-align:left;';
+
+ if(m.user_id){
+  avatarButton.onclick=()=>openPublicProfile(m.user_id);
+  name.onclick=()=>openPublicProfile(m.user_id);
+  getPublicProfile(m.user_id).then(profile=>{
+   if(!profile)return;
+   nameText.textContent=profile.display_name||profile.username||m.username||'Usuario';
+   if(profile.avatar_url){
+    const photo=document.createElement('img');
+    photo.src=profile.avatar_url;
+    photo.alt='';
+    photo.style.cssText='width:100%;height:100%;object-fit:cover;';
+    photo.onerror=()=>{photo.remove();avatarButton.textContent='👤';};
+    avatarButton.textContent='';
+    avatarButton.appendChild(photo);
+   }else{
+    avatarButton.textContent=(profile.display_name||profile.username||'U').trim().charAt(0).toUpperCase()||'👤';
+   }
+  });
+ }else{
+  avatarButton.disabled=true;
+  name.disabled=true;
+  avatarButton.style.cursor='default';
+  name.style.cursor='default';
+ }
+
+ if(m.sender_role==='owner'||m.sender_role==='admin'){
+  const roleBadge=document.createElement('span');
+  roleBadge.textContent=m.sender_role==='owner'?' 👑 Propietario':' 🛡️ Admin';
+  roleBadge.style.cssText='display:inline-block;margin-left:6px;padding:2px 6px;border-radius:10px;font-size:10px;background:#e8f1df;color:#315b35;font-weight:700';
+  name.appendChild(roleBadge);
+ }
+ sender.append(avatarButton,name);
 
  if(m.reply_to_id){
   const quote=document.createElement('div');
@@ -1163,7 +1318,7 @@ function renderChatMessage(m){
  const time=document.createElement('small');
  time.textContent=m.created_at?new Date(m.created_at).toLocaleString():'Ahora';
 
- b.append(name,content,time);
+ b.append(sender,content,time);
 
  if(!m.deleted_at){
   const reactionsBar=document.createElement('div');
@@ -1388,24 +1543,28 @@ async function loadAllUsers(){
   if(!r.ok)throw new Error(data.error||'No se pudieron cargar los miembros.');
   if(!data.users.length){box.textContent='Todavía no hay miembros.';return;}
   box.innerHTML=data.users.map(u=>{
-   const status={approved:'Aprobado',pending:'Pendiente',rejected:'Rechazado',banned:'Bloqueado'}[u.status]||u.status;
+   const status={approved:'Activo',pending:'Pendiente',rejected:'Rechazado',banned:'Bloqueado',suspended:'Suspendido',removed:'Retirado'}[u.status]||u.status;
    let actions='';
-   if(u.role!=='admin'){
-    if(u.status==='banned'){
-     actions=`<button class="primary" onclick="manageUser(${u.id},'unban')">Desbloquear</button>`;
-    }else if(u.status==='approved'){
-     actions=`<button class="secondary" onclick="manageUser(${u.id},'ban')">Bloquear</button>`;
-    }else if(u.status==='rejected'){
-     actions=`<button class="primary" onclick="manageUser(${u.id},'approve')">Aprobar</button>`;
-    }else if(u.status==='pending'){
+   if(u.role!=='admin'&&u.role!=='owner'){
+    if(u.status==='pending'){
      actions=`<button class="primary" onclick="manageUser(${u.id},'approve')">Aprobar</button> <button class="secondary" onclick="manageUser(${u.id},'reject')">Rechazar</button>`;
+    }else if(['banned','suspended','removed','rejected'].includes(u.status)){
+     actions=`<button class="primary" onclick="manageUser(${u.id},'unban')">Reactivar</button>`;
+    }else if(u.status==='approved'){
+     actions=`<button class="secondary" onclick="manageUser(${u.id},'ban')">Bloquear</button>
+      <button class="secondary" onclick="manageUser(${u.id},'suspend')">Suspender</button>
+      <button class="secondary" onclick="manageUser(${u.id},'remove')">Retirar miembro</button>`;
     }
    }
-     if(chatRole==='owner'&&u.role!=='admin'&&u.role!=='owner'&&u.status==='approved'){
-      actions+=` <button class="goldbtn" onclick="promoteAdmin(${u.id})">Nombrar administrador</button>`;
-     }
-
-   return `<div class="panel admin-user" data-username="${escapeHtml(u.username.toLowerCase())}"><b>${escapeHtml(u.username)}</b><p class="hint">Estado: ${status}${u.role==='admin'?' · Administrador':''}</p>${actions}</div>`;
+   let menu=actions?`<details class="member-actions"><summary aria-label="Acciones del miembro">⋮</summary><div>${actions}</div></details>`:'';
+   let promote='';
+   if(chatRole==='owner'&&u.role!=='admin'&&u.role!=='owner'&&u.status==='approved'){
+    promote=`<button class="goldbtn" onclick="promoteAdmin(${u.id})">Nombrar administrador</button>`;
+   }
+   const role=u.role==='owner'?' · 👑 Propietario principal':u.role==='admin'?' · 🛡️ Administrador':'';
+   return `<div class="panel admin-user" data-username="${escapeHtml(u.username.toLowerCase())}">
+    <b>${escapeHtml(u.username)}</b>
+    <p class="hint">Estado: ${status}${role}</p>${menu}${promote}</div>`;
   }).join('');
   filterAdminUsers();
  }catch(e){box.textContent=e.message;}
@@ -1421,8 +1580,8 @@ function escapeHtml(value){
  return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 async function manageUser(id,action){
- const labels={approve:'aprobar',reject:'rechazar',ban:'bloquear',unban:'desbloquear'};
- if(!confirm('¿Seguro que querés '+labels[action]+' esta cuenta?'))return;
+ const labels={approve:'aprobar',reject:'rechazar',ban:'bloquear',unban:'reactivar',suspend:'suspender',remove:'retirar'};
+ if(!confirm('¿Seguro que querés '+labels[action]+' esta cuenta?'+(action==='remove'?' La baja será reversible y conservará sus mensajes.':'')))return;
  try{
   const r=await fetch(API_SERVER+'/api/admin/users/'+id+'/'+action,{
    method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},
@@ -1475,7 +1634,7 @@ async function loadAdmins(){
     `<label class="setting"><span>${label}</span><input type="checkbox" data-admin-permission="${key}" ${u.permissions&&u.permissions[key]===true?'checked':''}></label>`
    ).join('');
    const banned=u.status==='banned';
-   return `<div class="panel"><b>${escapeHtml(u.username)}</b><p class="hint">Administrador secundario · Estado: ${banned?'Bloqueado':'Activo'}</p>${checks}
+   return `<div class="panel"><b>${escapeHtml(u.username)}</b><p class="hint">Administrador · Estado: ${banned?'Bloqueado':'Activo'}</p>${checks}
    <button class="primary" onclick="saveAdminPermissions(${u.id},this)">Guardar permisos</button>
    <button class="secondary" onclick="setAdminStatus(${u.id},'${banned?'unban':'ban'}')">${banned?'Desbloquear':'Bloquear'}</button>
    <button class="secondary" onclick="removeAdmin(${u.id})">Quitar cargo de administrador</button></div>`;
@@ -4070,7 +4229,7 @@ function amigoversoHandleBack(){
 }
 function canManageReports(){return chatRole==='owner'||(chatRole==='admin'&&chatPermissions.manage_reports===true);}
 function syncReportsAccess(){const access=document.getElementById('reportsAccess');if(access)access.style.display=canManageReports()?'block':'none';}
-function showPageInternal(id){if(id!=='aventura')if(id==='owner'&&chatRole!=='owner'){alert('Esta sección es exclusiva del propietario.');return;}if(id==='reports'&&!canManageReports()){alert('No tenés permiso para acceder a las denuncias.');return;}if(id==='perfil')syncReportsAccess();if(id==='reports')loadReports();if(id==='owner'){loadPendingUsers();loadAdmins();}if(id==='novedades'){loadNotifications();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='salas'||id==='chats'){if(AMIGOVERSO_EVENT_ENABLED)updateKrampusBattle();}if(id==='evento-global'&&AMIGOVERSO_EVENT_ENABLED){startKrampusBattlePolling();}if(id==='aventura'&&AMIGOVERSO_ADVENTURE_ENABLED){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){forestLevel2LoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
+function showPageInternal(id){if(id==='owner'&&chatRole!=='owner'&&!(chatRole==='admin'&&chatPermissions.manage_members===true)){alert('No tenés permiso para gestionar miembros.');return;}if(id==='reports'&&!canManageReports()){alert('No tenés permiso para acceder a las denuncias.');return;}if(id==='perfil')syncReportsAccess();if(id==='reports')loadReports();if(id==='owner'){loadPendingUsers();const adminBox=document.getElementById('adminManagement');if(adminBox)adminBox.style.display=chatRole==='owner'?'block':'none';if(chatRole==='owner')loadAdmins();}if(id==='novedades'){loadNotifications();}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.bottom===id));window.scrollTo(0,0);if(id==='salas'||id==='chats'){if(AMIGOVERSO_EVENT_ENABLED)updateKrampusBattle();}if(id==='evento-global'&&AMIGOVERSO_EVENT_ENABLED){startKrampusBattlePolling();}if(id==='aventura'&&AMIGOVERSO_ADVENTURE_ENABLED){forestAudio();forestMusicStart();if(window.forestCampaignLevel===2&&level2AccessGranted){forestLevel2LoadProgress().then(()=>{if(window.forestCampaignLevel===2&&level2AccessGranted)renderLevel2HeroChoices();});}else if(document.getElementById('level1Content')?.style.display!=='none'){forestStart();}}}
 
 function applyChristmasRoomBackground(id,target){
   const files={

@@ -193,45 +193,38 @@ async function unbanUser(id) {
          banned_at = NULL,
          ban_reason = NULL,
          approved_at = COALESCE(approved_at, NOW())
-     WHERE id = $1 AND role NOT IN ('admin', 'owner') AND status = 'banned'
+     WHERE id = $1
+       AND role NOT IN ('admin', 'owner')
+       AND status IN ('banned', 'suspended', 'removed', 'rejected')
      RETURNING id, username, status`,
     [id]
   );
-
   if (!result.rows.length) {
-    throw new Error("No se encontró una cuenta bloqueada.");
+    throw new Error("No se encontró una cuenta que pueda reactivarse.");
   }
-
   return result.rows[0];
 }
 
 async function changeStatus(id, status, reason = null) {
-  if (!["approved", "rejected", "banned"].includes(status)) {
+  if (!["approved", "rejected", "banned", "suspended", "removed"].includes(status)) {
     throw new Error("Estado no válido.");
   }
-
   const result = await db.query(
     `UPDATE users
      SET status = $2::text,
          approved_at = CASE WHEN $2::text = 'approved' THEN NOW() ELSE approved_at END,
-         banned_at = CASE WHEN $2::text = 'banned' THEN NOW() ELSE NULL END,
-         ban_reason = CASE WHEN $2::text = 'banned' THEN $3::text ELSE NULL END
+         banned_at = CASE WHEN $2::text IN ('banned', 'suspended') THEN NOW() ELSE NULL END,
+         ban_reason = CASE WHEN $2::text IN ('banned', 'suspended', 'removed') THEN $3::text ELSE NULL END
      WHERE id = $1 AND role NOT IN ('admin', 'owner')
      RETURNING id, username, status`,
     [id, status, reason]
   );
-
   if (!result.rows.length) {
     throw new Error("No se encontró una cuenta modificable.");
   }
-
   if (status !== "approved") {
-    await db.query(
-      "DELETE FROM user_sessions WHERE user_id = $1",
-      [id]
-    );
+    await db.query("DELETE FROM user_sessions WHERE user_id = $1", [id]);
   }
-
   return result.rows[0];
 }
 

@@ -565,7 +565,9 @@ async function joinChat(ws, msg) {
   try {
     const result = await db.query(
       `SELECT m.id, m.room_id, m.username, m.message, m.created_at,
-              m.user_id, m.deleted_at, m.reply_to_id,
+              m.user_id,
+              (SELECT u.role FROM users u WHERE u.id = m.user_id) AS sender_role,
+              m.deleted_at, m.reply_to_id,
               m.media_path, m.media_mime, m.media_kind, m.media_name, m.media_expires_at,
               r.username AS reply_username,
               CASE WHEN r.deleted_at IS NOT NULL
@@ -756,6 +758,7 @@ async function sendChat(ws, msg) {
     );
 
     const savedMessage = result.rows[0];
+    savedMessage.sender_role = ws.authUser.role;
 
     if (savedMessage.media_path && ["video", "document", "audio"].includes(savedMessage.media_kind)) {
       try {

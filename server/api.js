@@ -1090,6 +1090,46 @@ if (req.method === "POST" && path === "/api/media/upload-file") {
     return send(res, 200, { preferences: result.rows[0] });
   }
 
+  const publicProfileMatch = path.match(/^\/api\/profile\/([^/]+)$/);
+  if (req.method === "GET" && publicProfileMatch) {
+    const viewer = await auth.authenticate(getToken(req));
+    if (!viewer) return send(res, 401, { error: "Iniciá sesión nuevamente." });
+
+    let profileId;
+    try {
+      profileId = decodeURIComponent(publicProfileMatch[1]);
+    } catch (_) {
+      return send(res, 400, { error: "El perfil solicitado no es válido." });
+    }
+
+    const result = await db.query(
+      `SELECT id, username, display_name, bio, profile_background, avatar_path, role
+       FROM users
+       WHERE id = $1 AND status = 'approved'
+       LIMIT 1`,
+      [profileId]
+    );
+
+    if (!result.rows.length) {
+      return send(res, 404, { error: "Este perfil no está disponible." });
+    }
+
+    const profile = result.rows[0];
+    const avatarUrl = await createProfileAvatarUrl(profile.avatar_path);
+
+    return send(res, 200, {
+      profile: {
+        id: profile.id,
+        username: profile.username,
+        display_name: profile.display_name,
+        bio: profile.bio,
+        profile_background: profile.profile_background,
+        role: profile.role,
+        avatar_url: avatarUrl
+      }
+    });
+  }
+
   if (req.method === "GET" && path === "/api/me") {
       const user = await auth.authenticate(getToken(req));
       if (!user) return send(res, 401, { error: "Sesión inválida." });
@@ -1524,7 +1564,7 @@ if (req.method === "POST" && path === "/api/media/upload-file") {
       return send(res, 200, { user: result });
     }
 
-    const action = path.match(/^\/api\/admin\/users\/(\d+)\/(approve|reject|ban)$/);
+    const action = path.match(/^\/api\/admin\/users\/(\d+)\/(approve|reject|ban|suspend|remove)$/);
 
     if (req.method === "POST" && action) {
       await requirePermission(req, "manage_members");
@@ -1533,7 +1573,9 @@ if (req.method === "POST" && path === "/api/media/upload-file") {
       const status = {
         approve: "approved",
         reject: "rejected",
-        ban: "banned"
+        ban: "banned",
+        suspend: "suspended",
+        remove: "removed"
       }[action[2]];
 
       const result = await auth.changeStatus(
