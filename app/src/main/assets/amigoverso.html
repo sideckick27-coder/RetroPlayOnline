@@ -344,7 +344,7 @@ body.krampus-mode #chatView .messages{
 <div class="panel" id="chatList"></div>
 <div class="notice">💬 Las conversaciones de Amigoverso están conectadas. Elegí una sala y conversá con la comunidad.</div>
 </div>
-<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div><div class="hint" id="chatPresence">🟢 0 conectados</div><div class="hint" id="chatTyping"></div></div><button class="secondary" onclick="clearChatConversation()">⋮ Borrar</button></div><div class="messages" id="messages"></div><div id="stickerPanel" style="display:none;padding:12px;background:rgba(120,150,190,.12);border-radius:12px;margin:8px 10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🎨 Mis stickers</b><button type="button" class="secondary" onclick="closeStickerPanel()">Cerrar</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+<div class="chat-screen" id="chatView"><div class="chat-head"><button class="back" onclick="closeChat()">← Volver</button><div class="avatar" id="chatIcon">🌎</div><div style="flex:1"><b id="chatTitle">Sala</b><div class="hint" id="chatStatus">Conectando...</div><div class="hint" id="chatTransferStatus" aria-live="polite"></div><div class="hint" id="chatPresence">🟢 0 conectados</div><div class="hint" id="chatTyping"></div></div><button class="secondary" onclick="clearChatConversation()">⋮ Borrar</button></div><div class="messages" id="messages"></div><div id="stickerPanel" style="display:none;padding:12px;background:rgba(120,150,190,.12);border-radius:12px;margin:8px 10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🎨 Mis stickers</b><button type="button" class="secondary" onclick="closeStickerPanel()">Cerrar</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
 <button type="button" class="secondary" onclick="document.getElementById('stickerInput').click()">🖼️ Importar imágenes</button>
 <button type="button" class="secondary" onclick="document.getElementById('stickerZipInput').click()">📦 Importar paquete ZIP</button>
 </div>
@@ -885,7 +885,7 @@ function ensureChatConnection(){
       data.clientMessageId===pendingChatFile.clientMessageId&&
       data.message.room_id===pendingChatFile.roomId){
     pendingChatFile=null;
-    chatStatus('🟢 Archivo enviado y confirmado por el servidor.');
+    chatTransferStatus('🟢 Archivo enviado y confirmado por el servidor.');
    }
   }
   if(data.type==='chat-reactions-updated'){
@@ -948,6 +948,10 @@ function ensureChatConnection(){
 
 function chatStatus(text){
  const el=document.getElementById('chatStatus');
+ if(el)el.textContent=text;
+}
+function chatTransferStatus(text){
+ const el=document.getElementById('chatTransferStatus');
  if(el)el.textContent=text;
 }
 
@@ -4583,7 +4587,7 @@ async function sendEditedImage(){
   }
   if(!isCurrent())return;
   try{
-   chatStatus('Subiendo imagen...');
+   chatTransferStatus('Subiendo imagen...');
    const response=await fetch(API_SERVER+'/api/media/upload',{
     method:'POST',
     headers:{'Authorization':'Bearer '+sessionToken,'Content-Type':'image/png'},
@@ -4601,7 +4605,7 @@ async function sendEditedImage(){
    }));
    cancelChatReply();
    closeImageEditor();
-   chatStatus('🟢 Imagen enviada.');
+   chatTransferStatus('🟢 Imagen enviada.');
   }catch(error){
    if(!isCurrent())return;
    alert(error.message||'Error al enviar la imagen.');
@@ -4654,7 +4658,7 @@ async function uploadChatFile(input){
   if(!authToken)throw new Error('Iniciá sesión para adjuntar música.');
   if(!isCurrent()||!sessionSocket||sessionSocket.readyState!==WebSocket.OPEN)
    throw new Error('Esperá a que se conecte el chat.');
-  chatStatus('Subiendo música...');
+  chatTransferStatus('Subiendo música...');
   const response=await fetch(API_SERVER+'/api/media/upload-file',{
    method:'POST',
    headers:{
@@ -4682,9 +4686,9 @@ async function uploadChatFile(input){
    replyToId:sessionReply
   }));
   cancelChatReply();
-  chatStatus('⏳ Música subida. Esperando confirmación del servidor...');
+  chatTransferStatus('⏳ Música subida. Esperando confirmación del servidor...');
  }catch(error){
-  chatStatus(error.message||'No se pudo enviar la música.');
+  chatTransferStatus(error.message||'No se pudo enviar la música.');
  }finally{
   input.value='';
  }
