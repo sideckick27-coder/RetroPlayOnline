@@ -343,6 +343,23 @@ body.krampus-mode #chatView .messages{
  #chatView .chat-head .hint{overflow-wrap:anywhere}
 }
 
+
+body.chat-fullscreen{overflow:hidden!important}
+body.chat-fullscreen .top,
+body.chat-fullscreen #tabs,
+body.chat-fullscreen .bottom{display:none!important}
+body.chat-fullscreen #chatView{
+ position:fixed!important;
+ inset:0!important;
+ z-index:999!important;
+ width:100vw!important;
+ height:100vh!important;
+ height:100dvh!important;
+ padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)!important;
+ display:flex!important;
+ flex-direction:column!important;
+}
+
 </style>
 </head>
 <body>
@@ -897,7 +914,7 @@ function ensureChatConnection(){
    const typing=document.getElementById('chatTyping');
    if(typing){
     clearTimeout(window.chatTypingTimeout);
-    typing.textContent=data.isTyping?data.username+' está escribiendo…':'';
+    typing.textContent=data.isTyping?'✍️ '+data.username+' está escribiendo…':'';
     if(data.isTyping){
      window.chatTypingTimeout=setTimeout(()=>{typing.textContent='';},2500);
     }
@@ -4157,6 +4174,7 @@ function openRoom(id,direct=false){
  activeRoom=r.id;
  showPage('chats');
  document.getElementById('chatListView').style.display='none';
+ document.body.classList.add('chat-fullscreen');
  document.getElementById('chatView').style.display='flex';
  document.getElementById('chatTitle').textContent=r.name;
  document.getElementById('chatIcon').textContent=r.icon;
@@ -4181,6 +4199,7 @@ function closeChat(){
   chatSocket.send(JSON.stringify({type:'chat-leave'}));
  }
  activeRoom='';
+ document.body.classList.remove('chat-fullscreen');
  document.getElementById('chatView').style.display='none';
  document.getElementById('chatListView').style.display='block';
  showPage(window.chatReturnPage||'chats');
