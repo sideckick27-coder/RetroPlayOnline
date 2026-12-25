@@ -319,7 +319,6 @@ async function promoteAdmin(actor, id) {
     throw new Error("No se encontró un miembro aprobado que pueda ser administrador.");
   }
 
-  await db.query("DELETE FROM user_sessions WHERE user_id = $1", [id]);
 
   return {
     ...result.rows[0],
@@ -343,7 +342,6 @@ async function removeAdmin(actor, id) {
     throw new Error("No se encontró un administrador secundario modificable.");
   }
 
-  await db.query("DELETE FROM user_sessions WHERE user_id = $1", [id]);
 
   return result.rows[0];
 }
@@ -383,7 +381,6 @@ async function setAdminPermissions(actor, id, permissions) {
     throw new Error("No se encontró un administrador secundario.");
   }
 
-  await db.query("DELETE FROM user_sessions WHERE user_id = $1", [id]);
 
   return {
     ...result.rows[0],
