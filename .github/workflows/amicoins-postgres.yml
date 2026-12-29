@@ -1,0 +1,38 @@
+name: Pruebas PostgreSQL Amicoins
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: amicoins_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d amicoins_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias
+        run: npm ci --prefix server
+
+      - name: Probar migración en PostgreSQL real
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/amicoins_test
+        run: node server/amicoins.postgres.test.js
