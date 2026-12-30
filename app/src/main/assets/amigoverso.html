@@ -1306,6 +1306,7 @@ if(data.type==='chat-auth-ok'){
    }
   }
   if(data.type==='error'){
+   if(typeof lobaStatus==='function'&&document.getElementById('lobaStatus'))lobaStatus('⚠️ '+data.message);
    if(pendingChatFile&&data.clientMessageId===pendingChatFile.clientMessageId){
     pendingChatFile=null;
     chatStatus('⚠️ '+data.message);
