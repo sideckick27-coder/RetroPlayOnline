@@ -360,6 +360,11 @@ body.chat-fullscreen #chatView{
  flex-direction:column!important;
 }
 
+
+#lobaHelpBtn{position:fixed;right:14px;bottom:82px;z-index:80;border-radius:28px;padding:12px 17px;box-shadow:0 4px 16px #0004;background:#176b43;color:white;font-weight:800}
+#lobaHelpPanel{display:none;position:fixed;right:12px;bottom:140px;z-index:81;width:min(330px,calc(100vw - 24px));max-height:65vh;overflow:auto;background:#fff;color:#20352a;border:2px solid #d7b65c;border-radius:16px;padding:16px;box-shadow:0 8px 30px #0005}
+#lobaHelpPanel h3{margin-top:0}
+
 </style>
 
 <style id="amigoverso-modern-theme">
@@ -542,7 +547,7 @@ body.chat-fullscreen #tabs {display:none!important}
 
 <div class="snow" id="snow" aria-hidden="true"></div>
 <header class="top"><div class="topline"><div class="brand">Amigoverso<small>Un universo, miles de gustos y una sola comunidad</small></div><div class="top-actions"><button class="round notification-bell" onclick="showPage('novedades')" aria-label="Notificaciones">🔔<span id="notificationBadge" hidden>0</span></button><button class="round" onclick="showPage('perfil')" aria-label="Perfil">👤</button></div></div><div class="lights"></div></header>
-<div class="tabs" id="tabs"><button class="tab active" data-page="chats" onclick="showPage('chats')">Chats</button><button class="tab" data-page="salas" onclick="showPage('salas')">Salas</button><button class="tab" data-page="evento-global" onclick="showPage('evento-global')">Eventos</button><button class="tab" data-page="novedades" onclick="showPage('novedades')">Novedades</button><button class="tab" data-page="perfil" onclick="showPage('perfil')">Perfil</button><button class="tab" data-page="aventura" onclick="showPage('aventura')">Aventura</button>
+<div class="tabs" id="tabs"><button class="tab active" data-page="chats" onclick="showPage('chats')">Chats</button><button class="tab" data-page="salas" onclick="showPage('salas')">Salas</button><button class="tab" data-page="evento-global" onclick="showPage('evento-global')">Eventos</button><button class="tab" data-page="novedades" onclick="showPage('novedades')">Novedades</button><button class="tab" data-page="perfil" onclick="showPage('perfil')">Perfil</button><button class="tab" data-page="aventura" onclick="showPage('aventura')">Aventura</button><button class="tab" data-page="amicoins" onclick="openAmicoins()">🪙 Amicoins</button>
 </div>
 <main>
 <section class="page active" id="chats">
@@ -611,12 +616,114 @@ function toggleChatAttachMenu(force){
 <button class="send" onclick="sendMessage()">➤</button>
 </div><p class="hint" id="chatFooter">Mensajería online de Amigoverso.</p></div>
 </section>
+<section class="page" id="amicoins">
+<div class="hero">
+  <div class="eyebrow">La economía de nuestra comunidad</div>
+  <h1>🪙 Centro Amicoins</h1>
+  <p>Participá, jugá, compartí y disfrutá de las recompensas de Amigoverso.</p>
+</div>
+<div class="panel" style="background:linear-gradient(125deg,#5942b5,#8067dc);color:white;border:0">
+  <div style="font-size:13px;opacity:.9">MI BILLETERA</div>
+  <div id="amicoinsBalance" style="font-size:34px;font-weight:900;margin:9px 0">🪙 —</div>
+  <div id="amicoinsStatus" style="font-size:13px;opacity:.9">Conectando con tu billetera...</div>
+  <button class="secondary" style="margin-top:14px" onclick="requestAmicoinsData()">🔄 Actualizar saldo</button>
+</div>
+<div class="section-title"><h2>📜 Mis movimientos</h2></div>
+<div class="panel" id="amicoinsHistory"><p class="hint">Cargando historial...</p></div>
+<div class="section-title"><h2>✨ Centro de actividades</h2></div>
+<div class="room-grid">
+  <div class="panel"><h3>🎮 Juegos y apuestas</h3><p class="hint">Participá en juegos y ganá Amicoins.</p><span class="hint">En preparación</span></div>
+  <div class="panel"><h3>🎁 Tienda</h3><p class="hint">Marcos, insignias, títulos y decoración.</p><span class="hint">En preparación</span></div>
+  <div class="panel"><h3>🎯 Misiones</h3><p class="hint">Completá desafíos de la comunidad.</p><span class="hint">En preparación</span></div>
+  <div class="panel"><h3>🏆 Clasificación</h3><p class="hint">Descubrí cómo participan los miembros.</p><span class="hint">En preparación</span></div>
+  <div class="panel"><h3>💝 Regalos</h3><p class="hint">Compartí Amicoins con tus amigos.</p><span class="hint">En preparación</span></div>
+  <div class="panel"><h3>📺 Anuncios recompensados</h3><p class="hint">Recompensas por anuncios completos.</p><span class="hint">Próximamente</span></div>
+</div>
+<p class="notice">🪙 Las Amicoins son monedas virtuales de Amigoverso. No tienen valor monetario ni pueden retirarse.</p>
+</section>
+
 <section class="page" id="salas">
 <div class="hero"><div class="eyebrow">Salas oficiales</div><h1>Un lugar para cada gusto ✨</h1><p>Explorá las comunidades oficiales de Amigoverso. Las salas nuevas solo las podrá crear el propietario.</p></div>
 <div class="section-title"><h2>Explorar las 12 salas</h2><span class="hint">12 comunidades</span></div><div class="room-grid" id="roomGrid"></div>
 <div class="notice" style="margin-top:13px">🔒 La creación y eliminación de salas estará reservada exclusivamente al propietario y se validará en el servidor.</div>
 </section>
 
+
+
+<section class="page" id="loba">
+ <div class="hero">
+  <div class="eyebrow">Juegos de Mesa · Amigoverso</div>
+  <h1>🃏 La Loba</h1>
+  <p>Jugá cartas en tiempo real con otros miembros de Amigoverso.</p>
+ </div>
+ <div class="panel">
+  <h3>🎮 Crear una partida</h3>
+  <p class="hint">Creá una sala y compartí el código con tus amigos.</p>
+  <label for="lobaStake">🪙 Apuesta por jugador</label>
+  <select id="lobaStake">
+   <option value="25">25 Amicoins</option>
+   <option value="50">50 Amicoins</option>
+   <option value="100">100 Amicoins</option>
+  </select>
+  <button onclick="lobaCreate()">Crear partida</button>
+  <div style="height:14px"></div>
+  <h3>🔑 Unirse a una partida</h3>
+  <input id="lobaJoinCode" placeholder="Código de la partida" maxlength="6" style="text-transform:uppercase">
+  <button class="secondary" onclick="lobaJoin()">Unirse</button>
+  <p id="lobaStatus" class="hint">Conectate para jugar.</p>
+  <div id="lobaBetOffer" class="notice" style="display:none">
+   <p id="lobaBetOfferText"></p>
+   <button onclick="lobaAccept()">Aceptar apuesta y entrar a la cola</button>
+  </div>
+  <h3>📋 Código de tu sala</h3>
+  <div id="lobaCodeDisplay" style="font-size:25px;font-weight:bold;letter-spacing:5px">------</div>
+ </div>
+ <div class="panel">
+  <h3>👥 Jugadores en la mesa</h3>
+  <div id="lobaPlayers" class="hint">Todavía no hay jugadores.</div>
+  <h3>⏳ Lista de espera</h3>
+  <div id="lobaWaiting" class="hint">Nadie está esperando.</div>
+  <div id="lobaTurn" class="notice">Esperando partida...</div>
+ </div>
+ <div class="panel">
+  <h3>🃏 Mesa de juego</h3>
+  <p class="hint">Cartas bajadas</p>
+  <div id="lobaTable" class="hint">Todavía no hay combinaciones.</div>
+  <p>Descarte: <b id="lobaDiscard">--</b></p>
+  <p class="hint">Cartas restantes en el mazo: <b id="lobaDeck">0</b></p>
+  <div id="lobaActions" style="display:flex;gap:8px;flex-wrap:wrap">
+   <button onclick="lobaDraw()">Robar del mazo</button>
+   <button class="secondary" onclick="lobaTakeDiscard()">Tomar descarte</button>
+   <button class="secondary" onclick="lobaLay()">Bajar combinación</button>
+   <button class="secondary" onclick="lobaDiscard()">Descartar seleccionada</button>
+  </div>
+ </div>
+ <div class="panel">
+  <h3>🖐️ Tus cartas</h3>
+  <p class="hint">Tocá las cartas para seleccionarlas.</p>
+  <div id="lobaHand" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+ </div>
+ <div class="panel">
+  <h3>📖 Cómo jugar</h3>
+  <p>1. Cada jugador recibe 9 cartas.</p>
+  <p>2. En tu turno, robá una carta del mazo o tomá el descarte.</p>
+  <p>3. Podés bajar combinaciones válidas de al menos 3 cartas.</p>
+  <p>4. Descartá una carta para terminar tu turno.</p>
+  <p>5. Gana quien se queda sin cartas primero.</p>
+  <p class="hint">La partida comienza automáticamente cuando se unen 2 jugadores. Cada mesa admite hasta 6. Los demás esperan su turno para la próxima partida.</p>
+ </div>
+<button id="lobaHelpBtn" onclick="lobaToggleRules()">❓ Reglas</button>
+<div id="lobaHelpPanel">
+<h3>📖 Reglas de La Loba</h3>
+<p>1. Cada jugador recibe 9 cartas.</p>
+<p>2. En tu turno robá del mazo o tomá el descarte.</p>
+<p>3. Podés formar escaleras o tríos de al menos 3 cartas.</p>
+<p>4. Podés utilizar comodines para completar combinaciones.</p>
+<p>5. Descartá una carta para terminar tu turno.</p>
+<p>6. Gana quien se queda sin cartas primero.</p>
+<button class="secondary" onclick="lobaToggleRules()">Cerrar</button>
+</div>
+</section>
 
 <section class="page" id="aventura">
 <div class="hero">
@@ -764,6 +871,7 @@ const rooms=[
 {id:'caricaturas',name:'Caricaturas',icon:'🧸',desc:'Recuerdos y dibujos inolvidables.'},
 
 {id:'videojuegos',name:'Videojuegos',icon:'🎮',desc:'Lanzamientos, secretos y nostalgia.'},
+{id:'juegos_mesa',name:'Juegos de Mesa',icon:'🃏',desc:'La Loba y otros juegos para compartir con la comunidad.'},
 {id:'musica',name:'Música',icon:'🎵',desc:'Canciones, artistas y descubrimientos.'},
 {id:'mundo',name:'Mundo y curiosidades',icon:'🌍',desc:'Datos curiosos y cosas sorprendentes.'},
 {id:'ayuda',name:'Ayuda y soporte',icon:'🛟',desc:'Consultas y asistencia de la comunidad.'}
@@ -1056,7 +1164,45 @@ function ensureChatConnection(){
  socket.onmessage=(event)=>{
   if(!isCurrent())return;
   let data;try{data=JSON.parse(event.data)}catch{return}
-  if(data.type==='chat-auth-ok'){
+
+if(data.type==='loba-created'){
+ lobaCode=data.code||'';
+ const code=document.getElementById('lobaCodeDisplay');
+ if(code)code.textContent=lobaCode;
+ const offer=document.getElementById('lobaBetOffer');
+ if(offer)offer.style.display='none';
+ lobaStatus('Sala creada. Ya aceptaste la apuesta. Compartí el código.');
+}
+if(data.type==='loba-offer'){
+ const offer=document.getElementById('lobaBetOffer');
+ const message=document.getElementById('lobaBetOfferText');
+ if(message)message.textContent='El creador propone una apuesta de '+Number(data.stake||0)+' Amicoins por jugador. Se descontará cuando comience la partida.';
+ if(offer)offer.style.display='block';
+ lobaStatus('Revisá la apuesta antes de entrar.');
+}
+if(data.type==='loba-accepted'){
+ const offer=document.getElementById('lobaBetOffer');
+ if(offer)offer.style.display='none';
+ lobaStatus(data.message||'Aceptaste la apuesta. Estás en la lista de espera.');
+}
+if(data.type==='loba-joined'){
+ lobaCode=data.code||lobaCode;
+ const code=document.getElementById('lobaCodeDisplay');
+ if(code)code.textContent=lobaCode;
+ lobaStatus(data.waiting?'Estás en la lista de espera.':'Te uniste a la sala.');
+}
+if(data.type==='loba-state'){
+ lobaState=data;
+ lobaRender();
+}
+if(data.type==='loba-error'){
+ lobaStatus('⚠️ '+(data.message||'Error en La Loba.'));
+}
+if(data.type==='loba-finished'){
+ lobaStatus('🏆 Partida terminada. Ganador: '+(data.winner||'Jugador')+'. Preparando la siguiente mesa...');
+}
+
+if(data.type==='chat-auth-ok'){
    chatUsername=data.username;
    chatUserId=data.id;
    chatRole=data.role||'member';
@@ -1068,6 +1214,26 @@ function ensureChatConnection(){
    if(window.notificationRefreshTimer)clearInterval(window.notificationRefreshTimer);
    window.notificationRefreshTimer=setInterval(()=>{if(authToken)loadNotifications();},60000);
    if(activeRoom)socket.send(JSON.stringify({type:'chat-join',roomId:activeRoom}));
+   if(lobaCode&&document.getElementById('loba')?.classList.contains('active'))socket.send(JSON.stringify({type:'loba-join',code:lobaCode}));
+   if(document.querySelector('.page.active')?.id==='amicoins'){
+    socket.send(JSON.stringify({type:'amicoins-balance'}));
+    socket.send(JSON.stringify({type:'amicoins-history'}));
+   }
+
+  }
+
+  if(data.type==='amicoins-balance'){
+   const el=document.getElementById('amicoinsBalance');
+   if(el)el.textContent='🪙 '+Number(data.balance||0).toLocaleString('es-AR');
+   const status=document.getElementById('amicoinsStatus');
+   if(status)status.textContent='Saldo actualizado correctamente.';
+  }
+  if(data.type==='amicoins-history'){
+   renderAmicoinsHistory(data.transactions||[]);
+  }
+  if(data.type==='amicoins-error'){
+   const status=document.getElementById('amicoinsStatus');
+   if(status)status.textContent=data.message||'No se pudieron cargar los datos.';
   }
   if(data.type==='notifications-updated'){loadNotifications();}
   if(data.type==='chat-presence'&&data.roomId===activeRoom){
@@ -1168,6 +1334,244 @@ function chatStatus(text){
 function chatTransferStatus(text){
  const el=document.getElementById('chatTransferStatus');
  if(el)el.textContent=text;
+}
+
+
+
+let lobaCode='';
+let lobaState=null;
+let lobaSelected=[];
+
+function lobaStatus(message){
+ const el=document.getElementById('lobaStatus');
+ if(el)el.textContent=message;
+}
+
+function lobaSend(type, extra={}){
+ if(!authToken){
+  lobaStatus('Iniciá sesión para jugar.');
+  return false;
+ }
+ if(!chatSocket||chatSocket.readyState!==WebSocket.OPEN){
+  ensureChatConnection();
+  lobaStatus('Conectando al servidor. Volvé a tocar el botón en unos segundos.');
+  return false;
+ }
+ chatSocket.send(JSON.stringify({type,...extra}));
+ return true;
+}
+
+function openJuegosMesa(){
+ showPage('loba');
+ lobaStatus(authToken?'Conectando al servidor...':'Iniciá sesión para jugar.');
+ ensureChatConnection();
+ if(lobaCode&&chatSocket?.readyState===WebSocket.OPEN){
+  lobaSend('loba-join',{code:lobaCode});
+ }
+}
+
+function lobaCreate(){
+ lobaSelected=[];
+ const stake=Number(document.getElementById('lobaStake')?.value||25);
+ const offer=document.getElementById('lobaBetOffer');
+ if(offer)offer.style.display='none';
+ lobaSend('loba-create',{stake});
+}
+
+function lobaAccept(){
+ if(lobaSend('loba-accept')){
+  lobaStatus('Enviando tu aceptación...');
+ }
+}
+
+function lobaJoin(){
+ const input=document.getElementById('lobaJoinCode');
+ const code=(input?.value||'').trim().toUpperCase();
+ if(code.length!==6){
+  lobaStatus('Ingresá un código válido de 6 caracteres.');
+  return;
+ }
+ lobaCode=code;
+ lobaSend('loba-join',{code});
+}
+
+function lobaDraw(){lobaSend('loba-draw');}
+function lobaTakeDiscard(){lobaSend('loba-take-discard');}
+
+function lobaToggleCard(index){
+ if(lobaSelected.includes(index)){
+  lobaSelected=lobaSelected.filter(x=>x!==index);
+ }else{
+  lobaSelected.push(index);
+ }
+ lobaRender();
+}
+
+function lobaLay(){
+ if(lobaSelected.length<3){
+  lobaStatus('Seleccioná al menos 3 cartas para bajar.');
+  return;
+ }
+ if(lobaSend('loba-lay',{indices:[...lobaSelected]})){
+  lobaSelected=[];
+ }
+}
+
+function lobaDiscard(){
+ if(lobaSelected.length!==1){
+  lobaStatus('Seleccioná exactamente una carta para descartar.');
+  return;
+ }
+ if(lobaSend('loba-discard',{index:lobaSelected[0]})){
+  lobaSelected=[];
+ }
+}
+
+function lobaEsc(value){
+ return String(value??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+function lobaRender(){
+ const state=lobaState;
+ if(!state)return;
+
+ const code=document.getElementById('lobaCodeDisplay');
+ if(code)code.textContent=state.code||lobaCode||'------';
+
+ const players=document.getElementById('lobaPlayers');
+ if(players){
+  players.innerHTML=state.players?.length
+   ?state.players.map((p,i)=>
+    '<div style="padding:6px;border-bottom:1px solid #8883">'+
+    (p.id===state.turnId?'🟢 ':'🃏 ')+lobaEsc(p.nombre)+
+    ' · '+p.cartas+' cartas'+
+    '</div>'
+   ).join('')
+   :'Todavía no hay jugadores activos.';
+ }
+
+ const waiting=document.getElementById('lobaWaiting');
+ if(waiting){
+  waiting.innerHTML=state.waiting?.length
+   ?state.waiting.map((p,i)=>
+    '<div style="padding:5px">⏳ '+(i+1)+'. '+lobaEsc(p.nombre)+'</div>'
+   ).join('')
+   :'Nadie está esperando.';
+  if(state.waitingPosition){
+   waiting.innerHTML+='<p>Tu posición: '+state.waitingPosition+'</p>';
+  }
+ }
+
+ const turn=document.getElementById('lobaTurn');
+ if(turn){
+  if(state.waitingPosition){
+   turn.textContent='⏳ Estás esperando. Posición: '+state.waitingPosition;
+  }else if(!state.started){
+   turn.textContent='Esperando a que se una otro jugador...';
+  }else if(state.turnId===chatUserId){
+   turn.textContent='🟢 ¡Es tu turno!';
+  }else{
+   const current=state.players?.find(p=>p.id===state.turnId);
+   turn.textContent='Turno de '+(current?.nombre||'otro jugador');
+  }
+ }
+
+ const table=document.getElementById('lobaTable');
+ if(table){
+  table.innerHTML=state.table?.length
+   ?state.table.map(m=>
+    '<div style="padding:7px;border-bottom:1px solid #8883"><b>'+
+    lobaEsc(m.jugador)+'</b>: '+m.cartas.map(lobaEsc).join(' · ')+'</div>'
+   ).join('')
+   :'Todavía no hay combinaciones.';
+ }
+
+ const discard=document.getElementById('lobaDiscard');
+ if(discard)discard.textContent=state.discardTop||'--';
+
+ const deck=document.getElementById('lobaDeck');
+ if(deck)deck.textContent=state.deckCount??0;
+
+ const hand=document.getElementById('lobaHand');
+ if(hand){
+  hand.innerHTML=(state.hand||[]).map((c,i)=>{
+   const selected=lobaSelected.includes(i+1);
+   const name=(c.comodin?'🃏':String(c.valor)+String(c.palo||''));
+   return '<button type="button" onclick="lobaToggleCard('+(i+1)+')" '+
+    'style="min-width:53px;min-height:76px;border:2px solid '+
+    (selected?'#e3ad30':'#888')+';border-radius:10px;background:'+
+    (selected?'#f6d77a':'#fff')+';color:#222;font-size:17px;font-weight:bold">'+
+    lobaEsc(name)+'</button>';
+  }).join('');
+ }
+
+ const actions=document.getElementById('lobaActions');
+ if(actions){
+  const myTurn=state.turnId===chatUserId&&!state.waitingPosition;
+  const canDraw=myTurn&&state.phase==='ROBAR';
+  const canPlay=myTurn&&state.phase==='BAJAR';
+  actions.querySelectorAll('button').forEach((b,i)=>{
+   b.disabled=!(i<2?canDraw:canPlay);
+   b.style.opacity=b.disabled?'.45':'1';
+  });
+ }
+}
+
+function openAmicoins(){
+ showPage('amicoins');
+ requestAmicoinsData();
+}
+function requestAmicoinsData(){
+ const status=document.getElementById('amicoinsStatus');
+ if(!authToken){
+  if(status)status.textContent='Iniciá sesión para consultar tu billetera.';
+  ensureChatConnection();
+  return;
+ }
+ if(status)status.textContent='Conectando y consultando tu billetera...';
+ ensureChatConnection();
+}
+function renderAmicoinsHistory(transactions){
+ const container=document.getElementById('amicoinsHistory');
+ if(!container)return;
+ container.replaceChildren();
+ if(!Array.isArray(transactions)||transactions.length===0){
+  const empty=document.createElement('p');
+  empty.className='hint';
+  empty.textContent='Todavía no tenés movimientos registrados.';
+  container.append(empty);
+  return;
+ }
+ const labels={
+  welcome_bonus:'Bono de bienvenida',
+  game_win:'Premio de juego',
+  game_bet:'Apuesta',
+  gift_received:'Regalo recibido',
+  gift_sent:'Regalo enviado',
+  mission_reward:'Recompensa de misión',
+  shop_purchase:'Compra en tienda',
+  ad_reward:'Anuncio recompensado'
+ };
+ transactions.forEach(item=>{
+  const row=document.createElement('div');
+  row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eee';
+  const info=document.createElement('div');
+  const name=document.createElement('strong');
+  name.textContent=labels[item.type]||'Movimiento de Amicoins';
+  const date=document.createElement('div');
+  date.className='hint';
+  const parsedDate=new Date(item.created_at);
+  date.textContent=Number.isNaN(parsedDate.getTime())?'':parsedDate.toLocaleString('es-AR');
+  info.append(name,date);
+  const amount=document.createElement('strong');
+  const value=Number(item.amount)||0;
+  amount.textContent=(value>0?'+':'')+value.toLocaleString('es-AR')+' 🪙';
+  amount.style.color=value>0?'#23834c':'#b44b55';
+  row.append(info,amount);
+  container.append(row);
+ });
 }
 
 function startChatReply(m){
@@ -4358,6 +4762,10 @@ window.__pageBackStack=[];
 window.__skipPageHistory=false;
 window.__roomSubroom=null;
 window.__lastBackAt=0;
+function lobaToggleRules(){
+ const panel=document.getElementById('lobaHelpPanel');
+ if(panel)panel.style.display=panel.style.display==='block'?'none':'block';
+}
 function showPage(id){
  const current=document.querySelector('.page.active')?.id;
  if(current && current!==id && !window.__skipPageHistory) window.__pageBackStack.push(current);
@@ -4484,6 +4892,7 @@ function renderRoomSubrooms(id,target){
 }
 function filterChatList(q){document.querySelectorAll('.chat-row').forEach(x=>x.style.display=!x.dataset.search||x.dataset.search.includes(q.toLowerCase())?'flex':'none')}
 function openRoom(id,direct=false){
+ if(id==='juegos_mesa'){openJuegosMesa();return;}
  const canSeeAdminRoom=chatRole==='owner'||(chatRole==='admin'&&chatPermissions.access_admin_room===true);
  if(roomSubrooms[id]&&!direct){
   const onRooms=document.getElementById('salas')?.classList.contains('active');
