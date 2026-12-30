@@ -1154,6 +1154,7 @@ function ensureChatConnection(){
  const sessionVersion=authSessionVersion;
  const socket=new WebSocket(CHAT_SERVER);
  chatSocket=socket;
+ chatAuthenticated=false;
  chatSocketSessionVersion=sessionVersion;
  const isCurrent=()=>chatSocket===socket&&authToken===sessionToken&&authSessionVersion===sessionVersion;
  chatStatus('Conectando al servidor...');
@@ -1203,6 +1204,12 @@ if(data.type==='loba-finished'){
 }
 
 if(data.type==='chat-auth-ok'){
+   chatAuthenticated=true;
+   if(lobaPendingMessage){
+    const pending=lobaPendingMessage;
+    lobaPendingMessage=null;
+    socket.send(JSON.stringify(pending));
+   }
    chatUsername=data.username;
    chatUserId=data.id;
    chatRole=data.role||'member';
@@ -1320,6 +1327,7 @@ if(data.type==='chat-auth-ok'){
  socket.onclose=()=>{
   if(chatSocket===socket){
    chatSocket=null;
+   chatAuthenticated=false;
    chatSocketSessionVersion=-1;
    if(authSessionVersion===sessionVersion)chatStatus('Desconectado.');
   }
@@ -1341,6 +1349,8 @@ function chatTransferStatus(text){
 let lobaCode='';
 let lobaState=null;
 let lobaSelected=[];
+let chatAuthenticated=false;
+let lobaPendingMessage=null;
 
 function lobaStatus(message){
  const el=document.getElementById('lobaStatus');
@@ -1352,12 +1362,19 @@ function lobaSend(type, extra={}){
   lobaStatus('Iniciá sesión para jugar.');
   return false;
  }
+ const message={type,...extra};
  if(!chatSocket||chatSocket.readyState!==WebSocket.OPEN){
+  lobaPendingMessage=message;
   ensureChatConnection();
-  lobaStatus('Conectando al servidor. Volvé a tocar el botón en unos segundos.');
-  return false;
+  lobaStatus('Conectando al servidor. Tu jugada se enviará automáticamente.');
+  return true;
  }
- chatSocket.send(JSON.stringify({type,...extra}));
+ if(!chatAuthenticated){
+  lobaPendingMessage=message;
+  lobaStatus('Validando tu sesión. Tu jugada se enviará automáticamente.');
+  return true;
+ }
+ chatSocket.send(JSON.stringify(message));
  return true;
 }
 
